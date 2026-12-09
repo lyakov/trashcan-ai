@@ -57,8 +57,10 @@ cmake --build build --config Release -j "$JOBS" \
   --target llama-server llama-bench llama-cli
 
 echo
-echo "== CPU features the compiler was allowed to use"
-grep -o -E 'GGML_(AVX|AVX2|F16C|FMA)[A-Z0-9_]*:BOOL=[A-Z]+' build/CMakeCache.txt || true
+echo "== CPU target (expect march=native: the compiler detects AVX/F16C and no AVX2 on this Xeon)"
+grep -rho 'march=[a-z0-9-]*' build --include=flags.make | sort -u || true
+echo "   The GGML_AVX*/FMA cache options are ignored when GGML_NATIVE=ON, so they are not shown."
+echo "   Runtime check: the first model load prints a 'CPU : ... AVX = 1 | AVX2 = 0' line."
 echo
 echo "== Devices"
 ./build/bin/llama-server --list-devices

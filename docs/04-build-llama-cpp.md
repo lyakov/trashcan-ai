@@ -92,7 +92,7 @@ Available devices:
   Vulkan1: AMD FirePro D700 (RADV TAHITI) (6144 MiB, ... free)
 ```
 
-If you get `Illegal instruction`, the build did not detect the CPU correctly; delete `~/src/llama.cpp/build` and run the script again. If only one Vulkan device shows, go back to Phase 2.
+The script also prints the CPU target, which should be `march=native`. If you get `Illegal instruction`, the build did not detect the CPU correctly; delete `~/src/llama.cpp/build` and run the script again. If only one Vulkan device shows, go back to Phase 2.
 
 ---
 

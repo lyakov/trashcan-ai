@@ -92,3 +92,12 @@ During the 10-minute CPU stress test the fan stayed at the 1300 RPM floor (peak 
 | Fan | 1301 RPM | 1684 RPM | +383 RPM |
 
 The fan now responds to load. CPU stays under Intel's 79 C "high" mark. The service settled at about 1700 RPM, leaving about 200 RPM of headroom for combined CPU and GPU load in later phases.
+
+## llama.cpp build (Phase 4)
+
+| Date | Item | Value |
+|---|---|---|
+| 2026-12-09 | Version | b13120 (commit 1352b6e50), built on the Mac Pro with Vulkan, `GGML_NATIVE=ON`, static |
+| 2026-12-09 | Devices | Vulkan0: 6144 MiB, 5658 free (drives the monitor). Vulkan1: 6144 MiB, 6131 free |
+
+Vulkan0 has about 470 MiB less free memory because of the desktop. When a model splits across both GPUs, give Vulkan0 the smaller share if it runs short (for example `--tensor-split 45,55`).

@@ -4,7 +4,7 @@ A 2013 Mac Pro ("trash can", MacPro6,1) repurposed as a local LLM machine runnin
 
 **Use:** desktop and LAN model server, powered on when needed. Workloads: best-possible answer quality, document Q&A (RAG), coding help.
 **Clients:** Open WebUI in the browser, a command-line helper, and agent tools.
-**Status:** Phases 0 and 1 complete (2026-12-08): firmware 481.0.0.0.0, Omarchy installed with disk encryption, kernel 7.3.6-11-omarchy. Next: Phase 2 (GPU validation).
+**Status:** Phases 0 and 1 complete (2026-12-08): firmware 481.0.0.0.0, Omarchy installed with disk encryption, kernel 7.3.6-11-omarchy. Phase 2 GPU gate passed 2026-12-09 (2 x amdgpu, 2 x RADV); fan readout open.
 
 ---
 

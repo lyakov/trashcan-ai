@@ -37,8 +37,15 @@ Source: macOS System Information reports, 2026-12-08 (before and after the firmw
 
 ## Known-good Linux state (Phase 2)
 
-Paste the output of `./scripts/verify-gpu.sh` here with the date.
+2026-12-09, `./scripts/verify-gpu.sh`: **PASS** (GPU gate).
 
-```
-(pending)
-```
+| Check | Result |
+|---|---|
+| Kernel / Mesa / RADV | 7.3.6-15-omarchy / mesa 26.3.1-3 / vulkan-radeon 26.3.1-3 |
+| Kernel driver | Both GPUs on `amdgpu` |
+| Vulkan | 2 x "AMD Radeon R9 200 / HD 7900 Series (RADV TAHITI)" (D700 reports as Tahiti) |
+| VRAM | card1: 7 / 6144 MiB used; card2: 273 / 6144 MiB used (card2 drives the monitor) |
+| GPU power level | auto (set to high in Phase 3) |
+| Temperatures at idle | CPU package 46 C, GPUs 45 C and 48 C, TC0P 39 C |
+| THP / governor | madvise / schedutil (changed in Phase 3) |
+| Fan readout | **Open issue:** applesmc driver present but `fan1_input` / `fan1_min` not found at the expected path |

@@ -32,10 +32,17 @@ cd "$SRC"
 git fetch --tags --force origin
 
 if [ -z "$LLAMA_REF" ]; then
-  LLAMA_REF="$(git tag -l 'b[0-9]*' --sort=-v:refname | head -1)"
+  # No pipe here: "git tag | head -1" fails under pipefail with thousands of tags.
+  LLAMA_REF="$(git for-each-ref --sort=-v:refname --count=1 --format='%(refname:short)' 'refs/tags/b[0-9]*')"
+  [ -n "$LLAMA_REF" ] || { echo "Could not find any llama.cpp release tag (bNNNN)." >&2; exit 1; }
   echo "No LLAMA_REF given; using newest release tag: $LLAMA_REF"
 fi
-git checkout --detach "$LLAMA_REF"
+if ! git rev-parse --verify --quiet "${LLAMA_REF}^{commit}" >/dev/null; then
+  echo "Unknown llama.cpp version '$LLAMA_REF'. Use a real release tag (see https://github.com/ggml-org/llama.cpp/releases) or a commit hash." >&2
+  exit 1
+fi
+echo "Checking out $LLAMA_REF"
+git checkout --quiet --detach "$LLAMA_REF"
 
 # Clean build so CPU detection and options are applied fresh.
 rm -rf build

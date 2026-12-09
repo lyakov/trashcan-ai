@@ -58,11 +58,19 @@ Log out and back in (or reconnect SSH) so your new `llama` group membership appl
 
 The build script clones llama.cpp to `~/src/llama.cpp`, checks out the version you ask for, and builds a static, Vulkan-enabled binary set:
 
+Run it inside tmux (`tmux new -A -s build`), because the build takes 10 to 20 minutes:
+
 ```bash
-cd ~/trashcan-ai
-./scripts/build-llama.sh            # latest release tag
-# or pin an exact version:
-LLAMA_REF=b1234 ./scripts/build-llama.sh
+cd ~/trashcan-ai && git pull
+./scripts/build-llama.sh
+```
+
+This builds the newest llama.cpp release and prints `No LLAMA_REF given; using newest release tag: bNNNN`.
+
+**Only if you need a specific version** (for example to go back to the pinned one later), run this **instead**, replacing `bNNNN` with a real tag from github.com/ggml-org/llama.cpp/releases:
+
+```text
+LLAMA_REF=bNNNN ./scripts/build-llama.sh
 ```
 
 **What the key flags mean** (see the script):

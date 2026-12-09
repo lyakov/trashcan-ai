@@ -63,3 +63,17 @@ Completed 2026-12-09. Reported done by the user; command outputs not captured.
 | Tuning service | `trashcan-tune.service` enabled: performance governor, THP always, GPU power level high, fan floor 1300 RPM |
 | Stress test | 10-minute 24-thread CPU stress test passed (peak temperatures not recorded) |
 | Tools | `tmux` installed; Claude Code available for Phase 4 onward |
+
+### Tuned baseline (2026-12-09, `./scripts/verify-gpu.sh`: PASS)
+
+| Check | Before tuning (Phase 2) | After tuning (Phase 3) |
+|---|---|---|
+| GPU power level | auto / auto | high / high |
+| THP | madvise | always |
+| CPU governor | schedutil | performance |
+| Fan | 789 RPM (min 790) | 1300 RPM (min 1300, max 1900) |
+| VRAM used, card1 / card2 (display) | 7 / 273 MiB | 7 / 357 MiB |
+| Idle temps: CPU package, Core 0, GPUs, TC0P | 46, 40, 45 / 48, 39 C | 51, 46, 53 / 57, 38 C |
+| `trashcan-tune` service | not installed | active |
+
+Idle GPU temperatures are about 8 to 9 C higher with the power level forced to high. This is the expected trade-off, well below the 120 C limit. Kernel, Mesa and RADV unchanged (7.3.6-15-omarchy, 26.3.1-3).

@@ -49,7 +49,8 @@ Each entry: what was decided, why, and what would make us revisit it. Add new en
 **Decision:** Add `trashcan-fan.service`: every 5 seconds, set the fan's minimum speed from the hottest CPU core or GPU temperature (1300 RPM at 60 C or below, rising to 1900 RPM at 85 C). Speeds up at once, slows down 50 RPM per check. Only the minimum is set, so the SMC stays in control.
 **Why:** In the first 10-minute CPU stress test the fan stayed at the 1300 RPM floor while the hottest core reached 83 C and the idle GPUs reached 77 C. The SMC did not raise the fan. CPU and GPUs share one heatsink and fan, and the quality tier loads both.
 **Options considered:** a fixed higher floor (louder at idle, no response to heat); `mbpfan` (AUR, built for MacBooks).
-**Revisit if:** the retest shows the fan still not responding, or noise is a problem (adjust `T_LOW` / `T_HIGH`).
+**Outcome (2026-12-09):** Retest passed. Fan peak 1684 RPM (was 1301), hottest core 76 C (was 83), GPU edge 70 C (was 77).
+**Revisit if:** combined CPU and GPU load in Phase 7 pushes temperatures past 85 C at full fan, or noise is a problem (adjust `T_LOW` / `T_HIGH`).
 
 ---
 

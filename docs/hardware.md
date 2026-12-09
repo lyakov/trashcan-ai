@@ -61,7 +61,7 @@ Completed 2026-12-09. Reported done by the user; command outputs not captured.
 | Firewall | `ufw` active; SSH 22, 8080, 8081, 3000 allowed from the home network only |
 | Sleep | sleep, suspend, hibernate and hybrid-sleep targets masked |
 | Tuning service | `trashcan-tune.service` enabled: performance governor, THP always, GPU power level high, fan floor 1300 RPM |
-| Stress test | 10-minute 24-thread CPU stress test (`stress-ng --cpu 24`), 2026-12-09. Peaks: hottest core 83.0 C, GPU edge 77.0 C, fan 1301 RPM. See finding below |
+| Stress test | 10-minute 24-thread CPU stress test (`stress-ng --cpu 24`), 2026-12-09. First run: hottest core 83.0 C, fan stuck at 1301 RPM. Retest with fan service: package 77.0 C, core 76.0 C, GPU 70.0 C, fan 1684 RPM. See below |
 | Tools | `tmux` installed; Claude Code available for Phase 4 onward |
 
 ### Tuned baseline (2026-12-09, `./scripts/verify-gpu.sh`: PASS)
@@ -80,4 +80,15 @@ Idle GPU temperatures are about 8 to 9 C higher with the power level forced to h
 
 ### Stress test finding: fan did not ramp (2026-12-09)
 
-During the 10-minute CPU stress test the fan stayed at the 1300 RPM floor (peak 1301) while the hottest core reached 83 C (Intel "high" mark 79 C, critical 99 C) and the GPUs reached 77 C with no GPU load. The SMC on this machine does not appear to raise the fan at these temperatures. CPU-only load passed with margin, but the quality tier loads CPU and GPUs together on one shared heatsink, so temperatures will be higher. Fix: `trashcan-fan.service` (decision D9, Phase 3 section 3.4.1). Retest pending.
+During the 10-minute CPU stress test the fan stayed at the 1300 RPM floor (peak 1301) while the hottest core reached 83 C (Intel "high" mark 79 C, critical 99 C) and the GPUs reached 77 C with no GPU load. The SMC on this machine does not appear to raise the fan at these temperatures. CPU-only load passed with margin, but the quality tier loads CPU and GPUs together on one shared heatsink, so temperatures will be higher. Fix: `trashcan-fan.service` (decision D9, Phase 3 section 3.4.1).
+
+**Retest with the fan service, 2026-12-09 (same 10-minute `stress-ng --cpu 24`): PASS**
+
+| Peak | Without fan service | With fan service | Change |
+|---|---|---|---|
+| CPU package | not recorded | 77.0 C | |
+| Hottest core | 83.0 C | 76.0 C | -7 C |
+| GPU edge | 77.0 C | 70.0 C | -7 C |
+| Fan | 1301 RPM | 1684 RPM | +383 RPM |
+
+The fan now responds to load. CPU stays under Intel's 79 C "high" mark. The service settled at about 1700 RPM, leaving about 200 RPM of headroom for combined CPU and GPU load in later phases.

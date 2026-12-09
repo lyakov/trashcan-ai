@@ -31,7 +31,7 @@ Source: macOS System Information reports, 2026-12-08 (before and after the firmw
 
 | Date | Item | Value |
 |---|---|---|
-| 2026-12-08 | OS | Omarchy, installed with LUKS disk encryption, hostname `trashcan` |
+| 2026-12-08 | OS | Omarchy, installed with LUKS disk encryption. Hostname is `alex-apple-macpro61`; `trashcan` is only the SSH shortcut and Windows hosts entry |
 | 2026-12-08 | Kernel after first update | 7.3.6-11-omarchy (Omarchy's own kernel build) |
 | 2026-12-08 | Network | Ethernet up, internet working |
 
@@ -61,7 +61,7 @@ Completed 2026-12-09. Reported done by the user; command outputs not captured.
 | Firewall | `ufw` active; SSH 22, 8080, 8081, 3000 allowed from the home network only |
 | Sleep | sleep, suspend, hibernate and hybrid-sleep targets masked |
 | Tuning service | `trashcan-tune.service` enabled: performance governor, THP always, GPU power level high, fan floor 1300 RPM |
-| Stress test | 10-minute 24-thread CPU stress test passed (peak temperatures not recorded) |
+| Stress test | 10-minute 24-thread CPU stress test (`stress-ng --cpu 24`), 2026-12-09. Peaks: hottest core 83.0 C, GPU edge 77.0 C, fan 1301 RPM. See finding below |
 | Tools | `tmux` installed; Claude Code available for Phase 4 onward |
 
 ### Tuned baseline (2026-12-09, `./scripts/verify-gpu.sh`: PASS)
@@ -77,3 +77,7 @@ Completed 2026-12-09. Reported done by the user; command outputs not captured.
 | `trashcan-tune` service | not installed | active |
 
 Idle GPU temperatures are about 8 to 9 C higher with the power level forced to high. This is the expected trade-off, well below the 120 C limit. Kernel, Mesa and RADV unchanged (7.3.6-15-omarchy, 26.3.1-3).
+
+### Stress test finding: fan did not ramp (2026-12-09)
+
+During the 10-minute CPU stress test the fan stayed at the 1300 RPM floor (peak 1301) while the hottest core reached 83 C (Intel "high" mark 79 C, critical 99 C) and the GPUs reached 77 C with no GPU load. The SMC on this machine does not appear to raise the fan at these temperatures. CPU-only load passed with margin, but the quality tier loads CPU and GPUs together on one shared heatsink, so temperatures will be higher. Open item: temperature-based fan control before Phase 7 benchmarks.

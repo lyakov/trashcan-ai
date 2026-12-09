@@ -44,6 +44,13 @@ Each entry: what was decided, why, and what would make us revisit it. Add new en
 **Why:** The hardware report showed macOS Mojave 10.14.6 and Boot ROM 132.0.0.0.0. Firmware for this model is only updated by Big Sur or Monterey installers, and Monterey owners report 4xx versions, with reports of fixed stability problems. After Omarchy is installed, a firmware update would need a macOS reinstall. Replaces the earlier "no Monterey installer" choice, which assumed the Mac was already on Monterey.
 **Outcome (2026-12-08):** Done. Monterey 12.7.6 installed, firmware now 481.0.0.0.0. Hardware unchanged after the update (both D700s, 64 GB, SSD SMART Verified, POST passed).
 
+## D9. Temperature-based fan floor service (2026-12-09)
+
+**Decision:** Add `trashcan-fan.service`: every 5 seconds, set the fan's minimum speed from the hottest CPU core or GPU temperature (1300 RPM at 60 C or below, rising to 1900 RPM at 85 C). Speeds up at once, slows down 50 RPM per check. Only the minimum is set, so the SMC stays in control.
+**Why:** In the first 10-minute CPU stress test the fan stayed at the 1300 RPM floor while the hottest core reached 83 C and the idle GPUs reached 77 C. The SMC did not raise the fan. CPU and GPUs share one heatsink and fan, and the quality tier loads both.
+**Options considered:** a fixed higher floor (louder at idle, no response to heat); `mbpfan` (AUR, built for MacBooks).
+**Revisit if:** the retest shows the fan still not responding, or noise is a problem (adjust `T_LOW` / `T_HIGH`).
+
 ---
 
 ## Deferred items

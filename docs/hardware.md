@@ -80,4 +80,4 @@ Idle GPU temperatures are about 8 to 9 C higher with the power level forced to h
 
 ### Stress test finding: fan did not ramp (2026-12-09)
 
-During the 10-minute CPU stress test the fan stayed at the 1300 RPM floor (peak 1301) while the hottest core reached 83 C (Intel "high" mark 79 C, critical 99 C) and the GPUs reached 77 C with no GPU load. The SMC on this machine does not appear to raise the fan at these temperatures. CPU-only load passed with margin, but the quality tier loads CPU and GPUs together on one shared heatsink, so temperatures will be higher. Open item: temperature-based fan control before Phase 7 benchmarks.
+During the 10-minute CPU stress test the fan stayed at the 1300 RPM floor (peak 1301) while the hottest core reached 83 C (Intel "high" mark 79 C, critical 99 C) and the GPUs reached 77 C with no GPU load. The SMC on this machine does not appear to raise the fan at these temperatures. CPU-only load passed with margin, but the quality tier loads CPU and GPUs together on one shared heatsink, so temperatures will be higher. Fix: `trashcan-fan.service` (decision D9, Phase 3 section 3.4.1). Retest pending.

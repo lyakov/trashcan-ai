@@ -1,0 +1,13 @@
+[Unit]
+Description=TrashCan AI temperature-based fan floor (CPU + GPU)
+After=trashcan-tune.service
+Wants=trashcan-tune.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/trashcan-fan.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

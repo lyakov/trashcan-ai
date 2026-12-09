@@ -112,5 +112,6 @@ The old file stays in its folder under `/srv/llm/models/` until you delete it, s
 | Very slow first answer in Open WebUI | Model loading, or a long prompt (RAG, agent) | Expected; see 8.1 and Phase 6.3 |
 | Open WebUI shows no models | Wrong URL or key, or server down | `systemctl status llama-server`; Admin Panel > Connections |
 | Services did not start after boot | Tuning or server unit failed | `systemctl --failed`, `journalctl -b -u llama-server` |
-| Fan loud at idle | Fan floor and GPU `high` setting | Lower `FAN_MIN` in `/usr/local/sbin/trashcan-tune.sh`, or remove the GPU line |
+| Fan loud at idle | Fan floor, fan service thresholds, GPU `high` setting | Raise `T_LOW` in `config/system/trashcan-fan.sh` (reinstall, restart `trashcan-fan`); lower `FAN_MIN` in the tune script; or remove the GPU line |
+| Fan stays at 1300 under load | `trashcan-fan` not running | `systemctl status trashcan-fan`, `journalctl -u trashcan-fan` |
 | Temperatures climbing past 95 C | Dust or old thermal paste | Stop, clean the core and fan, consider re-pasting |

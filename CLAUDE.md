@@ -4,7 +4,7 @@ You are working on a 2013 Mac Pro (MacPro6,1) running Omarchy Linux, set up as a
 
 This is a personal project. Keep it separate from any work systems, accounts or data.
 
-The user connects from a **Windows PC** over SSH (PowerShell / Windows Terminal, inside `tmux` on this machine). When giving the user commands to run on their PC, give PowerShell versions (`curl.exe`, not `curl`; no `ssh-copy-id`; edit files with Notepad). Long jobs (builds, downloads, benchmarks) should run inside `tmux` so they survive a disconnect.
+The user connects from a **Windows PC** over SSH (PowerShell / Windows Terminal, inside `tmux` on this machine). When giving the user commands to run on their PC, give PowerShell versions (`curl.exe`, not `curl`; no `ssh-copy-id`; edit files with Notepad). Long jobs (builds, downloads, benchmarks) should run inside `tmux` so they survive a disconnect. Omarchy's tmux prefix is Ctrl+Space (Ctrl+B fallback); split left/right is prefix then v, not %.
 
 ## Hardware facts (do not rediscover these)
 
@@ -12,7 +12,7 @@ The user connects from a **Windows PC** over SSH (PowerShell / Windows Terminal,
 - GPUs: 2 x FirePro D700, **6 GB each**, GCN 1.0 (Tahiti). **Vulkan (Mesa RADV) only. No ROCm.** Layer split does not make a 12 GB pool.
 - Driver must be `amdgpu` on both cards (default on kernel 6.19+). `config/modprobe/amdgpu-si.conf` is a fallback only.
 - RAM: 64 GB. MoE models can keep experts in RAM (`n-cpu-moe`).
-- Cooling: one fan for the whole machine (790 to 1900 RPM), controlled via `/sys/devices/platform/applesmc.768/hwmon/hwmon*/fan1_*` (the hwmon number can change between boots; always use the glob). The `fan1: N/A` lines under the GPUs in `sensors` are normal: the D700s have no fans of their own.
+- Cooling: one fan for the whole machine (790 to 1900 RPM), controlled via `/sys/devices/platform/applesmc.768/hwmon/hwmon*/fan1_*` (the hwmon number can change between boots; always use the glob). The `fan1: N/A` lines under the GPUs in `sensors` are normal: the D700s have no fans of their own. The SMC does **not** raise the fan under load on its own; `trashcan-fan.service` raises the fan floor with the hottest CPU/GPU temperature (decision D9). Do not disable it before heavy runs.
 - Boot: systemd-boot (Omarchy 4.6), LUKS-encrypted disk. There is no GRUB; instructions that edit `/etc/default/grub` do not apply.
 - Sleep is masked on purpose (unreliable on this Mac). Do not unmask it.
 
@@ -27,7 +27,7 @@ The user connects from a **Windows PC** over SSH (PowerShell / Windows Terminal,
 | `/etc/trashcan/models.ini` | Router presets (installed copy of `config/llama/models.ini`) |
 | `/etc/trashcan/api-keys` | API key (secret, never print it in full, never commit it) |
 | `~/.config/trashcan/` | Client env file and Open WebUI env file (secrets) |
-| Services | `trashcan-tune`, `llama-server` (:8080), `llama-embed` (:8081), user service `open-webui` (:3000) |
+| Services | `trashcan-tune`, `trashcan-fan`, `llama-server` (:8080), `llama-embed` (:8081), user service `open-webui` (:3000) |
 
 ## Rules
 

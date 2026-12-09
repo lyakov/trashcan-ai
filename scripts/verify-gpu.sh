@@ -67,7 +67,7 @@ if command -v sensors >/dev/null; then
 fi
 
 echo "== Services"
-for s in trashcan-tune llama-server llama-embed; do
+for s in trashcan-tune trashcan-fan llama-server llama-embed; do
   if systemctl cat "$s.service" >/dev/null 2>&1; then
     info "$s: $(systemctl is-active "$s" 2>/dev/null)"
   fi

@@ -238,15 +238,26 @@ The file (`config/ssh/10-trashcan.conf`) turns off password and root login. **Te
 sudo pacman -S --needed tmux
 ```
 
-**How to use it** (after `ssh trashcan`):
+**How to use it** (after `ssh trashcan`). You run tmux on the Mac Pro from your SSH window; nothing has to be typed at the Mac Pro itself.
 
-| Action | Keys / command |
-|---|---|
-| Start or reattach to your main session | `tmux new -A -s main` |
-| Detach and leave it running | Ctrl+B, then D |
-| Split the window in two (side by side) | Ctrl+B, then % |
-| Move between the two halves | Ctrl+B, then an arrow key |
-| List sessions | `tmux ls` |
+Omarchy ships its own tmux settings, which differ from standard tmux. Its **prefix** key is **Ctrl+Space** (Ctrl+B also works as a fallback). For a "prefix" shortcut, press Ctrl+Space, let go of both keys, then press the next key.
+
+| Action | Keys (Omarchy) | Typed command (always works) |
+|---|---|---|
+| Start or reattach to a session called "main" | | `tmux new -A -s main` |
+| Split into left and right halves | Ctrl+Space, then **v** | `tmux split-window -h` |
+| Split into top and bottom halves | Ctrl+Space, then **h** | `tmux split-window -v` |
+| Move to the left / right half | **Ctrl+Alt+Left** / **Ctrl+Alt+Right** (no prefix) | `tmux select-pane -L` / `tmux select-pane -R` |
+| Close the current half | Ctrl+Space, then **x** | `exit` |
+| Scroll back through output | Ctrl+Space, then **[**, then arrows or PageUp; **q** to stop | |
+| Detach and leave it running | Ctrl+Space, then **d** | `tmux detach` |
+| List sessions | | `tmux ls` |
+
+The standard tmux split key (prefix then `%`) does **not** work with Omarchy's settings. To see the exact keys on your machine: `tmux list-keys | grep -E 'split-window|select-pane'`.
+
+**Windows caution:** some Intel graphics drivers rotate the Windows screen on Ctrl+Alt+arrow. If that happens, press Ctrl+Alt+Up to fix the screen and use the typed `tmux select-pane` commands instead.
+
+You can tell you are inside tmux by the status bar (it shows the session name, for example `stress` or `main`).
 
 **Tip:** use **Windows Terminal** (installed with Windows 11, free in the Microsoft Store for Windows 10) instead of the old PowerShell window. It handles colors, copy and paste, and resizing much better, which matters for Claude Code and `watch sensors`.
 
@@ -304,7 +315,7 @@ To undo later: same command with `unmask`.
 | CPU power profile and governor | `performance` | Stops the CPU from clocking down between tokens. Large effect on the CPU-heavy quality tier |
 | Transparent Huge Pages | `always` | Fewer memory page lookups for multi-GB model weights. TrashCanAI measured about +60% on CPU-only 14B generation |
 | GPU power level | `high` | Keeps the D700s at full clocks instead of ramping up per request |
-| Fan floor | 1300 RPM (fan range 790 to 1900) | The Mac Pro has one fan for the whole thermal core. A higher floor keeps temperatures steady instead of saw-toothing. The SMC still raises the fan above this when needed |
+| Fan floor at boot | 1300 RPM (fan range 790 to 1900) | The Mac Pro has one fan for the whole thermal core. A higher floor keeps temperatures steady. From 3.4.1 on, the fan service raises it with temperature |
 
 **Trade-off:** More heat and noise at idle. That is acceptable because the machine only runs when you are using it. To soften it, lower `FAN_MIN` or remove the GPU line in the script.
 
@@ -330,20 +341,86 @@ cat /sys/devices/platform/applesmc.768/hwmon/hwmon*/fan1_min   # 1300
 
 ---
 
-## 3.5 Stress test
+### 3.4.1 Temperature-based fan service
 
-**Why:** Find thermal problems now, with no model involved, rather than in the middle of a long generation. A 2013 Mac Pro may have 10+ year old thermal paste.
+**Why:** the first stress test (2026-12-09) showed that this Mac's own fan controller (the SMC) did **not** speed the fan up: the hottest core reached 83 C and the fan stayed at 1300 RPM for 10 minutes. The CPU and both GPUs share one heatsink and one fan, so the quality tier (CPU and GPUs busy together) would run hotter still. See `docs/decisions.md` D9.
+
+**What it does** (`config/system/trashcan-fan.sh`, every 5 seconds):
+
+| Hottest CPU core or GPU | Fan floor |
+|---|---|
+| 60 C or below | 1300 RPM |
+| 60 to 85 C | Rises in a straight line, for example 72 C gives about 1590 RPM |
+| 85 C or above | 1900 RPM (the fan's maximum) |
+
+- It only sets the fan's **minimum**. The SMC stays in automatic control and can still go faster.
+- It speeds up at once and slows down gradually (50 RPM per check), so the fan does not pulse.
+- If it cannot read any temperature for 15 seconds, it sets the floor to full speed.
+- If the service crashes, the fan keeps its last floor. A clean stop puts the floor back to 1300.
+
+Install and start it:
 
 ```bash
-sudo pacman -S --needed stress-ng
-tmux new -A -s main
-# Left half: watch temperatures and fan
-watch -n 2 sensors
-# Ctrl+B then % to split, then in the right half: load all 24 threads for 10 minutes
-stress-ng --cpu 24 --timeout 600
+cd ~/trashcan-ai && git pull
+omarchy snapshot create
+sudo install -m 0755 config/system/trashcan-fan.sh /usr/local/sbin/trashcan-fan.sh
+sudo install -m 0644 config/systemd/trashcan-fan.service /etc/systemd/system/trashcan-fan.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now trashcan-fan.service
+systemctl status trashcan-fan --no-pager
 ```
 
-**Pass:** CPU temperatures level off (typically under about 85 C) and the fan ramps up smoothly. **Fail:** temperatures keep climbing toward 95 C or more, or the machine shuts down. In that case stop and look at cleaning the heatsink and fan or replacing the thermal paste before going further.
+**Expected:** `active (running)` and a log line such as `trashcan-fan: using /sys/devices/platform/applesmc.768/hwmon/hwmon2/fan1_min; floor 1300-1900 RPM for 60-85 C`.
+
+**Watch what it does:** `journalctl -u trashcan-fan -f` shows a line each time the floor changes by 100 RPM or more. Ctrl+C to stop watching.
+
+**Adjust:** the numbers are settings at the top of the script (`MIN_RPM`, `MAX_RPM`, `T_LOW`, `T_HIGH`). Change them in the repo copy, reinstall with the `install` line above, then `sudo systemctl restart trashcan-fan`, and note the change in `docs/decisions.md`.
+
+**Undo:** `sudo systemctl disable --now trashcan-fan` (the floor returns to 1300).
+
+---
+
+## 3.5 Stress test
+
+**Why:** Find thermal problems now, with no model involved, rather than in the middle of a long generation. A 2013 Mac Pro may have 10+ year old thermal paste. This test also proves the fan service from 3.4.1 works.
+
+All of this runs in your SSH window from Windows.
+
+1. Install the load tool and start a tmux session:
+
+   ```bash
+   sudo pacman -S --needed stress-ng
+   tmux new -A -s stress
+   ```
+
+2. Split the screen: **Ctrl+Space, then v** (or type `tmux split-window -h`). You are now in the right half.
+
+3. Go to the left half (**Ctrl+Alt+Left**, or `tmux select-pane -L`) and start a live view:
+
+   ```bash
+   watch -n 2 sensors
+   ```
+
+4. Go to the right half (**Ctrl+Alt+Right**, or `tmux select-pane -R`) and paste this as one line. It logs `sensors` every 5 seconds to `~/stress-temps.log` while loading all 24 threads for 10 minutes:
+
+   ```bash
+   LOG=~/stress-temps.log; : > $LOG; (while true; do sensors >> $LOG; sleep 5; done) & LOGGER=$!; stress-ng --cpu 24 --timeout 600 --metrics-brief; kill $LOGGER
+   ```
+
+5. When the prompt comes back, print the peaks:
+
+   ```bash
+   echo "CPU package peak: $(grep 'Package id 0' ~/stress-temps.log | sed -E 's/^[^+]*\+([0-9.]+).*/\1/' | sort -n | tail -1) C"
+   echo "Hottest core peak: $(grep '^Core' ~/stress-temps.log | sed -E 's/^[^+]*\+([0-9.]+).*/\1/' | sort -n | tail -1) C"
+   echo "GPU edge peak: $(grep '^edge' ~/stress-temps.log | sed -E 's/^[^+]*\+([0-9.]+).*/\1/' | sort -n | tail -1) C"
+   echo "Fan peak: $(grep '^Main' ~/stress-temps.log | awk '{print $3}' | sort -n | tail -1) RPM"
+   ```
+
+6. Clean up: Ctrl+C in the left half, then `exit` in both halves.
+
+**Pass:** CPU temperatures level off (typically under about 85 C), and the **fan peak is clearly above 1300 RPM**, which shows the fan service responded. **Fail:** temperatures keep climbing toward 95 C or more, the machine shuts down, or the fan stays at 1300 (check `systemctl status trashcan-fan`). For heat problems, stop and look at cleaning the heatsink and fan or replacing the thermal paste before going further.
+
+Record the four peak values in `docs/hardware.md`.
 
 GPU stress comes later with the benchmarks (Phase 7).
 
@@ -371,7 +448,7 @@ GPU stress comes later with the benchmarks (Phase 7).
    The first time, Claude Code asks you to sign in. It shows a link: open it in the browser on your Windows PC, sign in, and paste the code back into the SSH window if asked.
 
 3. Keep permission prompts on. Do not run it in skip-permissions mode on this machine.
-4. To leave Claude Code running and disconnect: Ctrl+B, then D. Reattach later with `ssh trashcan` then `tmux new -A -s claude`.
+4. To leave Claude Code running and disconnect: Ctrl+Space, then d (or type `tmux detach`). Reattach later with `ssh trashcan` then `tmux new -A -s claude`.
 
 ---
 
@@ -395,6 +472,7 @@ git add -A && git commit -m "Phase 3 complete: SSH, firewall, sleep disabled, tu
 - [ ] Firewall active, only LAN allowed on 22, 8080, 8081, 3000
 - [ ] Sleep targets masked
 - [ ] `trashcan-tune.service` active, all four settings confirmed
-- [ ] 10-minute CPU stress test passes
+- [ ] `trashcan-fan.service` active
+- [ ] 10-minute CPU stress test passes, with the fan rising above 1300 RPM
 
 Next: [Phase 4: Build llama.cpp](04-build-llama-cpp.md)

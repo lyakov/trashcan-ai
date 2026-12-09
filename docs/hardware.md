@@ -100,4 +100,7 @@ The fan now responds to load. CPU stays under Intel's 79 C "high" mark. The serv
 | 2026-12-09 | Version | b13120 (commit 1352b6e50), built on the Mac Pro with Vulkan, `GGML_NATIVE=ON`, static |
 | 2026-12-09 | Devices | Vulkan0: 6144 MiB, 5658 free (drives the monitor). Vulkan1: 6144 MiB, 6131 free |
 
+| 2026-12-09 | Install | `/opt/llama.cpp/bin` (llama-server, llama-bench, llama-cli); `llama` service user (groups video, render); `/srv/llm/models` (llama group, setgid); `/etc/trashcan` |
+| 2026-12-09 | Check | `verify-gpu.sh` PASS: llama.cpp sees 2 Vulkan devices; fan and tune services active |
+
 Vulkan0 has about 470 MiB less free memory because of the desktop. When a model splits across both GPUs, give Vulkan0 the smaller share if it runs short (for example `--tensor-split 45,55`).

@@ -4,7 +4,7 @@ A 2013 Mac Pro ("trash can", MacPro6,1) repurposed as a local LLM machine runnin
 
 **Use:** desktop and LAN model server, powered on when needed. Workloads: best-possible answer quality, document Q&A (RAG), coding help.
 **Clients:** Open WebUI in the browser, a command-line helper, and agent tools. Day-to-day access is from a Windows PC (PowerShell over SSH, browser).
-**Status:** Phases 0 and 1 complete (2026-12-08): firmware 481.0.0.0.0, Omarchy installed with disk encryption, kernel 7.3.6-11-omarchy. Phase 2 passed 2026-12-09 (2 x amdgpu, 2 x RADV, fan readout fixed). Phase 3 complete 2026-12-09 (SSH from Windows with a dedicated key, firewall, sleep off, tuning service, stress test). Next: Phase 4.
+**Status:** Phases 0 and 1 complete (2026-12-08): firmware 481.0.0.0.0, Omarchy installed with disk encryption, kernel 7.3.6-11-omarchy. Phase 2 passed 2026-12-09 (2 x amdgpu, 2 x RADV, fan readout fixed). Phase 3 complete 2026-12-09 (SSH from Windows with a dedicated key, firewall, sleep off, tuning and fan services, stress test). Phase 4 complete 2026-12-09 (llama.cpp b13120, Vulkan on both D700s, installed in /opt/llama.cpp). Next: Phase 5 (models).
 
 ---
 
@@ -50,7 +50,7 @@ A 2013 Mac Pro ("trash can", MacPro6,1) repurposed as a local LLM machine runnin
 | 1 | [Install Omarchy](docs/01-install-omarchy.md) | You, by hand | [x] 2026-12-08 |
 | 2 | [Hardware validation](docs/02-hardware-validation.md) | You, by hand | [x] 2026-12-09 |
 | 3 | [System tuning and remote access](docs/03-system-tuning.md) | You + Claude Code over SSH | [x] 2026-12-09 |
-| 4 | [Build llama.cpp](docs/04-build-llama-cpp.md) | Claude Code over SSH | [ ] |
+| 4 | [Build llama.cpp](docs/04-build-llama-cpp.md) | Claude Code over SSH | [x] 2026-12-09 |
 | 5 | [Models](docs/05-models.md) | Claude Code over SSH | [ ] |
 | 6 | [Serving and clients](docs/06-serving-and-clients.md) | Claude Code over SSH | [ ] |
 | 7 | [Benchmarks](docs/07-benchmarks.md) | Claude Code over SSH | [ ] |

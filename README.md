@@ -3,7 +3,7 @@
 A 2013 Mac Pro ("trash can", MacPro6,1) repurposed as a local LLM machine running Omarchy Linux, with llama.cpp on both FirePro D700 GPUs through Vulkan.
 
 **Use:** desktop and LAN model server, powered on when needed. Workloads: best-possible answer quality, document Q&A (RAG), coding help.
-**Clients:** Open WebUI in the browser, a command-line helper, and agent tools.
+**Clients:** Open WebUI in the browser, a command-line helper, and agent tools. Day-to-day access is from a Windows PC (PowerShell over SSH, browser).
 **Status:** Phases 0 and 1 complete (2026-12-08): firmware 481.0.0.0.0, Omarchy installed with disk encryption, kernel 7.3.6-11-omarchy. Phase 2 passed 2026-12-09 (2 x amdgpu, 2 x RADV, fan readout fixed). Next: Phase 3.
 
 ---
@@ -65,10 +65,11 @@ Also: [Decisions and deferred items](docs/decisions.md), [Benchmarks](docs/bench
 ```
 docs/       The guide (one file per phase), decisions, benchmarks, hardware record
 config/     Files installed onto the machine: router presets, systemd units,
-            tuning script, fallback modprobe options, pinned llama.cpp version
+            SSH server settings, tuning script, fallback modprobe options, pinned llama.cpp version
 scripts/    verify-gpu.sh, build-llama.sh, install-llama.sh,
             download-models.sh, bench.sh, ask
-clients/    Open WebUI quadlet and settings, OpenCode example, local Claude Code wrapper
+clients/    Open WebUI quadlet and settings, OpenCode example, local Claude Code wrapper,
+            Windows files (SSH config template, ask.ps1)
 ```
 
 Not in git: model files, API keys, Open WebUI data.

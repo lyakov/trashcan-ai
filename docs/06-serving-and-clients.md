@@ -71,7 +71,7 @@ curl -s http://127.0.0.1:8081/v1/embeddings \
 
 Expected: the list shows `fast`, `code`, `quality`; the chat returns text (the first call takes longer while the model loads); the embedding length is a number such as 768.
 
-**Test from another computer:** same commands with `TRASHCAN_HOST=http://trashcan:8080` (or the IP). If it fails there but works locally, check the firewall rules from Phase 3.2.
+**Test from your Windows PC:** see section 6.6. If it fails from Windows but works on the Mac Pro, check the firewall rules from Phase 3.2.
 
 ---
 
@@ -96,7 +96,7 @@ systemctl --user start open-webui.service    # first start pulls a large image; 
 systemctl --user status open-webui.service --no-pager
 ```
 
-Open **http://trashcan:3000** (or `http://localhost:3000` on the Mac Pro). **The first account you create becomes the admin.** Create it right away.
+Open **http://trashcan:3000** in the browser on your Windows PC (this works because of the hosts file entry from Phase 3.1.4), or `http://localhost:3000` on the Mac Pro. **The first account you create becomes the admin.** Create it right away.
 
 **Check the settings** in Admin Panel > Settings:
 
@@ -127,7 +127,7 @@ ask -m quality "Compare B-trees and LSM trees."
 cat notes.txt | ask -m fast "Summarize this:"
 ```
 
-It reads `~/.config/trashcan/env`, so it works the same on the Mac Pro or on another computer that has a copy of that file pointing at `http://trashcan:8080`.
+It reads `~/.config/trashcan/env` on the Mac Pro. Use it inside `ssh trashcan`, or use the Windows version in section 6.6.
 
 ---
 
@@ -135,7 +135,7 @@ It reads `~/.config/trashcan/env`, so it works the same on the Mac Pro or on ano
 
 **Expect slow first turns.** Agent tools send a large system prompt and tool list on every request, often 10,000 to 30,000 tokens. The server caches the prompt, so later turns are faster, but the first one can take minutes. Use the `code` tier for agents; `quality` is too slow for agent loops on this machine.
 
-**Option A: OpenCode (recommended first).** OpenCode works with any OpenAI-compatible server. A starting config is in `clients/opencode/opencode.jsonc.example`. OpenCode's config format has changed between versions, so check it against the current OpenCode provider documentation before use.
+**Option A: OpenCode (recommended first).** OpenCode works with any OpenAI-compatible server and runs on Windows as well as on the Mac Pro. A starting config is in `clients/opencode/opencode.jsonc.example`; on Windows it goes in `C:\Users\<you>\.config\opencode\`, with `baseURL` set to `http://trashcan:8080/v1`. OpenCode's config format has changed between versions, so check it against the current OpenCode provider documentation before use.
 
 **Option B: Claude Code pointed at the local server (experimental).** llama-server also offers an Anthropic-compatible Messages API, so Claude Code can be pointed at it. `clients/claude-local.sh` sets the environment for one session only:
 
@@ -147,14 +147,53 @@ Keep this separate from your normal Claude Code (the one managing this project),
 
 ---
 
-## 6.6 Commit
+## 6.6 Using the models from Windows
+
+Everything in this phase can be done from your Windows PC: run the Mac Pro commands inside `ssh trashcan`, and use these for the Windows side.
+
+**Store the API key on Windows** as a user environment variable. This reads it from the Mac Pro over SSH, so you do not have to copy it by hand:
+
+```powershell
+$k = ssh trashcan "grep -oP '(?<=TRASHCAN_API_KEY=).*' ~/.config/trashcan/env"
+[Environment]::SetEnvironmentVariable('TRASHCAN_API_KEY', $k, 'User')
+```
+
+Close and reopen PowerShell so the variable loads.
+
+**Test the API from Windows.** Use `curl.exe`, not `curl`: in Windows PowerShell 5, `curl` is a different command with different options.
+
+```powershell
+curl.exe -s http://trashcan:8080/v1/models -H "Authorization: Bearer $env:TRASHCAN_API_KEY"
+```
+
+**Expected:** JSON listing `fast`, `code` and `quality`. Without the key header you should get an authorization error, which proves the key is required.
+
+**Command-line helper for Windows** (`clients/windows/ask.ps1`):
+
+```powershell
+mkdir $env:USERPROFILE\bin -Force
+scp trashcan:~/trashcan-ai/clients/windows/ask.ps1 $env:USERPROFILE\bin\
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned    # once, allows your own scripts to run
+& $env:USERPROFILE\bin\ask.ps1 "Say hello in five words."
+& $env:USERPROFILE\bin\ask.ps1 -m quality "Explain RAG in three sentences."
+```
+
+**Why `RemoteSigned`:** Windows blocks all `.ps1` scripts by default. `RemoteSigned` for your user only allows scripts you create or copy yourself, while still blocking unsigned scripts downloaded from the internet. If Windows marks the copied file as downloaded, run `Unblock-File $env:USERPROFILE\bin\ask.ps1`.
+
+**Open WebUI:** http://trashcan:3000 in any browser on the PC.
+
+**Agent tools on Windows:** OpenCode can run on Windows against `http://trashcan:8080/v1` (section 6.5). The experimental Claude Code wrapper (`clients/claude-local.sh`) is for the Mac Pro side; run it inside `ssh trashcan`.
+
+---
+
+## 6.7 Commit
 
 Mark Phase 6 done in the README and commit.
 
 ## Exit criteria
 
 - [ ] Both services active and enabled; `/v1/models` lists the three tiers with the key, and refuses without it
-- [ ] Works from another computer on the LAN
+- [ ] Works from the Windows PC: `curl.exe` test, Open WebUI in the browser, `ask.ps1`
 - [ ] Open WebUI loads on port 3000, admin account created, chat works with `code` and `quality`
 - [ ] A test PDF or text file uploaded to Open WebUI, and a question about it answered correctly
 - [ ] `ask` works

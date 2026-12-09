@@ -4,6 +4,8 @@ You are working on a 2013 Mac Pro (MacPro6,1) running Omarchy Linux, set up as a
 
 This is a personal project. Keep it separate from any work systems, accounts or data.
 
+The user connects from a **Windows PC** over SSH (PowerShell / Windows Terminal, inside `tmux` on this machine). When giving the user commands to run on their PC, give PowerShell versions (`curl.exe`, not `curl`; no `ssh-copy-id`; edit files with Notepad). Long jobs (builds, downloads, benchmarks) should run inside `tmux` so they survive a disconnect.
+
 ## Hardware facts (do not rediscover these)
 
 - CPU: Xeon E5-2697 v2, Ivy Bridge. **AVX and F16C, no AVX2, no FMA.** Never install prebuilt llama.cpp binaries or AUR packages built for x86-64-v3; build with `scripts/build-llama.sh`.
@@ -30,7 +32,7 @@ This is a personal project. Keep it separate from any work systems, accounts or 
 ## Rules
 
 1. **Snapshot before system changes.** Run `omarchy snapshot create` before changing packages, `/etc`, systemd units, kernel parameters or the bootloader.
-2. **Ask before** rebooting, removing packages, changing kernel parameters or the bootloader, touching LUKS or partitions, changing firewall rules, or deleting model files. Explain what will change and how to undo it.
+2. **Ask before** rebooting, changing SSH server settings, removing packages, changing kernel parameters or the bootloader, touching LUKS or partitions, changing firewall rules, or deleting model files. Explain what will change and how to undo it.
 3. **The repo is the source of truth.** Change config files in `config/` or `clients/` first, then install them with the commands in the phase docs. Never edit `/etc/trashcan/*` or installed units directly without making the same change in the repo.
 4. **Never run llama-server as root.** It runs as the `llama` service user.
 5. **After any kernel, Mesa, `vulkan-radeon` or llama.cpp change,** run `./scripts/verify-gpu.sh` and confirm `RESULT: PASS` before continuing.

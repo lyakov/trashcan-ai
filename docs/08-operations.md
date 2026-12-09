@@ -8,10 +8,10 @@
 
 | Step | What to do |
 |---|---|
-| Power on | Press the power button, type the disk passphrase at the boot splash. The model servers, tuning service and Open WebUI start on their own, even before you log in to the desktop |
-| Check it is ready | `systemctl is-active llama-server llama-embed` or open `http://trashcan:3000` |
+| Power on | Press the power button, type the disk passphrase at the boot splash on the Mac Pro's own keyboard (this cannot be done over SSH, because SSH only starts after the disk is unlocked). The model servers, tuning service and Open WebUI start on their own, even before you log in to the desktop |
+| Check it is ready | From Windows: open `http://trashcan:3000`, or `ssh trashcan systemctl is-active llama-server llama-embed` |
 | Use | Browser (Open WebUI), `ask`, agent tools |
-| Power off | `systemctl poweroff`, or the Omarchy menu. Sleep is disabled on purpose |
+| Power off | From Windows: `ssh -t trashcan sudo systemctl poweroff` (`-t` lets sudo ask for your password). On the Mac Pro: `systemctl poweroff` or the Omarchy menu. Sleep is disabled on purpose |
 
 **First request after boot is slow** because the model has to load from disk into memory (seconds for `code`, up to a minute or more for `quality`). Later requests to the same tier are fast. Switching tiers unloads one model and loads the other.
 

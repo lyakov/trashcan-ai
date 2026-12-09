@@ -16,7 +16,7 @@ The Omarchy Mac guide starts with "disable Secure Boot in Startup Security Utili
 
 1. Shut the Mac down completely.
 2. Insert the Omarchy USB stick.
-3. Press the power button, then immediately **press and hold Option** on the wired keyboard.
+3. Press the power button, then immediately **press and hold Option** on the wired keyboard. On a PC keyboard (such as a Lenovo), Option is the **Alt** key and Cmd is the **Windows** key.
 4. Let go when the boot picker appears.
 5. Choose the orange **EFI Boot** icon.
 
@@ -49,7 +49,7 @@ Confirm the erase when asked. The installer then copies the system and finishes 
 1. Remove the USB stick when told and let the Mac restart.
 2. At the Omarchy boot splash, type the **disk encryption passphrase**.
 3. Log in with your username and password.
-4. Open a terminal with **Super + Enter** (Cmd + Enter on an Apple keyboard).
+4. Open a terminal with **Super + Enter** (Super is the Windows key on a PC keyboard, Cmd on an Apple keyboard).
 
 Check the basics:
 

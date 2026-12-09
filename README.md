@@ -4,7 +4,7 @@ A 2013 Mac Pro ("trash can", MacPro6,1) repurposed as a local LLM machine runnin
 
 **Use:** desktop and LAN model server, powered on when needed. Workloads: best-possible answer quality, document Q&A (RAG), coding help.
 **Clients:** Open WebUI in the browser, a command-line helper, and agent tools.
-**Status:** Phase 0 in progress. Firmware updated to 481.0.0.0.0 (2026-12-08).
+**Status:** Phase 0 complete (2026-12-08): firmware 481.0.0.0.0, Omarchy ISO verified and written to USB. Next: Phase 1.
 
 ---
 
@@ -46,7 +46,7 @@ A 2013 Mac Pro ("trash can", MacPro6,1) repurposed as a local LLM machine runnin
 
 | Phase | Doc | Done by | Status |
 |---|---|---|---|
-| 0 | [Pre-flight (on macOS)](docs/00-preflight.md) | You, by hand | [ ] |
+| 0 | [Pre-flight (on macOS)](docs/00-preflight.md) | You, by hand | [x] 2026-12-08 |
 | 1 | [Install Omarchy](docs/01-install-omarchy.md) | You, by hand | [ ] |
 | 2 | [Hardware validation](docs/02-hardware-validation.md) | You, by hand | [ ] |
 | 3 | [System tuning and remote access](docs/03-system-tuning.md) | You + Claude Code over SSH | [ ] |

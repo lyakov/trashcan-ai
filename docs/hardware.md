@@ -27,6 +27,14 @@ Source: macOS System Information reports, 2026-12-08 (before and after the firmw
 | 2026-12-08 | Mojave 10.14.6 (18G103) | 132.0.0.0.0 |
 | 2026-12-08 (after Phase 0.0) | Monterey 12.7.6 (21H1320) | **481.0.0.0.0** (final release for MacPro6,1). OS loader 540.120.3 |
 
+## Linux install (Phase 1)
+
+| Date | Item | Value |
+|---|---|---|
+| 2026-12-08 | OS | Omarchy, installed with LUKS disk encryption, hostname `trashcan` |
+| 2026-12-08 | Kernel after first update | 7.3.6-11-omarchy (Omarchy's own kernel build) |
+| 2026-12-08 | Network | Ethernet up, internet working |
+
 ## Known-good Linux state (Phase 2)
 
 Paste the output of `./scripts/verify-gpu.sh` here with the date.

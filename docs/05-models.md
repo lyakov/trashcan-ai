@@ -1,7 +1,9 @@
 # Phase 5: Models
 
 **Goal:** Download one model per tier, give each a stable name, and prove each one loads and answers on the intended hardware.
-**Time:** 1 to 2 hours, mostly download (about 32 GB total).
+**Time:** 1 to 2 hours, mostly download (about 31 GB total).
+
+**Checked 2026-12-09:** each repo below has exactly one file matching the script's pattern: `Qwen3.5-4B-Q4_K_M.gguf` (2.7 GB), `Qwen3.5-9B-Q4_K_M.gguf` (5.7 GB), `Qwen3.6-35B-A3B-UD-Q4_K_M.gguf` (22.1 GB, one file, not split; Unsloth's "UD" variant), `nomic-embed-text-v1.5.Q8_0.gguf` (0.15 GB). Vision projector files (`mmproj-*`) are skipped.
 
 ---
 
@@ -10,8 +12,8 @@
 | Tier (API name) | Model | Size (approx.) | Runs on | Expected speed | Use it for |
 |---|---|---|---|---|---|
 | `fast` | Qwen3.5-4B, Q4_K_M | 2.7 GB | Both GPUs | Fastest | Quick questions, titles and summaries inside Open WebUI, light agent steps |
-| `code` | Qwen3.5-9B, Q4_K_M | 5.4 GB | Both GPUs | About 19 tok/s (Gribben, D700) | Coding help, agent loops, everyday chat |
-| `quality` | Qwen3.6-35B-A3B, Q4_K_M | 21 to 23 GB | GPUs for attention, system RAM for experts | About 7 tok/s (Gribben, D700) | Best answers, RAG answers, harder reasoning |
+| `code` | Qwen3.5-9B, Q4_K_M | 5.7 GB | Both GPUs | About 19 tok/s (Gribben, D700) | Coding help, agent loops, everyday chat |
+| `quality` | Qwen3.6-35B-A3B, UD-Q4_K_M | 22.1 GB | GPUs for attention, system RAM for experts | About 7 tok/s (Gribben, D700) | Best answers, RAG answers, harder reasoning |
 | `embed` (separate server) | nomic-embed-text-v1.5, Q8_0 | 0.15 GB | CPU | N/A | Turning documents into vectors for RAG |
 
 **Why these sizes:** Each D700 has 6 GB, and splitting a model by layers across both cards does not make one 12 GB pool; each card still holds its own share plus working memory. Models up to about 9B at Q4 fit fully on the GPUs. Anything bigger is slow if only partly on the GPUs, because of the old PCIe link, with one exception: mixture-of-experts (MoE) models. Qwen3.6-35B-A3B has 35B parameters but only uses about 3B for each token, so keeping the shared parts on the GPUs and the experts in your 64 GB of RAM works reasonably well.

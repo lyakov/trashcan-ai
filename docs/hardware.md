@@ -1,6 +1,6 @@
 # Hardware record
 
-Source: macOS System Information report, 2026-12-08 (before the firmware update). Serial numbers, UUIDs, usernames and network names are left out on purpose.
+Source: macOS System Information reports, 2026-12-08 (before and after the firmware update). Serial numbers, UUIDs, usernames and network names are left out on purpose.
 
 ## Machine
 
@@ -17,7 +17,7 @@ Source: macOS System Information report, 2026-12-08 (before the firmware update)
 | Bluetooth | Broadcom 20702 over USB | Not needed |
 | Thunderbolt | 3 buses, 6 ports, Thunderbolt 2 (20 Gb/s) | Nothing attached |
 | SMC | 2.20f18 | |
-| Apple power-on self test | Passed (2026-12-08) | |
+| Apple power-on self test | Passed (2026-12-08, before and after the firmware update) | |
 | Keyboard / mouse | Lenovo USB keyboard, Logitech USB mouse (wired) | Fine for the boot picker and installer |
 
 ## Firmware
@@ -25,7 +25,7 @@ Source: macOS System Information report, 2026-12-08 (before the firmware update)
 | Date | macOS | System Firmware (Boot ROM) |
 |---|---|---|
 | 2026-12-08 | Mojave 10.14.6 (18G103) | 132.0.0.0.0 |
-| _after Phase 0.0_ | Monterey 12.7.x | _record here_ |
+| 2026-12-08 (after Phase 0.0) | Monterey 12.7.6 (21H1320) | **481.0.0.0.0** (final release for MacPro6,1). OS loader 540.120.3 |
 
 ## Known-good Linux state (Phase 2)
 

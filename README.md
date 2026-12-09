@@ -4,7 +4,7 @@ A 2013 Mac Pro ("trash can", MacPro6,1) repurposed as a local LLM machine runnin
 
 **Use:** desktop and LAN model server, powered on when needed. Workloads: best-possible answer quality, document Q&A (RAG), coding help.
 **Clients:** Open WebUI in the browser, a command-line helper, and agent tools.
-**Status:** Planning complete. Build not started.
+**Status:** Phase 0 in progress. Firmware updated to 481.0.0.0.0 (2026-12-08).
 
 ---
 

@@ -49,3 +49,17 @@ Source: macOS System Information reports, 2026-12-08 (before and after the firmw
 | Temperatures at idle | CPU package 46 C, GPUs 45 C and 48 C, TC0P 39 C |
 | THP / governor | madvise / schedutil (changed in Phase 3) |
 | Fan | Resolved: files are in `applesmc.768/hwmon/hwmonN/` (N can change). "Main" fan 789 RPM at idle, range 790 to 1900 RPM. Scripts updated to search for the path |
+
+## System tuning and remote access (Phase 3)
+
+Completed 2026-12-09. Reported done by the user; command outputs not captured.
+
+| Item | State |
+|---|---|
+| Remote access | SSH from the Windows PC (PowerShell) using a dedicated key (`id_ed25519_trashcan`, `IdentitiesOnly yes`), Windows ssh-agent; IP reserved on the router; `trashcan` in the Windows hosts file |
+| SSH server | Password and root login off (`config/ssh/10-trashcan.conf`) |
+| Firewall | `ufw` active; SSH 22, 8080, 8081, 3000 allowed from the home network only |
+| Sleep | sleep, suspend, hibernate and hybrid-sleep targets masked |
+| Tuning service | `trashcan-tune.service` enabled: performance governor, THP always, GPU power level high, fan floor 1300 RPM |
+| Stress test | 10-minute 24-thread CPU stress test passed (peak temperatures not recorded) |
+| Tools | `tmux` installed; Claude Code available for Phase 4 onward |

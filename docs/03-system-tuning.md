@@ -94,7 +94,7 @@ To undo later: same command with `unmask`.
 | CPU power profile and governor | `performance` | Stops the CPU from clocking down between tokens. Large effect on the CPU-heavy quality tier |
 | Transparent Huge Pages | `always` | Fewer memory page lookups for multi-GB model weights. TrashCanAI measured about +60% on CPU-only 14B generation |
 | GPU power level | `high` | Keeps the D700s at full clocks instead of ramping up per request |
-| Fan floor | 1300 RPM | The Mac Pro has one fan for the whole thermal core. A higher floor keeps temperatures steady instead of saw-toothing. The SMC still raises the fan above this when needed |
+| Fan floor | 1300 RPM (fan range 790 to 1900) | The Mac Pro has one fan for the whole thermal core. A higher floor keeps temperatures steady instead of saw-toothing. The SMC still raises the fan above this when needed |
 
 **Trade-off:** More heat and noise at idle. That is acceptable because the machine only runs when you are using it. To soften it, lower `FAN_MIN` or remove the GPU line in the script.
 
@@ -115,7 +115,7 @@ Check that the settings took:
 cat /sys/kernel/mm/transparent_hugepage/enabled            # [always] is selected
 cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor  # performance
 cat /sys/class/drm/card*/device/power_dpm_force_performance_level   # high
-cat /sys/devices/platform/applesmc.768/fan1_min            # 1300
+cat /sys/devices/platform/applesmc.768/hwmon/hwmon*/fan1_min   # 1300
 ```
 
 ---

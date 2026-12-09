@@ -48,4 +48,4 @@ Source: macOS System Information reports, 2026-12-08 (before and after the firmw
 | GPU power level | auto (set to high in Phase 3) |
 | Temperatures at idle | CPU package 46 C, GPUs 45 C and 48 C, TC0P 39 C |
 | THP / governor | madvise / schedutil (changed in Phase 3) |
-| Fan readout | **Open issue:** applesmc driver present but `fan1_input` / `fan1_min` not found at the expected path |
+| Fan | Resolved: files are in `applesmc.768/hwmon/hwmonN/` (N can change). "Main" fan 789 RPM at idle, range 790 to 1900 RPM. Scripts updated to search for the path |

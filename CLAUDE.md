@@ -10,7 +10,7 @@ This is a personal project. Keep it separate from any work systems, accounts or 
 - GPUs: 2 x FirePro D700, **6 GB each**, GCN 1.0 (Tahiti). **Vulkan (Mesa RADV) only. No ROCm.** Layer split does not make a 12 GB pool.
 - Driver must be `amdgpu` on both cards (default on kernel 6.19+). `config/modprobe/amdgpu-si.conf` is a fallback only.
 - RAM: 64 GB. MoE models can keep experts in RAM (`n-cpu-moe`).
-- Cooling: one fan for the whole machine, controlled via `/sys/devices/platform/applesmc.768`.
+- Cooling: one fan for the whole machine (790 to 1900 RPM), controlled via `/sys/devices/platform/applesmc.768/hwmon/hwmon*/fan1_*` (the hwmon number can change between boots; always use the glob). The `fan1: N/A` lines under the GPUs in `sensors` are normal: the D700s have no fans of their own.
 - Boot: systemd-boot (Omarchy 4.6), LUKS-encrypted disk. There is no GRUB; instructions that edit `/etc/default/grub` do not apply.
 - Sleep is masked on purpose (unreliable on this Mac). Do not unmask it.
 

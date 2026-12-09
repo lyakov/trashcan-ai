@@ -62,12 +62,14 @@ cat /sys/class/drm/card*/device/mem_info_vram_total
 # VRAM in use; the card driving your monitor will show a few hundred MB used
 cat /sys/class/drm/card*/device/mem_info_vram_used
 
-# Temperatures and fan; look for the applesmc section
+# Temperatures and fan; look for the applesmc section and its "Main" fan line.
+# The GPU sections also show "fan1: N/A" and a pwm value: the D700s have no
+# fans of their own (the one system fan cools everything), so ignore those.
 sensors
 
-# Fan speed and current minimum straight from the SMC
-cat /sys/devices/platform/applesmc.768/fan1_input
-cat /sys/devices/platform/applesmc.768/fan1_min
+# Fan speed, minimum and maximum straight from the SMC
+# (the files sit in a hwmon subfolder whose number can change between boots)
+cat /sys/devices/platform/applesmc.768/hwmon/hwmon*/fan1_{input,min,max}
 
 # Network
 ip -br addr

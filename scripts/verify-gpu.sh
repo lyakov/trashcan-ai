@@ -51,8 +51,12 @@ fi
 
 echo "== Cooling and tuning"
 smc=/sys/devices/platform/applesmc.768
-if [ -d "$smc" ]; then
-  pass "applesmc present; fan1 $(cat "$smc/fan1_input" 2>/dev/null) RPM (min $(cat "$smc/fan1_min" 2>/dev/null))"
+fan_in="$(find "$smc" -maxdepth 3 -name fan1_input 2>/dev/null | head -1)"
+if [ -n "$fan_in" ]; then
+  fd="$(dirname "$fan_in")"
+  pass "applesmc fan1: $(cat "$fd/fan1_input") RPM (min $(cat "$fd/fan1_min" 2>/dev/null), max $(cat "$fd/fan1_max" 2>/dev/null)) in $fd"
+elif [ -d "$smc" ]; then
+  bad "applesmc present but no fan1_input found under $smc"
 else
   bad "applesmc not found (fan control unavailable)"
 fi

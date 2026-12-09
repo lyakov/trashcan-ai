@@ -38,6 +38,12 @@ Each entry: what was decided, why, and what would make us revisit it. Add new en
 
 **Why:** The TrashCanAI repository page shows no license, so its scripts are used as a reference only. Repo stays private until hostnames and IPs are cleaned out.
 
+## D8. Update firmware through Monterey before the wipe (2026-12-08)
+
+**Decision:** Add Phase 0.0: upgrade Mojave to Monterey 12.7.x only to flash the latest firmware, then install Omarchy.
+**Why:** The hardware report showed macOS Mojave 10.14.6 and Boot ROM 132.0.0.0.0. Firmware for this model is only updated by Big Sur or Monterey installers, and Monterey owners report 4xx versions, with reports of fixed stability problems. After Omarchy is installed, a firmware update would need a macOS reinstall. Replaces the earlier "no Monterey installer" choice, which assumed the Mac was already on Monterey.
+**Revisit if:** The Monterey installer refuses the firmware update.
+
 ---
 
 ## Deferred items

@@ -1,18 +1,31 @@
 # Hardware record
 
-Fill in during Phase 0 (from macOS) and Phase 2 (from Linux).
+Source: macOS System Information report, 2026-12-08 (before the firmware update). Serial numbers, UUIDs, usernames and network names are left out on purpose.
 
 ## Machine
 
-| Item | Value |
-|---|---|
-| Model | Mac Pro (Late 2013), MacPro6,1 |
-| CPU | Intel Xeon E5-2697 v2, 12 cores / 24 threads, 2.7 GHz, Ivy Bridge-EP (AVX, F16C; no AVX2/FMA) |
-| RAM | 64 GB DDR3 ECC |
-| GPUs | 2 x AMD FirePro D700, 6 GB GDDR5 each (Tahiti, GCN 1.0) |
-| Storage | APPLE SSD SM1024G, 1 TB, PCIe AHCI |
-| Network | 2 x Gigabit Ethernet (Broadcom), Broadcom BCM4360 Wi-Fi |
-| Boot ROM version | _record in Phase 0_ |
+| Item | Value | Notes |
+|---|---|---|
+| Model | Mac Pro (Late 2013), MacPro6,1 | |
+| CPU | 12-Core Intel Xeon E5 (E5-2697 v2), 2.7 GHz, 1 package, Hyper-Threading on | Ivy Bridge-EP: AVX, F16C; no AVX2/FMA. 30 MB L3 |
+| RAM | 64 GB: 4 x 16 GB DDR3-1866 ECC (Samsung M393B2G70DB0-CMA), all status ok, ECC enabled | Four modules = quad-channel memory |
+| GPU, Slot-1 | AMD FirePro D700, 6 GB, PCI ID 1002:6798, PCIe 3.0 x16, VBIOS 113-C3861XA-028 | No display attached |
+| GPU, Slot-2 | AMD FirePro D700, 6 GB, PCI ID 1002:6798, PCIe 3.0 x16, VBIOS 113-C3861XB-028 | Drives the monitor (Dell P2217H, 1920 x 1080) |
+| Storage | APPLE SSD SM1024G, 1 TB, firmware BXZ83A0Q, SMART Verified, TRIM supported | Apple SSD controller, AHCI 1.30, PCIe x4. Not NVMe |
+| Ethernet | 2 x Broadcom 57762 (firmware 57762-a1.15) | Linux driver: `tg3` |
+| Wi-Fi | Broadcom 802.11a/b/g/n/ac (BCM43xx family, PCI ID 14e4:0135 as reported) | Not used; Ethernet only |
+| Bluetooth | Broadcom 20702 over USB | Not needed |
+| Thunderbolt | 3 buses, 6 ports, Thunderbolt 2 (20 Gb/s) | Nothing attached |
+| SMC | 2.20f18 | |
+| Apple power-on self test | Passed (2026-12-08) | |
+| Keyboard / mouse | Lenovo USB keyboard, Logitech USB mouse (wired) | Fine for the boot picker and installer |
+
+## Firmware
+
+| Date | macOS | System Firmware (Boot ROM) |
+|---|---|---|
+| 2026-12-08 | Mojave 10.14.6 (18G103) | 132.0.0.0.0 |
+| _after Phase 0.0_ | Monterey 12.7.x | _record here_ |
 
 ## Known-good Linux state (Phase 2)
 

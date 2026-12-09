@@ -1,15 +1,30 @@
 # Phase 0: Pre-flight (on macOS)
 
-**Goal:** Record what the machine is, get a verified Omarchy installer onto a USB stick, and line up the physical setup.
-**Where:** The Mac Pro itself, still running macOS Monterey.
-**Time:** About 30 minutes plus download time.
-**Point of no return:** None yet. Nothing here changes the Mac.
+**Goal:** Bring the firmware up to date, record what the machine is, get a verified Omarchy installer onto a USB stick, and line up the physical setup.
+**Where:** The Mac Pro itself, still running macOS.
+**Time:** 2 to 3 hours (mostly the Monterey upgrade) plus download time.
+**Point of no return:** None yet. The Monterey upgrade changes macOS and the firmware, but Omarchy replaces macOS anyway.
+
+---
+
+## 0.0 Update the firmware through Monterey
+
+**Why:** Apple only updates this Mac's firmware (Boot ROM) as part of a Big Sur or Monterey install. macOS versions before Big Sur never update it. The hardware report from 2026-12-08 shows this Mac on Mojave 10.14.6 with Boot ROM **132.0.0.0.0**, several years behind. Once Omarchy is installed, updating the firmware would mean reinstalling macOS first, so before the wipe is the cheap moment. Owners report the newer firmware fixes stability problems on this model, and this machine will run long, heavy loads.
+
+**Requirement:** The Monterey installer only flashes the firmware when the original Apple SSD is installed. Yours is (APPLE SSD SM1024G), so the check passes.
+
+1. On the Mac, open Apple's support article **"How to download and install macOS"** and use the **macOS Monterey** link. It opens the App Store page for the installer.
+2. Download it and run **Install macOS Monterey**, installing over the current system. Plan for 1 to 2 hours and several restarts. Do not power off during the firmware stage (a grey screen or progress bar with no Apple logo is normal).
+3. After it finishes, open **Apple menu > About This Mac > System Report > Hardware** and check **System Firmware Version** (Monterey's name for Boot ROM). **Expected:** a 4xx version (owners report 474 to 481), no longer 132.
+4. Optional: run **Software Update** once more for any remaining Monterey 12.7.x update.
+
+**If the installer says "A required firmware update could not be installed":** the Mac does not see the original Apple SSD as the internal drive. Stop and check before continuing.
 
 ---
 
 ## 0.1 Record the hardware
 
-**Why:** Once macOS is gone, the easiest way to see the firmware (Boot ROM) version and the exact hardware list goes with it. Apple only ships Mac Pro firmware updates inside macOS installers, so the firmware you have now is the firmware you will keep. Monterey carries the last one for this model.
+**Why:** Once macOS is gone, the easiest way to see the firmware version and the exact hardware list goes with it. Record them after the firmware update in 0.0, so the record shows the firmware you will keep.
 
 Open **Terminal** on the Mac and run:
 
@@ -26,7 +41,7 @@ Check for these lines and note them in `docs/hardware.md` later (or email the fi
 | Model Identifier | `MacPro6,1` |
 | Processor | 12-Core Intel Xeon E5, 2.7 GHz |
 | Memory | 64 GB |
-| Boot ROM Version | Record it |
+| System Firmware Version (Boot ROM) | 4xx after step 0.0. Record it |
 | Graphics | 2 x AMD FirePro D700, 6 GB each |
 | Storage | APPLE SSD SM1024G (PCIe, AHCI) |
 
@@ -96,7 +111,8 @@ The output must match the release page exactly. If it doesn't, download again.
 
 ## Exit criteria
 
-- [ ] Hardware report saved, Boot ROM version recorded
+- [ ] Monterey installed and System Firmware Version shows 4xx (no longer 132)
+- [ ] Hardware report saved, firmware version recorded
 - [ ] ISO SHA256 matches the release page
 - [ ] USB stick written and ejected
 - [ ] Ethernet, wired keyboard and monitor connected

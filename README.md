@@ -27,7 +27,7 @@ A 2013 Mac Pro ("trash can", MacPro6,1) repurposed as a local LLM machine runnin
                               | OpenAI / Anthropic-compatible API
 +-----------------------------v-------------------------------+
 |  llama-server router :8080 (1 model loaded at a time)       |
-|    fast (Qwen3.5-4B) | code (Qwen3.5-9B) |                   |
+|    fast (Qwen3.5-4B) | code / code-think (Qwen3.5-9B) |     |
 |    quality (Qwen3.6-35B-A3B, experts in RAM)                 |
 |  llama-server embed :8081 (nomic-embed, CPU) for RAG        |
 +-------------+----------------------------+------------------+

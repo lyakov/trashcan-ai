@@ -16,7 +16,8 @@
       },
       "models": {
         // Names must match the router presets in config/llama/models.ini
-        "code": { "name": "TrashCan code (Qwen3.5-9B)" },
+        "code": { "name": "TrashCan code (Qwen3.5-9B, thinking off)" },
+        "code-think": { "name": "TrashCan code-think (Qwen3.5-9B, thinking on, slow)" },
         "fast": { "name": "TrashCan fast (Qwen3.5-4B)" },
         "quality": { "name": "TrashCan quality (Qwen3.6-35B-A3B, slow)" }
       }

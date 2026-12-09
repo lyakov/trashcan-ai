@@ -7,7 +7,7 @@
  Other computer / Mac Pro desktop
    |  browser :3000        CLI / agents :8080
    v                         |
- Open WebUI (Podman) --------+-----> llama-server router :8080  (fast | code | quality)
+ Open WebUI (Podman) --------+-----> llama-server router :8080  (fast | code | code-think | quality)
    |  embeddings                      llama-server embed  :8081  (CPU)
    +-------------------------------->
 ```
@@ -69,7 +69,7 @@ curl -s http://127.0.0.1:8081/v1/embeddings \
   -d '{"input":"test sentence"}' | jq '.data[0].embedding | length'
 ```
 
-Expected: the list shows `fast`, `code`, `quality`; the chat returns text (the first call takes longer while the model loads); the embedding length is a number such as 768.
+Expected: the list shows `fast`, `code`, `code-think`, `quality`; the chat returns text (the first call takes longer while the model loads); the embedding length is a number such as 768.
 
 **Test from your Windows PC:** see section 6.6. If it fails from Windows but works on the Mac Pro, check the firewall rules from Phase 3.2.
 
@@ -106,7 +106,7 @@ Open **http://trashcan:3000** in the browser on your Windows PC (this works beca
 | Documents | Embedding engine | OpenAI, URL `http://host.containers.internal:8081/v1`, with the key |
 | Documents | Chunk size / overlap | 1000 / 100 |
 | Documents | Top K | 4 |
-| Models | Default model | `code` for everyday use; pick `quality` per chat when you want the best answer |
+| Models | Default model | `code` for everyday use (fast, thinking off); pick `quality` per chat when facts matter, or `code-think` for a hard coding problem |
 
 **Important:** Open WebUI reads these environment settings on the first start only and stores them in its database. After that, change them in the Admin Panel, not in the env file.
 
@@ -133,7 +133,9 @@ It reads `~/.config/trashcan/env` on the Mac Pro. Use it inside `ssh trashcan`, 
 
 ## 6.5 Agent tools
 
-**Expect slow first turns.** Agent tools send a large system prompt and tool list on every request, often 10,000 to 30,000 tokens. The server caches the prompt, so later turns are faster, but the first one can take minutes. Use the `code` tier for agents; `quality` is too slow for agent loops on this machine.
+**Expect slow first turns.** Agent tools send a large system prompt and tool list on every request, often 10,000 to 30,000 tokens. The server caches the prompt, so later turns are faster, but the first one can take minutes. Use the `code` tier for agents (thinking off); `quality` and `code-think` are too slow for agent loops on this machine.
+
+**Per-request thinking (to verify):** the API may also accept `"chat_template_kwargs": {"enable_thinking": true}` in a request to turn thinking on for one call. Test it once the service runs; if it works reliably, the `code-think` preset can go (decision D10).
 
 **Option A: OpenCode (recommended first).** OpenCode works with any OpenAI-compatible server and runs on Windows as well as on the Mac Pro. A starting config is in `clients/opencode/opencode.jsonc.example`; on Windows it goes in `C:\Users\<you>\.config\opencode\`, with `baseURL` set to `http://trashcan:8080/v1`. OpenCode's config format has changed between versions, so check it against the current OpenCode provider documentation before use.
 
@@ -166,7 +168,7 @@ Close and reopen PowerShell so the variable loads.
 curl.exe -s http://trashcan:8080/v1/models -H "Authorization: Bearer $env:TRASHCAN_API_KEY"
 ```
 
-**Expected:** JSON listing `fast`, `code` and `quality`. Without the key header you should get an authorization error, which proves the key is required.
+**Expected:** JSON listing `fast`, `code`, `code-think` and `quality`. Without the key header you should get an authorization error, which proves the key is required.
 
 **Command-line helper for Windows** (`clients/windows/ask.ps1`):
 

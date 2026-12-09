@@ -2,7 +2,7 @@
 # Ask a TrashCan AI model one question from the command line.
 #
 #   ask "question"                      # code tier
-#   ask -m quality "question"           # pick a tier: fast | code | quality
+#   ask -m quality "question"           # pick a tier: fast | code | code-think | quality
 #   cat file.txt | ask -m fast "Summarize this:"
 #
 # Reads TRASHCAN_HOST and TRASHCAN_API_KEY from ~/.config/trashcan/env.
@@ -18,7 +18,7 @@ ENV_FILE="${TRASHCAN_ENV:-$HOME/.config/trashcan/env}"
 model=code
 if [ "${1:-}" = "-m" ]; then model="$2"; shift 2; fi
 prompt="${*:-}"
-[ -n "$prompt" ] || { echo "Usage: ask [-m fast|code|quality] \"question\"" >&2; exit 1; }
+[ -n "$prompt" ] || { echo "Usage: ask [-m fast|code|code-think|quality] \"question\"" >&2; exit 1; }
 
 # Append piped input, if any.
 if [ ! -t 0 ]; then

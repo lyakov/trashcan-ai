@@ -52,6 +52,21 @@ Each entry: what was decided, why, and what would make us revisit it. Add new en
 **Outcome (2026-12-09):** Retest passed. Fan peak 1684 RPM (was 1301), hottest core 76 C (was 83), GPU edge 70 C (was 77).
 **Revisit if:** combined CPU and GPU load in Phase 7 pushes temperatures past 85 C at full fan, or noise is a problem (adjust `T_LOW` / `T_HIGH`).
 
+## D10. Thinking off by default for fast and code, on for quality (2026-12-09)
+
+**Decision:** `reasoning-budget = 0` for the `fast` and `code` presets; `quality` keeps thinking on. New preset `code-think` (same model as `code`, thinking on) for harder coding problems.
+**Why:** Hand tests in Phase 5 (llama.cpp b13120, prompt "In two sentences, what is a Mac Pro 6,1?"):
+
+| Tier | Thinking | Tokens | Time | Gen tok/s | Accuracy |
+|---|---|---|---|---|---|
+| fast (Qwen3.5-4B) | off | 68 | 2.6 s | 25.7 | Mostly wrong (year, shape, generation) |
+| code (Qwen3.5-9B) | off | 70 | 3.7 s | 18.6 | Several errors (year, shape, cores) |
+| code (Qwen3.5-9B) | on | 3,205 | 3.0 min | 17.5 | Mostly right |
+| quality (Qwen3.6-35B-A3B) | on | 1,706 | 2.0 min | 14.4 | Best: 2 invented details |
+
+With thinking on, a two-sentence answer from `code` took 3 minutes, too slow for agent loops and everyday use. With thinking off, answers are fast but the small models make up facts. So: `fast` for titles, summaries and rewording given text, never facts; `code` for code and agent loops; `quality` (or RAG) when facts matter.
+**Revisit if:** per-request thinking control (Phase 6) works reliably, which could replace the `code-think` preset.
+
 ---
 
 ## Deferred items

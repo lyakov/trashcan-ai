@@ -104,3 +104,13 @@ The fan now responds to load. CPU stays under Intel's 79 C "high" mark. The serv
 | 2026-12-09 | Check | `verify-gpu.sh` PASS: llama.cpp sees 2 Vulkan devices; fan and tune services active |
 
 Vulkan0 has about 470 MiB less free memory because of the desktop. When a model splits across both GPUs, give Vulkan0 the smaller share if it runs short (for example `--tensor-split 45,55`).
+
+## First model tests (Phase 5, 2026-12-09)
+
+| Tier | Model | Thinking | Generation | Note |
+|---|---|---|---|---|
+| fast | Qwen3.5-4B Q4_K_M | off | 25.7 tok/s | Fully on both GPUs |
+| code | Qwen3.5-9B Q4_K_M | off / on | 18.6 / 17.5 tok/s | Fully on both GPUs. Gribben: 19.0 |
+| quality | Qwen3.6-35B-A3B UD-Q4_K_M | on | 14.4 tok/s | Experts in RAM, 12 threads. Gribben: 7.04 |
+
+Build check: `objdump` finds 0 AVX2/FMA instructions and 3141 AVX instructions in `llama-server` (b13120).

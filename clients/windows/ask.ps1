@@ -13,7 +13,7 @@
   and defaults to http://trashcan:8080.
 #>
 param(
-    [Alias('m')][ValidateSet('fast', 'code', 'quality')][string]$Model = 'code',
+    [Alias('m')][ValidateSet('fast', 'code', 'code-think', 'quality')][string]$Model = 'code',
     [Parameter(Position = 0, ValueFromRemainingArguments = $true)][string[]]$Question
 )
 
@@ -26,7 +26,7 @@ if (-not $env:TRASHCAN_API_KEY) {
 $prompt = ($Question -join ' ')
 $piped = @($input) -join "`n"
 if ($piped) { $prompt = "$prompt`n`n$piped" }
-if (-not $prompt.Trim()) { Write-Error 'Usage: ask.ps1 [-m fast|code|quality] "question"' }
+if (-not $prompt.Trim()) { Write-Error 'Usage: ask.ps1 [-m fast|code|code-think|quality] "question"' }
 
 $body = @{ model = $Model; messages = @(@{ role = 'user'; content = $prompt }) } | ConvertTo-Json -Depth 5
 $response = Invoke-RestMethod -Uri "$hostUrl/v1/chat/completions" -Method Post `

@@ -104,21 +104,23 @@ Test-NetConnection trashcan -Port 22
 ssh <your-user>@trashcan
 ```
 
-On first connect, SSH shows the server's fingerprint and asks to continue. **Compare it with the fingerprint from 3.1.2.** If they match, type `yes`, then enter your Mac Pro password. Type `exit` to leave.
+Replace `<your-user>` with your Mac Pro username, without the brackets (for example `ssh alex@trashcan`). On first connect, SSH shows the server's fingerprint and asks to continue. **Compare it with the fingerprint from 3.1.2.** If they match, type `yes`, then enter your Mac Pro password. Type `exit` to leave.
 
 **Why compare:** it proves you are talking to your Mac Pro and not something else on the network. You only do this once; Windows remembers it in `known_hosts`.
 
-### 3.1.6 [Windows] Create an SSH key
+### 3.1.6 [Windows] Create a dedicated SSH key
 
-**Why:** A key is stronger than a password and lets you connect without typing the password each time.
+**Why:** A key is stronger than a password and lets you connect without typing the password each time. A key used **only for the Mac Pro** keeps this project separate from anything else: if you ever need to cut off access, you remove this one key without affecting other logins.
 
 ```powershell
-ssh-keygen -t ed25519 -C "windows-pc to trashcan"
+ssh-keygen -t ed25519 -f $env:USERPROFILE\.ssh\id_ed25519_trashcan -C "windows-pc to trashcan"
 ```
 
-Press Enter to accept the default location (`C:\Users\<you>\.ssh\id_ed25519`). **Set a passphrase**; the agent in the next step means you only type it once per Windows login.
+**Set a passphrase** when asked. The agent below means you only type it once.
 
-**Start the SSH agent** so Windows remembers the unlocked key. In **[Windows, admin]**:
+**If `ssh-keygen` asks "Overwrite (y/n)?", answer `n`.** That means a key with that name already exists. Overwriting it would break every login that uses it (for example GitHub). Using the `-f ...id_ed25519_trashcan` name above avoids touching your existing `id_ed25519`.
+
+**Start the SSH agent** so Windows remembers the unlocked key. In **[Windows, admin]** (one time; makes the agent start with Windows):
 
 ```powershell
 Get-Service ssh-agent | Set-Service -StartupType Automatic
@@ -128,40 +130,63 @@ Start-Service ssh-agent
 Then in a normal **[Windows]** PowerShell:
 
 ```powershell
-ssh-add $env:USERPROFILE\.ssh\id_ed25519
+ssh-add $env:USERPROFILE\.ssh\id_ed25519_trashcan
+ssh-add -l          # expect the "windows-pc to trashcan" key in the list
 ```
 
-### 3.1.7 [Windows] Copy the key to the Mac Pro
+The agent keeps the key across Windows reboots, so `ssh-add` is a one-time step.
 
-Windows has no `ssh-copy-id`. Copy the public key file with `scp`, then add it on the Mac Pro. `tr -d '\r'` removes Windows line endings, which would otherwise make the key line invalid:
+### 3.1.7 [Windows] Add a shortcut
 
-```powershell
-scp $env:USERPROFILE\.ssh\id_ed25519.pub <your-user>@trashcan:/tmp/windows-key.pub
-ssh <your-user>@trashcan "mkdir -p ~/.ssh && chmod 700 ~/.ssh && tr -d '\r' < /tmp/windows-key.pub >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && rm /tmp/windows-key.pub"
-```
+**Why:** after this, `ssh trashcan` is all you type, and the right key is always used. The keep-alive setting stops idle sessions from being dropped during long builds and downloads.
 
-Both commands ask for the Mac Pro password one last time.
-
-### 3.1.8 [Windows] Add a shortcut
-
-**Why:** after this, `ssh trashcan` is all you type. The keep-alive setting stops idle sessions from being dropped during long builds and downloads.
+Create the empty file first, then open it. **Why this order:** if you open a file name with no extension in Notepad, it may save it as `config.txt`, which SSH ignores.
 
 ```powershell
+New-Item -ItemType Directory -Path $env:USERPROFILE\.ssh -Force | Out-Null
+if (-not (Test-Path $env:USERPROFILE\.ssh\config)) { New-Item -ItemType File -Path $env:USERPROFILE\.ssh\config | Out-Null }
 notepad $env:USERPROFILE\.ssh\config
 ```
 
-If Notepad asks to create the file, click Yes. Paste this, using your username and IP, and save. A template is in `clients/windows/ssh-config.example`.
+Paste this, using your Mac Pro username and its IP from 3.1.1, and save. **Type the username plainly, with no `<` or `>` around it.** A template is in `clients/windows/ssh-config.example`.
 
 ```
 Host trashcan
     HostName 192.168.1.50
-    User <your-user>
-    IdentityFile ~/.ssh/id_ed25519
+    User your-mac-pro-username
+    IdentityFile ~/.ssh/id_ed25519_trashcan
+    IdentitiesOnly yes
     ServerAliveInterval 60
     ServerAliveCountMax 5
 ```
 
-**Save it with Notepad, not with PowerShell's `Set-Content` or `>`.** Windows PowerShell 5 can save files as UTF-16, which SSH cannot read. Also make sure Notepad did not add `.txt` to the name; the file must be called just `config`.
+| Line | Why |
+|---|---|
+| `IdentityFile` | Use the dedicated key from 3.1.6 |
+| `IdentitiesOnly yes` | Offer only that key to the Mac Pro, not every key Windows knows about |
+| `ServerAlive...` | Keep idle sessions open |
+
+**Save it with Notepad, not with PowerShell's `Set-Content` or `>`.** Windows PowerShell 5 can save files as UTF-16, which SSH cannot read.
+
+**Check that SSH reads it:**
+
+```powershell
+Get-ChildItem $env:USERPROFILE\.ssh        # a file named exactly "config", no .txt
+ssh -G trashcan | Select-String '^(hostname|user|identityfile|identitiesonly) '
+```
+
+**Expected:** your IP, your username, `identityfile ~/.ssh/id_ed25519_trashcan` and `identitiesonly yes`. If `hostname` shows `trashcan` instead of the IP, SSH did not find the file; if it is named `config.txt`, rename it with `Rename-Item $env:USERPROFILE\.ssh\config.txt config`.
+
+### 3.1.8 [Windows] Copy the key to the Mac Pro
+
+Windows has no `ssh-copy-id`. Copy the public key file with `scp`, then add it on the Mac Pro. Because of the shortcut from 3.1.7, `trashcan` already carries the username and IP. `tr -d '\r'` removes Windows line endings, which would otherwise make the key line invalid:
+
+```powershell
+scp $env:USERPROFILE\.ssh\id_ed25519_trashcan.pub trashcan:/tmp/windows-key.pub
+ssh trashcan "mkdir -p ~/.ssh && chmod 700 ~/.ssh && tr -d '\r' < /tmp/windows-key.pub >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && rm /tmp/windows-key.pub"
+```
+
+Both commands ask for the Mac Pro password one last time.
 
 **Test:**
 
@@ -169,7 +194,15 @@ Host trashcan
 ssh trashcan
 ```
 
-**Expected:** you are logged in with no password prompt. If it still asks for a password, run `ssh -v trashcan` and look for lines mentioning `id_ed25519`.
+**Expected:** you are logged in with no prompt at all (no password, no passphrase). Type `exit` to come back.
+
+**Troubleshooting:**
+
+| What you see | Cause | Fix |
+|---|---|---|
+| Asks for the Mac Pro password | The Mac Pro does not have this key, or SSH offered a different key | Run `ssh -v trashcan 2>&1 \| Select-String 'Offering\|Authenticated\|identity file'`. If it offers `id_ed25519` instead of `id_ed25519_trashcan`, fix the config (3.1.7). If it offers the right key, repeat the copy commands above |
+| Asks for the key passphrase each time | The key is not in the agent | Run the agent steps in 3.1.6 again, then `ssh-add -l` |
+| `remote username contains invalid characters` | `<` or `>` left in the username | Use `trashcan` alone (the config has the user), or `name@trashcan` with no brackets |
 
 ### 3.1.9 [Mac Pro] Turn off password login
 
@@ -356,7 +389,7 @@ git add -A && git commit -m "Phase 3 complete: SSH, firewall, sleep disabled, tu
 ## Exit criteria
 
 - [ ] IP reserved on the router; `trashcan` in the Windows hosts file
-- [ ] `ssh trashcan` from Windows logs in with the key, no password prompt
+- [ ] `ssh trashcan` from Windows logs in with the dedicated key, no password or passphrase prompt
 - [ ] Password and root login over SSH turned off; a second session still works
 - [ ] `tmux` installed
 - [ ] Firewall active, only LAN allowed on 22, 8080, 8081, 3000

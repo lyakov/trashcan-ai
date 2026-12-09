@@ -1,11 +1,15 @@
 # Windows SSH client config for TrashCan AI.
 # Copy the block below into C:\Users\<you>\.ssh\config (a file named just
 # "config", no extension). Edit it with Notepad, not PowerShell Set-Content.
-# See docs/03-system-tuning.md, step 3.1.8.
+# Type the username plainly, with no angle brackets.
+# See docs/03-system-tuning.md, step 3.1.7.
 
 Host trashcan
     HostName 192.168.1.50
     User your-mac-pro-username
-    IdentityFile ~/.ssh/id_ed25519
+    # Dedicated key for this machine only (created in step 3.1.6)
+    IdentityFile ~/.ssh/id_ed25519_trashcan
+    # Offer only that key, not every key Windows knows about
+    IdentitiesOnly yes
     ServerAliveInterval 60
     ServerAliveCountMax 5

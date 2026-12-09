@@ -1,0 +1,51 @@
+# Decisions log
+
+Each entry: what was decided, why, and what would make us revisit it. Add new entries at the bottom.
+
+---
+
+## D1. Omarchy instead of Ubuntu Server (2026-12-08)
+
+**Decision:** Omarchy 4.6 (Arch + Hyprland).
+**Why:** The machine is used both as a desktop and as a local model server. A current kernel (6.19+) puts the D700s on `amdgpu` by default, and Arch ships current Mesa/RADV.
+**Trade-offs accepted:** Desktop-first distribution, rolling updates on an old GPU, mandatory disk encryption (passphrase at every boot). Both inspiration sources used Ubuntu, so the Omarchy path is less tested on this hardware.
+**Revisit if:** GPU stack breaks repeatedly after updates, or the machine becomes headless-only.
+
+## D2. llama.cpp with Vulkan (RADV), built on the machine (2026-12-08)
+
+**Why:** ROCm dropped GCN 1.0, so Vulkan is the only GPU path. The CPU lacks AVX2, so prebuilt binaries crash. Omarchy 4.6's built-in local model catalog does not support this hardware.
+**Revisit if:** A maintained package or prebuilt binary supports AVX-only CPUs with Vulkan.
+
+## D3. Router with one model loaded at a time, three chat tiers (2026-12-08)
+
+**Decision:** `fast` (Qwen3.5-4B), `code` (Qwen3.5-9B), `quality` (Qwen3.6-35B-A3B, experts on CPU), `--models-max 1`.
+**Why:** 6 GB per card; two models never fit together. Tiers trade speed for quality per request.
+**Revisit if:** Benchmarks show a better fit, or a new model family runs well on this build.
+
+## D4. Separate CPU embedding server on port 8081 (2026-12-08)
+
+**Why:** Keeps RAG from swapping the chat model out of VRAM for every question.
+
+## D5. Machine runs on demand; sleep disabled (2026-12-08)
+
+**Why:** Suspend/resume is unreliable on this Mac under Linux. Full power-off avoids idle power draw (~250 to 300 W under load).
+
+## D6. Hybrid workflow with Claude Code from Phase 3 (2026-12-08)
+
+**Why:** Phases 0 to 2 happen before a working OS exists, or when the display may break. From Phase 3 on, an agent that can run commands saves the most time. Work over SSH, permission prompts on, snapshot before system changes.
+
+## D7. Private repo; TrashCanAI referenced, not copied (2026-12-08)
+
+**Why:** The TrashCanAI repository page shows no license, so its scripts are used as a reference only. Repo stays private until hostnames and IPs are cleaned out.
+
+---
+
+## Deferred items
+
+| Item | Why deferred | Trigger to revisit |
+|---|---|---|
+| Qwen4-35B-A3B (released 2026-12-04) | Too new; llama.cpp and Vulkan support on GCN 1.0 unproven. Same size class as the `quality` tier | After Phase 7 baseline exists and llama.cpp support has settled |
+| Mac Pro Omarchy plugin (nomdelasociete/omarchy-mac-pro-2013) | Runs a root helper, very low adoption, not needed for the core goal | If display or Wi-Fi problems show up on the desktop side |
+| YouTube source (video ID IDbTaNZjEfA) | Could not be read by the research tools | When a title or transcript is available |
+| Remote access from outside the home (for example Tailscale) | Not needed now | If the machine needs to be used away from home |
+| TrashCanAI-style telemetry dashboard | Nice to have | After Phase 8 is stable |

@@ -1,0 +1,14 @@
+# Models are large and re-downloadable
+*.gguf
+models/
+
+# Secrets
+.env
+*.env
+!*.env.example
+api-keys
+
+# Local output
+logs/
+*.log
+*.tar

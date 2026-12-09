@@ -1,0 +1,36 @@
+[Unit]
+Description=TrashCan AI embedding server (CPU, port 8081)
+Wants=network-online.target
+After=network-online.target trashcan-tune.service
+
+[Service]
+Type=simple
+User=llama
+Group=llama
+Environment=XDG_CACHE_HOME=/var/cache/llama
+CacheDirectory=llama
+StateDirectory=llama
+WorkingDirectory=/var/lib/llama
+
+# CPU only (-ngl 0) so it never competes with chat models for VRAM.
+ExecStart=/opt/llama.cpp/bin/llama-server \
+    -m /srv/llm/models/embed.gguf \
+    --embeddings \
+    -ngl 0 \
+    -t 4 \
+    -c 2048 -b 2048 -ub 2048 \
+    --host 0.0.0.0 \
+    --port 8081 \
+    --api-key-file /etc/trashcan/api-keys
+
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadOnlyPaths=/srv/llm/models /etc/trashcan
+
+[Install]
+WantedBy=multi-user.target

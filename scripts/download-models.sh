@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Download a model tier from Hugging Face and point its stable link at it.
+# See docs/05-models.md.
+#
+# Usage: ./scripts/download-models.sh <fast|code|quality|embed>
+#
+# Each tier = Hugging Face repo + file pattern. If a repo renames its files,
+# adjust the pattern here and commit the change.
+
+set -euo pipefail
+
+MODELS_DIR="${MODELS_DIR:-/srv/llm/models}"
+
+declare -A REPO PATTERN
+REPO[fast]="unsloth/Qwen3.5-4B-GGUF";           PATTERN[fast]="*Q4_K_M*.gguf"
+REPO[code]="unsloth/Qwen3.5-9B-GGUF";           PATTERN[code]="*Q4_K_M*.gguf"
+REPO[quality]="unsloth/Qwen3.6-35B-A3B-GGUF";   PATTERN[quality]="*Q4_K_M*.gguf"
+REPO[embed]="nomic-ai/nomic-embed-text-v1.5-GGUF"; PATTERN[embed]="*Q8_0*.gguf"
+
+tier="${1:-}"
+if [ -z "$tier" ] || [ -z "${REPO[$tier]:-}" ]; then
+  echo "Usage: $0 <fast|code|quality|embed>" >&2
+  exit 1
+fi
+
+command -v uvx >/dev/null || { echo "Missing uvx: sudo pacman -S --needed uv" >&2; exit 1; }
+[ -w "$MODELS_DIR" ] || { echo "$MODELS_DIR is not writable. See docs/04-build-llama-cpp.md 4.3 (llama group, then log in again)." >&2; exit 1; }
+
+repo="${REPO[$tier]}"
+pattern="${PATTERN[$tier]}"
+target="$MODELS_DIR/$(echo "$repo" | tr '/' '_')"
+
+echo "Tier:    $tier"
+echo "Repo:    https://huggingface.co/$repo"
+echo "Pattern: $pattern"
+echo "Folder:  $target"
+df -h "$MODELS_DIR" | tail -1
+
+# Exclude vision projector files; this setup uses text only.
+uvx --from huggingface_hub hf download "$repo" \
+  --include "$pattern" --exclude "*mmproj*" \
+  --local-dir "$target"
+
+# Pick the file to link. Split models: llama.cpp loads the rest from part 1.
+file="$(find "$target" -name '*.gguf' ! -name '*mmproj*' | sort | head -1)"
+if [ -z "$file" ]; then
+  echo "No matching .gguf found. Check the file names at https://huggingface.co/$repo and adjust PATTERN[$tier]." >&2
+  exit 1
+fi
+
+ln -sfn "$file" "$MODELS_DIR/$tier.gguf"
+echo
+echo "Linked $MODELS_DIR/$tier.gguf -> $file"
+du -h "$file" | cut -f1

@@ -1,0 +1,14 @@
+[Unit]
+Description=TrashCan AI hardware tuning (CPU governor, THP, GPU power level, fan floor)
+After=systemd-modules-load.service
+Before=llama-server.service llama-embed.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Wait until the GPU and SMC drivers have finished loading.
+ExecStartPre=/usr/bin/udevadm settle --timeout=30
+ExecStart=/usr/local/sbin/trashcan-tune.sh
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,41 @@
+[Unit]
+Description=TrashCan AI llama.cpp router (chat models, port 8080)
+Wants=network-online.target
+After=network-online.target trashcan-tune.service
+
+[Service]
+Type=simple
+User=llama
+Group=llama
+SupplementaryGroups=video render
+
+# Use both D700s. Device numbers are llama.cpp's Vulkan0 and Vulkan1.
+Environment=GGML_VK_VISIBLE_DEVICES=0,1
+# Mesa shader cache goes to the service's own cache folder.
+Environment=XDG_CACHE_HOME=/var/cache/llama
+CacheDirectory=llama
+StateDirectory=llama
+WorkingDirectory=/var/lib/llama
+
+ExecStart=/opt/llama.cpp/bin/llama-server \
+    --models-preset /etc/trashcan/models.ini \
+    --models-max 1 \
+    --host 0.0.0.0 \
+    --port 8080 \
+    --api-key-file /etc/trashcan/api-keys \
+    --metrics
+
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+LimitMEMLOCK=infinity
+
+# Hardening: the service can read its config and models, nothing else of yours.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadOnlyPaths=/srv/llm/models /etc/trashcan
+
+[Install]
+WantedBy=multi-user.target

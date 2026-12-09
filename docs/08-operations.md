@@ -1,0 +1,116 @@
+# Phase 8: Operations runbook
+
+**Goal:** Day-to-day use, safe updates, rollback, and fixes for the problems most likely to come up.
+
+---
+
+## 8.1 Daily use
+
+| Step | What to do |
+|---|---|
+| Power on | Press the power button, type the disk passphrase at the boot splash. The model servers, tuning service and Open WebUI start on their own, even before you log in to the desktop |
+| Check it is ready | `systemctl is-active llama-server llama-embed` or open `http://trashcan:3000` |
+| Use | Browser (Open WebUI), `ask`, agent tools |
+| Power off | `systemctl poweroff`, or the Omarchy menu. Sleep is disabled on purpose |
+
+**First request after boot is slow** because the model has to load from disk into memory (seconds for `code`, up to a minute or more for `quality`). Later requests to the same tier are fast. Switching tiers unloads one model and loads the other.
+
+---
+
+## 8.2 Updating Omarchy and Arch
+
+**Risk:** The GPU stack (kernel, Mesa, `vulkan-radeon`) changes with updates, and GCN 1.0 is old hardware that gets less testing. Most updates are fine; the routine below catches the rare bad one quickly.
+
+1. `omarchy snapshot create` (Omarchy also snapshots during its own update, but an explicit one is labeled and easy to find).
+2. Update: `omarchy update` (or the Omarchy menu > Update).
+3. Reboot.
+4. Run the health check:
+
+   ```bash
+   cd ~/trashcan-ai && ./scripts/verify-gpu.sh
+   ask -m fast "ping"
+   ```
+
+5. **PASS:** done. **FAIL:** roll back (8.3).
+
+Update every few weeks rather than daily. Small, frequent jumps are easier to diagnose than a large one after months.
+
+---
+
+## 8.3 Rolling back the system
+
+1. Reboot and choose the snapshot from the boot menu (Omarchy lists snapshots there). Check once, soon after install, that you can see the snapshot list in the boot menu, so you know where it is before you need it.
+2. If the snapshot works, make it permanent with `omarchy snapshot restore` and follow its prompts.
+3. Record what broke (package versions from `pacman -Q linux mesa vulkan-radeon`) in `docs/decisions.md`.
+
+**Last resort, temporary:** hold the GPU stack at the working versions by adding them to `IgnorePkg` in `/etc/pacman.conf`:
+
+```
+IgnorePkg = linux mesa vulkan-radeon
+```
+
+Arch does not support partial upgrades long term. Remove this line once a fixed version is out, and check `verify-gpu.sh` again.
+
+---
+
+## 8.4 Upgrading llama.cpp
+
+llama.cpp moves fast. Upgrade when you want a new model architecture or a known fix, not on a schedule.
+
+```bash
+cd ~/trashcan-ai
+LLAMA_REF=<new-tag> ./scripts/build-llama.sh     # builds in ~/src/llama.cpp
+sudo systemctl stop llama-server
+./scripts/bench.sh code                          # compare with docs/benchmarks.md
+./scripts/install-llama.sh                       # keeps the old version in /opt/llama.cpp.prev
+sudo systemctl start llama-server
+```
+
+**Rollback:**
+
+```bash
+sudo systemctl stop llama-server llama-embed
+sudo rm -rf /opt/llama.cpp && sudo mv /opt/llama.cpp.prev /opt/llama.cpp
+sudo systemctl start llama-server llama-embed
+git checkout -- config/llama/PINNED
+```
+
+Commit `config/llama/PINNED` only after the new version passes.
+
+---
+
+## 8.5 Changing a model
+
+1. Download the new file (add an entry to `scripts/download-models.sh`, then run it), which re-points the tier link, for example `/srv/llm/models/code.gguf`.
+2. `sudo systemctl restart llama-server`.
+3. Benchmark the tier and record the change in `docs/decisions.md`.
+
+The old file stays in its folder under `/srv/llm/models/` until you delete it, so switching back is just re-pointing the link with `ln -sfn`.
+
+---
+
+## 8.6 Backups
+
+| What | Where it lives | Backup |
+|---|---|---|
+| Configs, scripts, docs | This repo | GitHub (push after every change) |
+| Open WebUI chats, users, uploaded documents | Podman volume `open-webui` | `podman volume export open-webui > ~/openwebui-$(date +%F).tar`, copy off the machine |
+| Models | `/srv/llm/models` | Not needed; re-download with `scripts/download-models.sh` |
+| API key | `/etc/trashcan/api-keys` | Not needed; generate a new one and update clients |
+| Disk passphrase | Your head and a safe place | Losing it means reinstalling |
+
+---
+
+## 8.7 Troubleshooting
+
+| Symptom | Likely cause | Check / fix |
+|---|---|---|
+| `Illegal instruction` | Binary built for AVX2 | Rebuild with `scripts/build-llama.sh` on the Mac Pro itself |
+| Only one Vulkan device | One GPU fell back to `radeon`, or Mesa regression | `./scripts/verify-gpu.sh`; Phase 2.6; or roll back (8.3) |
+| `ErrorOutOfDeviceMemory` / allocation failed | Context too large for 6 GB per card | Lower `ctx-size` for that tier in `models.ini` |
+| Desktop freezes during generation | Too many CPU threads on a GPU tier | Keep `threads = 2` for `fast` and `code` |
+| Very slow first answer in Open WebUI | Model loading, or a long prompt (RAG, agent) | Expected; see 8.1 and Phase 6.3 |
+| Open WebUI shows no models | Wrong URL or key, or server down | `systemctl status llama-server`; Admin Panel > Connections |
+| Services did not start after boot | Tuning or server unit failed | `systemctl --failed`, `journalctl -b -u llama-server` |
+| Fan loud at idle | Fan floor and GPU `high` setting | Lower `FAN_MIN` in `/usr/local/sbin/trashcan-tune.sh`, or remove the GPU line |
+| Temperatures climbing past 95 C | Dust or old thermal paste | Stop, clean the core and fan, consider re-pasting |

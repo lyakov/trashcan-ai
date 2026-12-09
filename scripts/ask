@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Ask a TrashCan AI model one question from the command line.
+#
+#   ask "question"                      # code tier
+#   ask -m quality "question"           # pick a tier: fast | code | quality
+#   cat file.txt | ask -m fast "Summarize this:"
+#
+# Reads TRASHCAN_HOST and TRASHCAN_API_KEY from ~/.config/trashcan/env.
+
+set -euo pipefail
+
+ENV_FILE="${TRASHCAN_ENV:-$HOME/.config/trashcan/env}"
+# shellcheck disable=SC1090
+[ -r "$ENV_FILE" ] && source "$ENV_FILE"
+: "${TRASHCAN_HOST:?Set TRASHCAN_HOST in $ENV_FILE}"
+: "${TRASHCAN_API_KEY:?Set TRASHCAN_API_KEY in $ENV_FILE}"
+
+model=code
+if [ "${1:-}" = "-m" ]; then model="$2"; shift 2; fi
+prompt="${*:-}"
+[ -n "$prompt" ] || { echo "Usage: ask [-m fast|code|quality] \"question\"" >&2; exit 1; }
+
+# Append piped input, if any.
+if [ ! -t 0 ]; then
+  prompt="$prompt"$'\n\n'"$(cat)"
+fi
+
+jq -n --arg m "$model" --arg p "$prompt" '{model:$m, messages:[{role:"user", content:$p}]}' \
+| curl -sS "$TRASHCAN_HOST/v1/chat/completions" \
+    -H "Authorization: Bearer $TRASHCAN_API_KEY" -H "Content-Type: application/json" -d @- \
+| jq -r '.choices[0].message.content // .error.message // .'

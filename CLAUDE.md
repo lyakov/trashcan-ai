@@ -1,0 +1,44 @@
+# CLAUDE.md: rules for working on the TrashCan AI machine
+
+You are working on a 2013 Mac Pro (MacPro6,1) running Omarchy Linux, set up as a local LLM machine. The plan is in `README.md` and `docs/00-preflight.md` to `docs/08-operations.md`. Follow the current phase doc; do not skip ahead.
+
+This is a personal project. Keep it separate from any work systems, accounts or data.
+
+## Hardware facts (do not rediscover these)
+
+- CPU: Xeon E5-2697 v2, Ivy Bridge. **AVX and F16C, no AVX2, no FMA.** Never install prebuilt llama.cpp binaries or AUR packages built for x86-64-v3; build with `scripts/build-llama.sh`.
+- GPUs: 2 x FirePro D700, **6 GB each**, GCN 1.0 (Tahiti). **Vulkan (Mesa RADV) only. No ROCm.** Layer split does not make a 12 GB pool.
+- Driver must be `amdgpu` on both cards (default on kernel 6.19+). `config/modprobe/amdgpu-si.conf` is a fallback only.
+- RAM: 64 GB. MoE models can keep experts in RAM (`n-cpu-moe`).
+- Cooling: one fan for the whole machine, controlled via `/sys/devices/platform/applesmc.768`.
+- Boot: systemd-boot (Omarchy 4.6), LUKS-encrypted disk. There is no GRUB; instructions that edit `/etc/default/grub` do not apply.
+- Sleep is masked on purpose (unreliable on this Mac). Do not unmask it.
+
+## Layout on the machine
+
+| Path | What |
+|---|---|
+| `~/trashcan-ai` | This repo (source of truth for all config) |
+| `~/src/llama.cpp` | llama.cpp source and build |
+| `/opt/llama.cpp/bin` | Installed binaries; previous version in `/opt/llama.cpp.prev` |
+| `/srv/llm/models` | Model files; `fast.gguf`, `code.gguf`, `quality.gguf`, `embed.gguf` are links |
+| `/etc/trashcan/models.ini` | Router presets (installed copy of `config/llama/models.ini`) |
+| `/etc/trashcan/api-keys` | API key (secret, never print it in full, never commit it) |
+| `~/.config/trashcan/` | Client env file and Open WebUI env file (secrets) |
+| Services | `trashcan-tune`, `llama-server` (:8080), `llama-embed` (:8081), user service `open-webui` (:3000) |
+
+## Rules
+
+1. **Snapshot before system changes.** Run `omarchy snapshot create` before changing packages, `/etc`, systemd units, kernel parameters or the bootloader.
+2. **Ask before** rebooting, removing packages, changing kernel parameters or the bootloader, touching LUKS or partitions, changing firewall rules, or deleting model files. Explain what will change and how to undo it.
+3. **The repo is the source of truth.** Change config files in `config/` or `clients/` first, then install them with the commands in the phase docs. Never edit `/etc/trashcan/*` or installed units directly without making the same change in the repo.
+4. **Never run llama-server as root.** It runs as the `llama` service user.
+5. **After any kernel, Mesa, `vulkan-radeon` or llama.cpp change,** run `./scripts/verify-gpu.sh` and confirm `RESULT: PASS` before continuing.
+6. **Stop `llama-server` before benchmarks** (it holds VRAM), and start it again afterwards.
+7. **Record decisions.** Any change to models, presets, flags or versions gets a short entry in `docs/decisions.md`. Benchmark results go to `docs/benchmarks.md`.
+8. **Never commit** model files, API keys, `.env` files, or Open WebUI data. Check `git status` before committing.
+9. Commit after each completed step with a clear message, and update the status table in `README.md` when a phase is done.
+
+## Writing style for docs in this repo
+
+Plain words. Short sentences. No em-dashes. Avoid the words leverage, optimize, transform, seamless, innovative. Each step explains what it does and why, and ends with a way to verify it.

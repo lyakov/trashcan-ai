@@ -1,0 +1,24 @@
+# Podman quadlet for Open WebUI (rootless, runs as your user).
+# Copy to ~/.config/containers/systemd/ then:
+#   systemctl --user daemon-reload && systemctl --user start open-webui
+# See docs/06-serving-and-clients.md section 6.3.
+
+[Unit]
+Description=Open WebUI for TrashCan AI
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image=ghcr.io/open-webui/open-webui:main
+ContainerName=open-webui
+PublishPort=3000:8080
+Volume=open-webui:/app/backend/data
+EnvironmentFile=%h/.config/trashcan/open-webui.env
+
+[Service]
+Restart=on-failure
+# The first start downloads a large image.
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

@@ -79,3 +79,5 @@ With thinking on, a two-sentence answer from `code` took 3 minutes, too slow for
 | YouTube source (video ID IDbTaNZjEfA) | Could not be read by the research tools | When a title or transcript is available |
 | Remote access from outside the home (for example Tailscale) | Not needed now | If the machine needs to be used away from home |
 | TrashCanAI-style telemetry dashboard | Nice to have | After Phase 8 is stable |
+| OpenCode on Windows | Works on the Mac Pro; OpenCode does not document a Windows config path yet | When agent work on Windows files is needed |
+| Claude Code against the local models (`clients/claude-local.sh`) | Experimental; Claude Code prompts are very large for this machine | After Phase 7 shows prompt-reading speed |

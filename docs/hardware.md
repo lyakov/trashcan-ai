@@ -114,3 +114,9 @@ Vulkan0 has about 470 MiB less free memory because of the desktop. When a model 
 | quality | Qwen3.6-35B-A3B UD-Q4_K_M | on | 14.4 tok/s | Experts in RAM, 12 threads. Gribben: 7.04 |
 
 Build check: `objdump` finds 0 AVX2/FMA instructions and 3141 AVX instructions in `llama-server` (b13120).
+
+## Update log
+
+| Date | Change | `verify-gpu.sh` |
+|---|---|---|
+| 2026-12-18 | Omarchy update: kernel 7.3.6-15 to 7.3.8-4-omarchy. Mesa and vulkan-radeon unchanged (26.3.1-3) | PASS (2 x amdgpu, 2 x RADV, llama.cpp sees both, tune and fan services active) |

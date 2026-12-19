@@ -12,3 +12,7 @@ api-keys
 logs/
 *.log
 *.tar
+
+# Python
+__pycache__/
+*.pyc

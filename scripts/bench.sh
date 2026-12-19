@@ -83,7 +83,7 @@ run_ttft() {
       | curl -sS --max-time 900 "$TRASHCAN_HOST/v1/chat/completions" \
           -H "Authorization: Bearer $TRASHCAN_API_KEY" -H "Content-Type: application/json" -d @- || true)"
     if ! row="$(printf '%s' "$resp" | jq -er --arg m "$tier" \
-        '.timings | "| \($m) | \(.prompt_n) | \((.prompt_ms/1000*10|floor)/10) | \(.prompt_per_second|floor) | \(.predicted_per_second*10|floor/10) |"' 2>/dev/null)"; then
+        '(.timings // error("no timings")) | "| \($m) | \(.prompt_n) | \((.prompt_ms/1000*10|floor)/10) | \(.prompt_per_second|floor) | \(.predicted_per_second*10|floor/10) |"' 2>/dev/null)"; then
       echo "   No timings in the response for $tier. Server said:" >&2
       printf '%s\n' "${resp:-<empty response>}" | head -c 600 >&2; echo >&2
       continue

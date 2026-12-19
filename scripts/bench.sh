@@ -77,9 +77,15 @@ run_ttft() {
   echo "| Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |" >> "$OUT"
   echo "|---|---|---|---|---|" >> "$OUT"
   for tier in code quality; do
-    echo "== TTFT: $tier (first call may include model load time; run twice if so)"
-    resp="$(jq -n --arg m "$tier" --arg t "$text" \
-      '{model:$m, max_tokens:64, messages:[{role:"user", content:("Summarize in one sentence:\n\n" + $t)}]}' \
+    case "$tier" in
+      code)    echo "== TTFT: $tier (about 30 s; longer if the model has to load)" ;;
+      quality) echo "== TTFT: $tier (up to 3 min if it has to load 21 GB, about 45 s if loaded). Please wait, do not press Ctrl+C" ;;
+    esac
+    local t0=$SECONDS
+    # cache_prompt:false and a unique first line make the server read the whole
+    # prompt every time, so repeated runs measure the same work.
+    resp="$(jq -n --arg m "$tier" --arg t "$text" --arg n "run $(date +%s%N)" \
+      '{model:$m, max_tokens:64, cache_prompt:false, messages:[{role:"user", content:($n + "\nSummarize in one sentence:\n\n" + $t)}]}' \
       | curl -sS --max-time 900 "$TRASHCAN_HOST/v1/chat/completions" \
           -H "Authorization: Bearer $TRASHCAN_API_KEY" -H "Content-Type: application/json" -d @- || true)"
     if ! row="$(printf '%s' "$resp" | jq -er --arg m "$tier" \
@@ -89,6 +95,7 @@ run_ttft() {
       continue
     fi
     echo "$row" | tee -a "$OUT"
+    echo "   (wall time including any model load: $(( SECONDS - t0 )) s)"
   done
 }
 

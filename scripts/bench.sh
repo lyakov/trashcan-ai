@@ -55,20 +55,40 @@ run_ttft() {
   # shellcheck disable=SC1090
   source "$HOME/.config/trashcan/env"
   command -v jq >/dev/null || { echo "Missing jq" >&2; exit 1; }
+
+  # Wait up to 60 s for the server to accept requests (it may have just started).
+  local i code
+  for i in $(seq 1 30); do
+    code="$(curl -s -o /dev/null -w '%{http_code}' "$TRASHCAN_HOST/health" -H "Authorization: Bearer $TRASHCAN_API_KEY" || true)"
+    [ "$code" = "200" ] && break
+    [ "$i" = 1 ] && echo "Waiting for llama-server at $TRASHCAN_HOST ..."
+    sleep 2
+  done
+  if [ "$code" != "200" ]; then
+    echo "llama-server is not answering at $TRASHCAN_HOST (last HTTP code: ${code:-none})." >&2
+    echo "Check: systemctl status llama-server; journalctl -u llama-server -n 40" >&2
+    exit 1
+  fi
+
   local para="The Mac Pro 6,1 uses a single shared thermal core cooled by one large fan. "
-  local text=""
+  local text="" resp row
   for _ in $(seq 1 280); do text+="$para"; done   # roughly 4,000 tokens
   header "Time to first token" "~4k-token prompt, non-streaming, via $TRASHCAN_HOST"
   echo "| Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |" >> "$OUT"
   echo "|---|---|---|---|---|" >> "$OUT"
   for tier in code quality; do
     echo "== TTFT: $tier (first call may include model load time; run twice if so)"
-    jq -n --arg m "$tier" --arg t "$text" \
+    resp="$(jq -n --arg m "$tier" --arg t "$text" \
       '{model:$m, max_tokens:64, messages:[{role:"user", content:("Summarize in one sentence:\n\n" + $t)}]}' \
-    | curl -s "$TRASHCAN_HOST/v1/chat/completions" \
-        -H "Authorization: Bearer $TRASHCAN_API_KEY" -H "Content-Type: application/json" -d @- \
-    | jq -r --arg m "$tier" '.timings | "| \($m) | \(.prompt_n) | \((.prompt_ms/1000*10|floor)/10) | \(.prompt_per_second|floor) | \(.predicted_per_second*10|floor/10) |"' \
-    | tee -a "$OUT"
+      | curl -sS --max-time 900 "$TRASHCAN_HOST/v1/chat/completions" \
+          -H "Authorization: Bearer $TRASHCAN_API_KEY" -H "Content-Type: application/json" -d @- || true)"
+    if ! row="$(printf '%s' "$resp" | jq -er --arg m "$tier" \
+        '.timings | "| \($m) | \(.prompt_n) | \((.prompt_ms/1000*10|floor)/10) | \(.prompt_per_second|floor) | \(.predicted_per_second*10|floor/10) |"' 2>/dev/null)"; then
+      echo "   No timings in the response for $tier. Server said:" >&2
+      printf '%s\n' "${resp:-<empty response>}" | head -c 600 >&2; echo >&2
+      continue
+    fi
+    echo "$row" | tee -a "$OUT"
   done
 }
 

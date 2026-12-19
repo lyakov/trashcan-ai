@@ -107,6 +107,11 @@ Open **http://trashcan:3000** in the browser on your Windows PC (this works beca
 | Documents | Chunk size / overlap | 1000 / 100 |
 | Documents | Top K | 4 |
 | Models | Default model | `code` for everyday use (fast, thinking off); pick `quality` per chat when facts matter, or `code-think` for a hard coding problem |
+| Interface | Title Auto-Generation | **Off** |
+| Interface | Follow-Up Auto-Generation | **Off** |
+| Interface | Chat Tags Auto-Generation | **Off** |
+
+**Why turn off the three Interface options:** with them on, Open WebUI sends extra requests to the model after every answer (a chat title, tags, follow-up suggestions). Each one waits behind your next question, and with `quality` each includes thinking. Pointing them at the `fast` model instead is worse: only one model is loaded at a time, so every background request would unload your chat model, load `fast`, then reload your model. Chats get plain titles instead. (Set 2026-12-18.)
 
 **Important:** Open WebUI reads these environment settings on the first start only and stores them in its database. After that, change them in the Admin Panel, not in the env file.
 

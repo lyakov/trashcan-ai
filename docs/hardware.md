@@ -131,3 +131,24 @@ Build check: `objdump` finds 0 AVX2/FMA instructions and 3141 AVX instructions i
 | 2026-12-18 | 6.6 Windows access | `TRASHCAN_API_KEY` saved as a Windows user variable; `curl.exe` lists all four presets from Windows (each model process listens only on 127.0.0.1; only the router on :8080 is reachable); `ask.ps1` answered from PowerShell |
 | 2026-12-18 | Per-request thinking switch | `chat_template_kwargs.enable_thinking=true` on `code` is ignored; `code-think` preset kept (D10) |
 | 2026-12-18 | 6.5 Agent tool: OpenCode on the Mac Pro (`~/.config/opencode/opencode.jsonc`, provider `trashcan`, default `code`) | Test task "create primes.py and run it" in `~/scratch`: file written, command run, correct output (15 primes). 1 min 18 s for the whole task, 19.0 tok/s |
+
+## Benchmarks (Phase 7, 2026-12-19, llama.cpp b13120, kernel 7.3.8-4)
+
+`llama-bench` (model alone, 3 runs each; full tables in `docs/benchmarks.md`):
+
+| Tier | Reading input, pp512 | Generating, tg128 |
+|---|---|---|
+| fast (Qwen3.5-4B) | 273 tok/s | 27.6 tok/s |
+| code (Qwen3.5-9B) | 147 tok/s | 19.7 tok/s |
+| quality (Qwen3.6-35B-A3B, experts in RAM) | 86 tok/s | 16.0 tok/s |
+
+Time to first token through the server, 5,360-token prompt (prompt cache off), two runs, identical within 1 s:
+
+| Tier | Reading the prompt | Reading speed | Wall time incl. model switch |
+|---|---|---|---|
+| code | 28.1 s | 190 tok/s | 32 s |
+| quality | 62.2 to 62.6 s | 85 to 86 tok/s | 70 s |
+
+Switching to `quality` added only about 8 s, because the model file was already in memory (Linux keeps recently read files in RAM). The 170 s seen in Phase 6 was the first load after boot, read from the SSD.
+
+Temperatures during `llama-bench` (CPU and both GPUs): CPU package 66 C, GPU edge 66 C, fan 1456 RPM. Fan service working, about 450 RPM of headroom left.

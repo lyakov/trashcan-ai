@@ -126,3 +126,4 @@ Build check: `objdump` finds 0 AVX2/FMA instructions and 3141 AVX instructions i
 | Date | Step | Result |
 |---|---|---|
 | 2026-12-18 | 6.1 API key, 6.2 `llama-server` (:8080) and `llama-embed` (:8081) services | Both active. `/v1/models` lists fast, code, code-think, quality; request without key refused (401); `ask` answered with `code` (32k context loaded without memory errors); embeddings return 768 dimensions |
+| 2026-12-18 | 6.3 Open WebUI (Podman quadlet, port 3000) | Active; API key filled in; admin account created; chat with `code` answered from the Windows browser. Container uses about 5 GB RAM (peak 6 GB) |

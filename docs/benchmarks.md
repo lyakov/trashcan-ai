@@ -66,3 +66,36 @@ Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
 |---|---|---|---|---|
 | code | 5360 | 28.1 | 190 | 18 |
 | quality | 5360 | 62.2 | 86 | 13.3 |
+
+### llama-bench quality: 2026-12-19 05:42, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split layer, threads 12, fa 0 -ncmoe 30
+
+| model                          |       size |     params | backend    | ngl |  n_cpu_moe |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ---------: | --: | --------------: | -------------------: |
+| qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         30 |   0 |           pp512 |         66.99 ± 0.78 |
+| qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         30 |   0 |           tg128 |         16.81 ± 0.11 |
+
+build: 1352b6e50 (13120)
+
+### llama-bench quality: 2026-12-19 05:43, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split layer, threads 12, fa 0 -ncmoe 24
+
+| model                          |       size |     params | backend    | ngl |  n_cpu_moe |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ---------: | --: | --------------: | -------------------: |
+| qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         24 |   0 |           pp512 |         58.40 ± 0.06 |
+| qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         24 |   0 |           tg128 |          9.94 ± 0.07 |
+
+build: 1352b6e50 (13120)
+
+### llama-bench quality: 2026-12-19 05:44, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split layer, threads 12, fa 0 -ncmoe 18
+
+| model                          |       size |     params | backend    | ngl |  n_cpu_moe |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ---------: | --: | --------------: | -------------------: |
+| qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         18 |   0 |           pp512 |         54.78 ± 0.00 |
+| qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         18 |   0 |           tg128 |          8.68 ± 0.05 |
+
+build: 1352b6e50 (13120)

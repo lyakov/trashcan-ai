@@ -7,7 +7,8 @@
 set -u
 
 FAN_MIN="${FAN_MIN:-1300}"          # fan floor in RPM; the SMC still ramps above it
-GPU_LEVEL="${GPU_LEVEL:-high}"      # amdgpu power level: auto | low | high
+GPU_LEVEL="${GPU_LEVEL:-auto}"      # amdgpu power level: auto | low | high
+                                    # auto since D13: idle 70 W vs 152 W with high; quality writes ~6% slower
 THP_MODE="${THP_MODE:-always}"      # transparent huge pages: always | madvise | never
 
 log() { echo "trashcan-tune: $*"; }

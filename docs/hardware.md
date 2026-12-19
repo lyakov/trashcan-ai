@@ -168,3 +168,7 @@ btrfs on LUKS. Subvolumes: `@` mounted at `/`, `@home` at `/home`, `@log` at `/v
 ## Telemetry dashboard (D12), first readings 2026-12-19
 
 `quality` writing an answer: system 268 W (SMC), GPUs 140 W, CPU package 89 W (RAPL 88 W), memory 14 W; CPU 73 C, GPUs 68 / 73 C; fan 1633 RPM (floor 1636); GPU busy 28 to 29%; writing 13.9 tok/s live, last request 13.4 tok/s writing and 61 tok/s reading (633-token prompt). Efficiency: **0.052 tok/s per W, 19.3 J per token**. Idle: about 150 to 170 W, GPUs about 107 W.
+
+## GPU power level auto (D13), 2026-12-19
+
+Idle baseline with `auto`: **system 70 W, GPUs 24 W, hottest GPU 53 C** (was 152 W / 106 W / 59 C with `high`). Speed: `code` 147.5 / 19.7 tok/s unchanged; `quality` 84.8 / 15.1 tok/s (was 86.3 / 16.0). Earlier entries in this file that show "power level: high" are from before this change.

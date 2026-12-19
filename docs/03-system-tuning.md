@@ -314,10 +314,10 @@ To undo later: same command with `unmask`.
 |---|---|---|
 | CPU power profile and governor | `performance` | Stops the CPU from clocking down between tokens. Large effect on the CPU-heavy quality tier |
 | Transparent Huge Pages | `always` | Fewer memory page lookups for multi-GB model weights. TrashCanAI measured about +60% on CPU-only 14B generation |
-| GPU power level | `high` | Keeps the D700s at full clocks instead of ramping up per request |
+| GPU power level | `auto` | Lets the D700s clock down when idle. Measured 2026-12-19: idle system power 70 W with `auto` vs 152 W with `high`, `code` speed unchanged, `quality` writing about 6% slower (decision D13). Set `GPU_LEVEL=high` in the script for maximum `quality` speed |
 | Fan floor at boot | 1300 RPM (fan range 790 to 1900) | The Mac Pro has one fan for the whole thermal core. A higher floor keeps temperatures steady. From 3.4.1 on, the fan service raises it with temperature |
 
-**Trade-off:** More heat and noise at idle. That is acceptable because the machine only runs when you are using it. To soften it, lower `FAN_MIN` or remove the GPU line in the script.
+**Trade-off:** The fan floor and performance governor add some heat and noise at idle. That is acceptable because the machine only runs when you are using it. To soften it, lower `FAN_MIN`.
 
 Install and start it:
 
@@ -335,7 +335,7 @@ Check that the settings took:
 ```bash
 cat /sys/kernel/mm/transparent_hugepage/enabled            # [always] is selected
 cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor  # performance
-cat /sys/class/drm/card*/device/power_dpm_force_performance_level   # high
+cat /sys/class/drm/card*/device/power_dpm_force_performance_level   # auto
 cat /sys/devices/platform/applesmc.768/hwmon/hwmon*/fan1_min   # 1300
 ```
 

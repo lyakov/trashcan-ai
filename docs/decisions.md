@@ -89,8 +89,25 @@ Moving experts onto the D700s made reading input slower at every step, and writi
 **Why:** Probe (`docs/probe/telemetry-probe-2026-12-19.txt`) showed: the SMC reports system, GPU, CPU and memory power (idle: system about 167 W, GPUs 107 W, CPU 35 W, memory 9 W); RAPL works but is root-only; `gpu_busy_percent` is not supported on GCN 1.0; router `/metrics` needs `?model=` and can load that model. Splitting keeps root code off the network. TrashCanAI's `trash-top` inspired it but has no license, so nothing was copied.
 **Fix (2026-12-19):** first install showed "Writing now" at 0 during answers and a single spike at the end. Cause: `/metrics` counters update only when a request finishes. Live speed now comes from `/slots?model=<loaded>` (`next_token[0].n_decoded`, `n_prompt_tokens_processed`, per `id_task`).
 **First real readings (2026-12-19, quality answering):** system 260 W (peak about 290 W, idle about 150 to 170 W), GPUs 137 W (idle 107 W), CPU package 87 W by both SMC and RAPL, CPU 70 C, GPU 69 C, fan 1526 RPM, GPU busy 24 to 28%.
-**Open question:** the GPUs draw about 107 W at idle with power level forced to `high` (Phase 3). Measure `auto` with the dashboard before deciding whether to change it.
+**Open question (resolved by D13):** the GPUs drew about 107 W at idle with power level forced to `high`.
 **Revisit if:** the SMC power keys change or read wrong after a firmware or kernel change.
+
+## D13. GPU power level auto instead of high (2026-12-19)
+
+**Decision:** `trashcan-tune.sh` sets `auto` (was `high`).
+**Why:** `scripts/power-level-test.sh` (idle 60 s averages from the dashboard; `llama-bench` 2 runs):
+
+| Measure | high | auto |
+|---|---|---|
+| Idle system power (SMC) | 152 W | **70 W** |
+| Idle GPU power (SMC) | 106 W | **24 W** |
+| Idle hottest GPU | 59 C | 53 C |
+| code pp512 / tg128 | 147.5 / 19.7 | 147.5 / 19.7 |
+| quality pp512 / tg128 | 86.3 / 16.0 | 84.8 / 15.1 |
+
+The machine spends most of its running time waiting between questions, so 82 W saved at idle outweighs about 1 tok/s on `quality` writing. In `quality` the GPUs pause while the CPU runs the experts and clock down in between; `code` keeps them busy and is unaffected.
+**Options considered:** keep `high`; switch to `high` only while `quality` is loaded (extra watcher service for about 1 tok/s).
+**Revisit if:** the `quality` slowdown is noticeable in use, or a driver update changes the result. Undo: `GPU_LEVEL=high` in the script.
 
 ---
 

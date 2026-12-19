@@ -47,34 +47,7 @@ Settings: ngl 99, split layer, threads 12, fa 0 -ncmoe 99
 
 build: 1352b6e50 (13120)
 
-### Time to first token: 2026-12-19 05:24, llama.cpp b13120, kernel 7.3.8-4-omarchy
-
-Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
-
-| Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |
-|---|---|---|---|---|
-
-### Time to first token: 2026-12-19 05:24, llama.cpp b13120, kernel 7.3.8-4-omarchy
-
-Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
-
-| Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |
-|---|---|---|---|---|
-
-### Time to first token: 2026-12-19 05:28, llama.cpp b13120, kernel 7.3.8-4-omarchy
-
-Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
-
-| Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |
-|---|---|---|---|---|
-
-### Time to first token: 2026-12-19 05:28, llama.cpp b13120, kernel 7.3.8-4-omarchy
-
-Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
-
-| Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |
-|---|---|---|---|---|
-| code | 4 | 0.1 | 21 | 18.1 |
+_Four earlier time-to-first-token attempts (05:24 to 05:28) are removed: the first script version stopped silently before the server was ready, and one run reused the server's prompt cache (4 tokens read). Fixed in `bench.sh` on 2026-12-19._
 
 ### Time to first token: 2026-12-19 05:31, llama.cpp b13120, kernel 7.3.8-4-omarchy
 

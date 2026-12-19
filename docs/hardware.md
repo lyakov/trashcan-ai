@@ -152,3 +152,5 @@ Time to first token through the server, 5,360-token prompt (prompt cache off), t
 Switching to `quality` added only about 8 s, because the model file was already in memory (Linux keeps recently read files in RAM). The 170 s seen in Phase 6 was the first load after boot, read from the SSD.
 
 Temperatures during `llama-bench` (CPU and both GPUs): CPU package 66 C, GPU edge 66 C, fan 1456 RPM. Fan service working, about 450 RPM of headroom left.
+
+Tuning experiment (7.3), 2026-12-19: moving `quality` experts from RAM to the GPUs (`n-cpu-moe` 30, 24, 18) was slower in every case for reading input (67, 58, 55 vs 86 tok/s). No out-of-memory errors. Kept at 99 (decision D11).

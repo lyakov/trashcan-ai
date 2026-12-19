@@ -68,6 +68,21 @@ With thinking on, a two-sentence answer from `code` took 3 minutes, too slow for
 **Per-request switch tested (2026-12-18):** `chat_template_kwargs: {"enable_thinking": true}` on a `code` request is ignored (0 thinking, 4 tokens), so the server setting wins and `code-think` stays.
 **Revisit if:** a later llama.cpp version lets a request override the preset.
 
+## D11. Keep all quality-tier experts in system RAM (n-cpu-moe 99) (2026-12-19)
+
+**Decision:** No change. `quality` keeps `n-cpu-moe = 99`.
+**Why:** Phase 7.3 experiment, `llama-bench` (2 runs each), Qwen3.6-35B-A3B UD-Q4_K_M, llama.cpp b13120:
+
+| n-cpu-moe (layers with experts in RAM) | pp512 (reading) | tg128 (writing) |
+|---|---|---|
+| 99 (all, current) | **86.3** | 16.0 |
+| 30 | 67.0 (-22%) | 16.8 (+5%) |
+| 24 | 58.4 (-32%) | 9.9 (-38%) |
+| 18 | 54.8 (-37%) | 8.7 (-46%) |
+
+Moving experts onto the D700s made reading input slower at every step, and writing collapsed from 24 down. Likely reasons: the GCN 1.0 Vulkan path has no fp16 or integer-dot support, so the 12-core CPU handles expert math about as well; and the sharp drop at 24 suggests GPU memory spilling over into system memory across PCIe without an error. Reading speed matters most here (RAG, agents), so the 5% writing gain at 30 is not worth a 22% reading loss.
+**Revisit if:** a llama.cpp or Mesa update changes Vulkan performance on GCN 1.0.
+
 ---
 
 ## Deferred items

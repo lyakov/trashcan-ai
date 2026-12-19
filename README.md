@@ -4,7 +4,16 @@ A 2013 Mac Pro ("trash can", MacPro6,1) repurposed as a local LLM machine runnin
 
 **Use:** desktop and LAN model server, powered on when needed. Workloads: best-possible answer quality, document Q&A (RAG), coding help.
 **Clients:** Open WebUI in the browser, a command-line helper, and agent tools. Day-to-day access is from a Windows PC (PowerShell over SSH, browser).
-**Status:** Phases 0 and 1 complete (2026-12-08): firmware 481.0.0.0.0, Omarchy installed with disk encryption, kernel 7.3.6-11-omarchy. Phase 2 passed 2026-12-09 (2 x amdgpu, 2 x RADV, fan readout fixed). Phase 3 complete 2026-12-09 (SSH from Windows with a dedicated key, firewall, sleep off, tuning and fan services, stress test). Phase 4 complete 2026-12-09 (llama.cpp b13120, Vulkan on both D700s, installed in /opt/llama.cpp). Phase 5 complete 2026-12-09 (four models downloaded and hand-tested: fast 25.7, code 18.6, quality 14.4 tok/s; router presets installed). Phase 6 complete 2026-12-18 (router and embedding services with API key, Open WebUI with RAG, Windows access, `ask`/`ask.ps1`, OpenCode agent on the `code` tier). Phase 7 complete 2026-12-19 (pp512 / tg128: fast 273 / 27.6, code 147 / 19.7, quality 86 / 16.0 tok/s; 5,360-token prompt read in 28 s on code, 62 s on quality; peak 66 C). Tuning test 2026-12-19: keeping all quality experts in RAM is fastest (D11). Phase 8 complete 2026-12-19 (rollback checked on this machine, Open WebUI backed up to Windows). **Setup complete; the machine is in normal use.**
+**Status (2026-12-19):** Setup complete, in normal use. Firmware 481.0.0.0.0, Omarchy 4.6.1, kernel 7.3.8-4-omarchy, llama.cpp b13120.
+
+| Tier | Model | Reading input | Writing | Use for |
+|---|---|---|---|---|
+| `fast` | Qwen3.5-4B, thinking off | 273 tok/s | 27.6 tok/s | Titles, summaries, rewording. Not facts |
+| `code` | Qwen3.5-9B, thinking off | 147 tok/s | 19.7 tok/s | Code, agent loops (OpenCode) |
+| `code-think` | Qwen3.5-9B, thinking on | same | same | Harder coding problems |
+| `quality` | Qwen3.6-35B-A3B, thinking on, experts in RAM | 86 tok/s | 16.0 tok/s | Facts, document Q&A, best answers |
+
+A 5,360-token prompt takes about 30 s to read on `code` and 60 s on `quality`. Peak 66 C under benchmark load. Phase-by-phase history is in `docs/hardware.md`.
 
 ---
 

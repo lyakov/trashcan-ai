@@ -95,4 +95,5 @@ Moving experts onto the D700s made reading input slower at every step, and writi
 | Remote access from outside the home (for example Tailscale) | Not needed now | If the machine needs to be used away from home |
 | TrashCanAI-style telemetry dashboard | Nice to have | After Phase 8 is stable |
 | OpenCode on Windows | Works on the Mac Pro; OpenCode does not document a Windows config path yet | When agent work on Windows files is needed |
+| Separate disk area (btrfs subvolume) for `/srv/llm/models`, outside snapshots | Chosen 2026-12-19: leave as is (option A). A far rollback removes the models (about 10 min to re-download); replaced models keep using disk space until their snapshots age out | If disk space gets tight, or after a rollback that cost a re-download |
 | Claude Code against the local models (`clients/claude-local.sh`) | Experimental; Claude Code prompts are very large for this machine | After Phase 7 shows prompt-reading speed |

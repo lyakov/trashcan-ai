@@ -158,3 +158,9 @@ Tuning experiment (7.3), 2026-12-19: moving `quality` experts from RAM to the GP
 ## Disk layout and snapshots (checked 2026-12-19)
 
 btrfs on LUKS. Subvolumes: `@` mounted at `/`, `@home` at `/home`, `@log` at `/var/log`, `@pkg` at `/var/cache/pacman/pkg`, plus `@factory`. Snapper config `root` covers `/` only; `NUMBER_LIMIT 5`, `TIMELINE_CREATE no`. `/srv/llm/models`, `/opt/llama.cpp` and `/etc/trashcan` are inside `@`, so they are part of every snapshot and are rolled back with it. Boot menu (systemd-boot) lists one entry per snapshot. `omarchy snapshot` supports `create`, `list`, `boot N`, `restore N`, `restore --cancel`.
+
+## Backups
+
+| Date | What | Size | Copies |
+|---|---|---|---|
+| 2026-12-19 | Open WebUI volume export (`openwebui-2026-12-19.tar`) | 279 MB | Mac Pro `~/backups/`, Windows `Documents\trashcan-backups\` (copied at 110 MB/s) |

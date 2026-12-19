@@ -1,18 +1,23 @@
-// OpenCode provider config for TrashCan AI (OpenAI-compatible llama-server).
-// STARTING POINT ONLY: OpenCode's config format has changed between versions.
-// Check the current provider docs at opencode.ai/docs/providers before use.
-// The key is read from the environment, never stored here:
-//   export LLAMA_API_KEY="$(grep TRASHCAN_API_KEY ~/.config/trashcan/env | cut -d= -f2)"
+// OpenCode config for TrashCan AI (OpenAI-compatible llama-server router).
+// Format checked against opencode.ai/docs/providers and /docs/config on 2026-12-18.
+//
+// Mac Pro: copy to ~/.config/opencode/opencode.jsonc  (baseURL 127.0.0.1)
+// Windows: path not documented by OpenCode yet; see docs/06-serving-and-clients.md
+//
+// The API key comes from the TRASHCAN_API_KEY environment variable, never
+// from this file.
 {
   "$schema": "https://opencode.ai/config.json",
+  // Default model, in provider/model form
+  "model": "trashcan/code",
   "providers": {
     "trashcan": {
       "name": "TrashCan AI (Mac Pro)",
-      "env": ["LLAMA_API_KEY"],
+      "env": ["TRASHCAN_API_KEY"],
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
-        // Use http://127.0.0.1:8080/v1 on the Mac Pro itself
-        "baseURL": "http://trashcan:8080/v1"
+        // On another computer use http://trashcan:8080/v1
+        "baseURL": "http://127.0.0.1:8080/v1"
       },
       "models": {
         // Names must match the router presets in config/llama/models.ini

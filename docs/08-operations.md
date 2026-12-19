@@ -193,3 +193,64 @@ Then log in at `http://trashcan:3000` and check that your chats are back.
 | Fan loud at idle | Fan floor, fan service thresholds, GPU `high` setting | Raise `T_LOW` in `config/system/trashcan-fan.sh` (reinstall, restart `trashcan-fan`); lower `FAN_MIN` in the tune script; or remove the GPU line |
 | Fan stays at 1300 under load | `trashcan-fan` not running | `systemctl status trashcan-fan`, `journalctl -u trashcan-fan` |
 | Temperatures climbing past 95 C | Dust or old thermal paste | Stop, clean the core and fan, consider re-pasting |
+
+---
+
+## 8.8 Telemetry dashboard
+
+A live view of power, temperatures, fan, memory, GPUs, the loaded model and its speed, with 24 hours of history. Web page at **http://trashcan:8090** and the same numbers in the terminal with `trashcan-top`. Decision D12.
+
+| Part | File | Runs as | Does |
+|---|---|---|---|
+| Sensor helper | `dashboard/sensord.py` -> `/opt/trashcan/` | root, **no network** | Every 2 s reads Apple SMC power, RAPL and `radeontop` GPU busy %, writes `/run/trashcan/sensors.json` |
+| Dashboard | `dashboard/dash.py` -> `/opt/trashcan/` | throwaway unprivileged account (`DynamicUser`), port 8090 | Adds CPU, memory, GPU, fan, services and model data; keeps 24 h history in `/var/lib/trashcan-dash`; serves the page and `/api/now`, `/api/history` |
+| Terminal view | `dashboard/trashcan-top` -> `/usr/local/bin/` | you | Same numbers in SSH, refreshed every 2 s |
+
+**Good to know:**
+- **Power is the SMC's own estimate**, not a wall-meter reading. "System" is SMC key `PSTR`; GPUs `PGTR`; CPU `PCPT`; memory `PMTR`.
+- **GPU busy %** comes from `radeontop`, because these GPUs do not support the normal `gpu_busy_percent` file.
+- **The dashboard never makes a model load.** It only asks llama-server about the model that is already loaded (asking about another one can load it).
+- The page works without internet and has no login. The firewall keeps it inside your home network; it shows no secrets.
+
+### Install
+
+```bash
+cd ~/trashcan-ai && git pull
+omarchy snapshot create
+python3 --version                      # any 3.10 or newer
+sudo pacman -S --needed radeontop
+sudo install -d -m 0755 /opt/trashcan
+sudo install -m 0755 dashboard/sensord.py dashboard/dash.py /opt/trashcan/
+sudo install -m 0755 dashboard/trashcan-top /usr/local/bin/trashcan-top
+sudo install -m 0644 config/systemd/trashcan-sensord.service config/systemd/trashcan-dash.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now trashcan-sensord trashcan-dash
+LAN=192.168.1.0/24    # your network range from Phase 3.1.1
+sudo ufw allow from $LAN to any port 8090 proto tcp comment 'TrashCan dashboard'
+```
+
+### Verify
+
+```bash
+systemctl is-active trashcan-sensord trashcan-dash        # two lines: active
+journalctl -u trashcan-sensord -n 5 --no-pager           # expect "found 8 of 8 power keys"
+jq . /run/trashcan/sensors.json                          # smc_watts with system, gpu_total, cpu_package ...
+curl -s localhost:8090/api/now | jq '.power, .models.loaded'
+trashcan-top                                             # Ctrl+C to quit
+```
+
+From Windows: open **http://trashcan:8090**. Then send a `quality` question (Open WebUI or `ask -m quality`) and watch power, CPU, GPU busy and "Writing now" rise. History charts fill in over time (one point every 10 s).
+
+### Undo
+
+```bash
+sudo systemctl disable --now trashcan-dash trashcan-sensord
+sudo rm -f /etc/systemd/system/trashcan-{dash,sensord}.service /usr/local/bin/trashcan-top
+sudo rm -rf /opt/trashcan
+sudo systemctl daemon-reload
+sudo ufw status numbered      # then: sudo ufw delete <number of the 8090 rule>
+```
+
+### Test the page without the Mac Pro
+
+`python3 dashboard/dash.py --demo --port 8099` serves made-up data at http://127.0.0.1:8099 (used to check the layout).

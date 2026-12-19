@@ -1,0 +1,24 @@
+[Unit]
+Description=TrashCan AI sensor helper (SMC power, RAPL, GPU busy) for the dashboard
+After=systemd-modules-load.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/trashcan/sensord.py
+Restart=on-failure
+RestartSec=5
+RuntimeDirectory=trashcan
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+
+# Runs as root only to read root-only counters. No network at all.
+PrivateNetwork=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/run/trashcan
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

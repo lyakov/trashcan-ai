@@ -27,7 +27,8 @@ The user connects from a **Windows PC** over SSH (PowerShell / Windows Terminal,
 | `/etc/trashcan/models.ini` | Router presets (installed copy of `config/llama/models.ini`) |
 | `/etc/trashcan/api-keys` | API key (secret, never print it in full, never commit it) |
 | `~/.config/trashcan/` | Client env file and Open WebUI env file (secrets) |
-| Services | `trashcan-tune`, `trashcan-fan`, `llama-server` (:8080), `llama-embed` (:8081), user service `open-webui` (:3000) |
+| Services | `trashcan-tune`, `trashcan-fan`, `trashcan-sensord`, `trashcan-dash` (:8090), `llama-server` (:8080), `llama-embed` (:8081), user service `open-webui` (:3000) |
+| `/opt/trashcan/` | Dashboard code (installed copies of `dashboard/sensord.py` and `dash.py`); live data in `/run/trashcan/sensors.json`, `curl localhost:8090/api/now` |
 
 ## Rules
 
@@ -36,7 +37,7 @@ The user connects from a **Windows PC** over SSH (PowerShell / Windows Terminal,
 3. **The repo is the source of truth.** Change config files in `config/` or `clients/` first, then install them with the commands in the phase docs. Never edit `/etc/trashcan/*` or installed units directly without making the same change in the repo.
 4. **Never run llama-server as root.** It runs as the `llama` service user.
 5. **After any kernel, Mesa, `vulkan-radeon` or llama.cpp change,** run `./scripts/verify-gpu.sh` and confirm `RESULT: PASS` before continuing.
-6. **Stop `llama-server` before benchmarks** (it holds VRAM), and start it again afterwards.
+6. **Stop `llama-server` before benchmarks** (it holds VRAM), and start it again afterwards. Use the dashboard (`trashcan-top`, `/api/now`) for power and temperatures instead of ad-hoc sensor loops. Never make the dashboard query `/metrics` for a model that is not loaded.
 7. **Record decisions.** Any change to models, presets, flags or versions gets a short entry in `docs/decisions.md`. Benchmark results go to `docs/benchmarks.md`.
 8. **Never commit** model files, API keys, `.env` files, or Open WebUI data. Check `git status` before committing.
 9. Commit after each completed step with a clear message, and update the status table in `README.md` when a phase is done.

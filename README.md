@@ -15,7 +15,7 @@ A 2013 Mac Pro ("trash can", MacPro6,1) repurposed as a local LLM machine runnin
 | `code-think` | Qwen3.5-9B, thinking on | same | same | Harder coding problems |
 | `quality` | Qwen3.6-35B-A3B, thinking on, experts in RAM | 86 tok/s | 16.0 tok/s | Facts, document Q&A, best answers |
 
-A 5,360-token prompt takes about 30 s to read on `code` and 60 s on `quality`. Peak 66 C under benchmark load. Phase-by-phase history is in `docs/hardware.md`.
+A 5,360-token prompt takes about 30 s to read on `code` and 60 s on `quality`. Live telemetry: http://trashcan:8090 (Phase 8.8). Peak 66 C under benchmark load. Phase-by-phase history is in `docs/hardware.md`.
 
 ---
 
@@ -78,7 +78,8 @@ docs/       The guide (one file per phase), decisions, benchmarks, hardware reco
 config/     Files installed onto the machine: router presets, systemd units,
             SSH server settings, tuning script, fallback modprobe options, pinned llama.cpp version
 scripts/    verify-gpu.sh, build-llama.sh, install-llama.sh,
-            download-models.sh, bench.sh, ask
+            download-models.sh, bench.sh, ask, probe-telemetry.sh
+dashboard/  Telemetry dashboard: sensord.py (root helper), dash.py (web, port 8090), trashcan-top
 clients/    Open WebUI quadlet and settings, OpenCode example, local Claude Code wrapper,
             Windows files (SSH config template, ask.ps1)
 ```

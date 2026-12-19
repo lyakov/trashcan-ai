@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Terminal view of the TrashCan AI dashboard. Reads http://127.0.0.1:8090/api/now.
+
+Usage: trashcan-top [--url http://127.0.0.1:8090]   (Ctrl+C to quit)
+"""
+import json
+import shutil
+import sys
+import time
+import urllib.request
+
+URL = "http://127.0.0.1:8090"
+if "--url" in sys.argv:
+    URL = sys.argv[sys.argv.index("--url") + 1].rstrip("/")
+
+T, A, R, D, B, X = "\033[36m", "\033[33m", "\033[31m", "\033[2m", "\033[1m", "\033[0m"
+
+
+def f(v, d=0, u=""):
+    return "-" if v is None else f"{v:.{d}f}{u}"
+
+
+def bar(pct, width=20, warm=70, hot=85):
+    pct = max(0.0, min(100.0, pct or 0.0))
+    n = int(round(width * pct / 100))
+    col = R if pct >= hot else A if pct >= warm else T
+    return col + "#" * n + D + "." * (width - n) + X
+
+
+def render(s):
+    p, m, c, mem, fn = s.get("power", {}), s.get("models", {}), s.get("cpu", {}), s.get("memory", {}), s.get("fan", {})
+    lines = []
+    head = f"{B}TrashCan {T}AI{X}  {D}{time.strftime('%H:%M:%S', time.localtime(s.get('time', 0)))}{' DEMO' if s.get('demo') else ''}{X}"
+    lines.append(head)
+    lines.append("")
+    lines.append(f"{B}Power{X}  system {B}{f(p.get('system_w'), 0, ' W')}{X}   GPUs {f(p.get('gpu_w'), 0, ' W')}   CPU {f(p.get('cpu_w'), 0, ' W')}   memory {f(p.get('memory_w'), 0, ' W')}   {D}(SMC estimate){X}")
+    eff = s.get("efficiency", {})
+    loaded = m.get("loaded") or ("none loaded" if m.get("reachable") else "server down")
+    lines.append(f"{B}Model{X}  {T}{loaded}{X}   writing {B}{f(m.get('gen_tps'), 1, ' tok/s')}{X}   reading {f(m.get('prompt_tps'), 0, ' tok/s')}   "
+                 f"avg {f(m.get('avg_gen_tps'), 1)}/{f(m.get('avg_prompt_tps'), 0)}   {f(eff.get('tok_per_s_per_w'), 3, ' tok/s/W')}   {f(eff.get('joules_per_token'), 1, ' J/tok')}")
+    lines.append("")
+    lines.append(f"{B}CPU{X}    {bar(c.get('total'))} {f(c.get('total'), 0, '%'):>5}   package {f(c.get('package_c'), 0, ' C')}  hottest core {f(c.get('hottest_core_c'), 0, ' C')}  {f(c.get('mhz'), 0, ' MHz')}")
+    cores = c.get("cores") or []
+    if cores:
+        blocks = " ▁▂▃▄▅▆▇█"
+        lines.append("       " + "".join(blocks[min(8, int((v or 0) / 12.5))] for v in cores) + f"  {D}24 threads{X}")
+    used, total = mem.get("used_gib") or 0, mem.get("total_gib") or 1
+    lines.append(f"{B}RAM{X}    {bar(100 * used / total, warm=80, hot=92)} {f(used, 1)}/{f(total, 0)} GiB   cached {f(mem.get('cached_gib'), 1, ' GiB')}")
+    rpm, mx = fn.get("rpm") or 0, fn.get("max_rpm") or 1900
+    lines.append(f"{B}Fan{X}    {bar(100 * rpm / mx, warm=75, hot=95)} {f(fn.get('rpm'), 0)} RPM   floor {f(fn.get('floor_rpm'), 0)}")
+    for i, g in enumerate(s.get("gpus", [])):
+        vp = 100 * (g.get("vram_used_mib") or 0) / (g.get("vram_total_mib") or 1)
+        busy = "n/a" if g.get("busy_pct") is None else f(g.get("busy_pct"), 0, "%")
+        mon = f" {D}monitor{X}" if g.get("display") else ""
+        lines.append(f"{B}GPU {i}{X}  {bar(vp, warm=80, hot=92)} {g.get('vram_used_mib')}/{g.get('vram_total_mib')} MiB   {f(g.get('temp_c'), 0, ' C')}   busy {busy}{mon}")
+    lines.append("")
+    svc = s.get("services", {})
+    lines.append("  ".join((T if v == "active" else R) + k + X for k, v in svc.items()))
+    states = m.get("states", {})
+    lines.append("  ".join((T if v == "loaded" else A if v == "loading" else D) + f"{k}:{v}" + X for k, v in states.items()))
+    if not s.get("sensors_ok"):
+        lines.append(f"{R}Sensor helper data missing or stale: check trashcan-sensord{X}")
+    return lines
+
+
+def main():
+    try:
+        while True:
+            try:
+                with urllib.request.urlopen(URL + "/api/now", timeout=3) as r:
+                    s = json.load(r)
+                out = render(s)
+            except Exception as e:
+                out = [f"{R}Dashboard not reachable at {URL}: {e}{X}"]
+            width = shutil.get_terminal_size((120, 30)).columns
+            sys.stdout.write("\033[H\033[2J" + "\n".join(out) + "\n" + D + "Ctrl+C to quit".ljust(width) + X)
+            sys.stdout.flush()
+            time.sleep(2)
+    except KeyboardInterrupt:
+        sys.stdout.write("\n")
+
+
+if __name__ == "__main__":
+    main()

@@ -83,6 +83,13 @@ With thinking on, a two-sentence answer from `code` took 3 minutes, too slow for
 Moving experts onto the D700s made reading input slower at every step, and writing collapsed from 24 down. Likely reasons: the GCN 1.0 Vulkan path has no fp16 or integer-dot support, so the 12-core CPU handles expert math about as well; and the sharp drop at 24 suggests GPU memory spilling over into system memory across PCIe without an error. Reading speed matters most here (RAG, agents), so the 5% writing gain at 30 is not worth a 22% reading loss.
 **Revisit if:** a llama.cpp or Mesa update changes Vulkan performance on GCN 1.0.
 
+## D12. Telemetry dashboard: root sensor helper plus unprivileged web dashboard (2026-12-19)
+
+**Decision:** Build our own dashboard (web page on port 8090 plus `trashcan-top`), with 24 h history, power included, LAN access without a key, started at boot. Split into `trashcan-sensord` (root, no network: SMC power, RAPL, radeontop) and `trashcan-dash` (DynamicUser, reads the helper's JSON and normal sysfs files).
+**Why:** Probe (`docs/probe/telemetry-probe-2026-12-19.txt`) showed: the SMC reports system, GPU, CPU and memory power (idle: system about 167 W, GPUs 107 W, CPU 35 W, memory 9 W); RAPL works but is root-only; `gpu_busy_percent` is not supported on GCN 1.0; router `/metrics` needs `?model=` and can load that model. Splitting keeps root code off the network. TrashCanAI's `trash-top` inspired it but has no license, so nothing was copied.
+**Open question:** the GPUs draw about 107 W at idle with power level forced to `high` (Phase 3). Measure `auto` with the dashboard before deciding whether to change it.
+**Revisit if:** the SMC power keys change or read wrong after a firmware or kernel change.
+
 ---
 
 ## Deferred items
@@ -93,7 +100,6 @@ Moving experts onto the D700s made reading input slower at every step, and writi
 | Mac Pro Omarchy plugin (nomdelasociete/omarchy-mac-pro-2013) | Runs a root helper, very low adoption, not needed for the core goal | If display or Wi-Fi problems show up on the desktop side |
 | YouTube source (video ID IDbTaNZjEfA) | Could not be read by the research tools | When a title or transcript is available |
 | Remote access from outside the home (for example Tailscale) | Not needed now | If the machine needs to be used away from home |
-| TrashCanAI-style telemetry dashboard | Nice to have | After Phase 8 is stable |
 | OpenCode on Windows | Works on the Mac Pro; OpenCode does not document a Windows config path yet | When agent work on Windows files is needed |
 | Separate disk area (btrfs subvolume) for `/srv/llm/models`, outside snapshots | Chosen 2026-12-19: leave as is (option A). A far rollback removes the models (about 10 min to re-download); replaced models keep using disk space until their snapshots age out | If disk space gets tight, or after a rollback that cost a re-download |
 | Claude Code against the local models (`clients/claude-local.sh`) | Experimental; Claude Code prompts are very large for this machine | After Phase 7 shows prompt-reading speed |

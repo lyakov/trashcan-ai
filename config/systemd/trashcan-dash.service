@@ -1,0 +1,27 @@
+[Unit]
+Description=TrashCan AI dashboard (port 8090)
+Wants=network-online.target trashcan-sensord.service
+After=network-online.target trashcan-sensord.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/trashcan/dash.py --port 8090
+Restart=on-failure
+RestartSec=5
+
+# Unprivileged throwaway account; the llama group lets it read the API key
+# (needed to ask llama-server which model is loaded and how fast it runs).
+DynamicUser=yes
+SupplementaryGroups=llama
+StateDirectory=trashcan-dash
+Environment=STATE_DIRECTORY=/var/lib/trashcan-dash
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,5 +1,7 @@
 # TrashCan AI
 
+![TrashCan AI: local LLMs on a 2013 Mac Pro](docs/assets/social-preview.png)
+
 A 2013 Mac Pro ("trash can", MacPro6,1) repurposed as a local LLM machine running Omarchy Linux, with llama.cpp on both FirePro D700 GPUs through Vulkan.
 
 **Use:** desktop and LAN model server, powered on when needed. Workloads: best-possible answer quality, document Q&A (RAG), coding help.

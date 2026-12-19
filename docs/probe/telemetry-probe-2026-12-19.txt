@@ -1,0 +1,489 @@
+# Telemetry probe 2026-12-19T07:17:39-05:00, kernel 7.3.8-4-omarchy
+
+## 1. RAPL (CPU energy counters)
+intel-rapl:0: name=package-0 readable_by_user=no max_range_uj=65532610987
+intel-rapl:0:0: name=core readable_by_user=no max_range_uj=65532610987
+intel-rapl:0:1: name=dram readable_by_user=no max_range_uj=65532610987
+Idle watts:
+  intel-rapl:0:0 (core): 12 W
+  intel-rapl:0:1 (dram): 14 W
+  intel-rapl:0 (package-0): 21 W
+
+## 2. GPU files (amdgpu)
+cat: /sys/class/drm/card1/device/gpu_busy_percent: Operation not supported
+card1: busy=% vram_used=8MiB level=high
+  sclk: 
+  mclk: 
+  hwmon hwmon0 files: temp1_crit temp1_crit_hyst temp1_input temp1_label power1_label freq1_input freq1_label freq2_input freq2_label 
+cat: /sys/class/drm/card2/device/gpu_busy_percent: Operation not supported
+card2: busy=% vram_used=456MiB level=high
+  sclk: 
+  mclk: 
+  hwmon hwmon1 files: temp1_crit temp1_crit_hyst temp1_input temp1_label power1_label freq1_input freq1_label freq2_input freq2_label 
+
+## 3. Apple SMC keys (power, current, voltage, temperature)
+key_count=770
+Idle, two samples 3 s apart. CHANGED marks keys whose value moved:
+IC0C sp87  04 60   CHANGED ->  05 04 
+IC0S sp5a  0e be   CHANGED ->  0e d4 
+IC0c ui16  02 8d   CHANGED ->  02 97 
+IC0s ui16  01 fe   CHANGED ->  01 fd 
+ICTR sp5a  0a 66   CHANGED ->  0a fb 
+ICTX sp5a  0c 21   CHANGED ->  0c a6 
+ICTr ui16  02 c5   CHANGED ->  02 b0 
+ICTx sp5a  19 87   CHANGED ->  1f 65 
+ID2E sp78  10 2e   CHANGED ->  0f 96 
+ID2F sp78  10 2d   CHANGED ->  0f d8 
+ID2I sp78  0d fb   CHANGED ->  0c f7 
+ID2J sp78  00 00   CHANGED ->  00 48 
+ID2L ui16  04 00 
+ID2R sp69  1b f7   CHANGED ->  19 f0 
+ID2S si16  99 cc 
+ID2T sp78  00 08   CHANGED ->  00 02 
+ID2f sp69  1e e7   CHANGED ->  1e 7f 
+IDTR sp69  1b f7   CHANGED ->  19 f0 
+IG0C sp87  09 79   CHANGED ->  09 7b 
+IG0R sp5a  11 a4   CHANGED ->  11 a6 
+IG0S sp5a  46 1f   CHANGED ->  46 25 
+IG0X sp5a  11 d1   CHANGED ->  11 d6 
+IG0c ui16  01 c7 
+IG0r ui16  02 21   CHANGED ->  02 36 
+IG0s ui16  04 3f 
+IG0x sp5a  13 25   CHANGED ->  13 46 
+IG1C sp87  09 ce   CHANGED ->  09 d4 
+IG1R sp5a  12 3a   CHANGED ->  12 36 
+IG1S sp5a  46 a5   CHANGED ->  46 b5 
+IG1X sp5a  12 5c   CHANGED ->  12 57 
+IG1c ui16  01 d6   CHANGED ->  01 d7 
+IG1r ui16  02 3e   CHANGED ->  02 3b 
+IG1s ui16  04 47   CHANGED ->  04 46 
+IG1x sp5a  13 6f   CHANGED ->  13 57 
+IH0R sp2d  01 23   CHANGED ->  00 9c 
+IH0r ui16  00 0b   CHANGED ->  00 0c 
+II0R sp5a  04 e1   CHANGED ->  05 08 
+II0X sp5a  04 f3   CHANGED ->  05 1f 
+II0r ui16  00 9c   CHANGED ->  00 9b 
+II0x sp5a  05 51   CHANGED ->  06 17 
+IMTR sp3c  0c 9b   CHANGED ->  0c 1e 
+IMTr ui16  02 00   CHANGED ->  01 ed 
+IXTR sp69  1c c0   CHANGED ->  1a d6 
+PC0C spa5  02 9a   CHANGED ->  01 28 
+PC0S spa5  00 74   CHANGED ->  00 75 
+PCPC spa5  03 2d   CHANGED ->  01 7a 
+PCPT spa5  04 6b   CHANGED ->  02 b9 
+PCTR spa5  05 b1   CHANGED ->  04 1e 
+PD2R spa5  14 dd   CHANGED ->  13 5a 
+PDTR spa5  14 dd   CHANGED ->  13 5a 
+PG0C spa5  02 7f   CHANGED ->  02 7e 
+PG0R spa5  06 9f 
+PG0S spa5  01 c6   CHANGED ->  01 c5 
+PG1C spa5  02 90   CHANGED ->  02 8e 
+PG1R spa5  06 d0   CHANGED ->  06 cc 
+PG1S spa5  01 c7   CHANGED ->  01 c6 
+PGTR spa5  0d 6f   CHANGED ->  0d 6b 
+PH0F sp78  81 00 
+PH0R spa5  00 03   CHANGED ->  00 02 
+PI0R spa5  01 d1   CHANGED ->  01 df 
+PMC0 spa5  00 00 
+PMC1 spa5  00 00 
+PMC2 spa5  00 df   CHANGED ->  00 e4 
+PMC3 spa5  00 e4 
+PMCT spa5  01 c4   CHANGED ->  01 c9 
+PMTR spa5  01 2e   CHANGED ->  01 39 
+PSTR spa5  14 dd   CHANGED ->  16 ee 
+PXTR spa5  15 74   CHANGED ->  17 96 
+PZ0E flt  00 00 c8 43 
+PZ0F flt  c6 9d 09 43   CHANGED ->  6b d5 0d 43 
+PZ0G spa5  11 f1   CHANGED ->  13 ec 
+PZ0T flt  00 00 00 00 
+PZ1E flt  00 00 2a 43 
+PZ1F flt  9a 64 f2 41   CHANGED ->  30 fd 09 42 
+PZ1G spa5  06 88   CHANGED ->  06 81 
+PZ1T flt  00 00 00 00 
+PZ2E flt  00 00 12 43 
+PZ2F flt  6a e8 53 42   CHANGED ->  62 e9 53 42 
+PZ2G spa5  06 9d   CHANGED ->  06 9f 
+PZ2T flt  00 00 00 00 
+PZ3E flt  00 00 12 43 
+PZ3F flt  10 e5 59 42   CHANGED ->  25 c5 59 42 
+PZ3G spa5  06 cd   CHANGED ->  06 cc 
+PZ3T flt  00 00 00 00 
+PZ4E flt  00 40 03 44 
+PZ4F flt  00 98 3f 43   CHANGED ->  00 68 3f 43 
+PZ4G spa5  17 df   CHANGED ->  17 a8 
+PZ4T flt  00 00 00 00 
+PZ5E flt  00 c8 af 44 
+PZ5F flt  ff 36 38 43   CHANGED ->  fd b6 42 43 
+PZ5G flt  d7 f2 6c 43   CHANGED ->  da 8b 6c 43 
+PZ5T flt  00 00 00 00 
+PZFE flt  43 c8 00 00 
+PZSE flt  43 c8 00 00 
+TA0P sp78  18 60   CHANGED ->  18 80 
+TA0V sp78  15 3e   CHANGED ->  15 3d 
+TA0p sp78  18 60   CHANGED ->  18 80 
+TA1P sp78  1d 60   CHANGED ->  1d 40 
+TA1p sp78  1d 60   CHANGED ->  1d 40 
+TA2P sp78  19 40   CHANGED ->  19 60 
+TA2p sp78  19 40   CHANGED ->  19 60 
+TC0E sp78  d3 34   CHANGED ->  d3 52 
+TC0F sp78  d3 8a   CHANGED ->  d3 ec 
+TC0J sp78  00 56   CHANGED ->  00 9a 
+TC0L ui16  00 20 
+TC0P sp78  29 a0 
+TC0T sp78  00 0f   CHANGED ->  00 0e 
+TC0c sp78  33 00   CHANGED ->  34 00 
+TC0p sp78  29 a0 
+TC1P sp78  2d 40   CHANGED ->  2d 60 
+TC1c sp78  37 00 
+TC1p sp78  2d 40   CHANGED ->  2d 60 
+TC2c sp78  32 00   CHANGED ->  33 00 
+TC3c sp78  32 00   CHANGED ->  33 00 
+TCSc sp78  34 00 
+TCXR sp78  d4 50   CHANGED ->  d4 88 
+TCXc sp78  37 50   CHANGED ->  37 88 
+TCXr sp78  d4 50   CHANGED ->  d4 88 
+TFPR sp78  00 00 
+TG0D sp78  36 00 
+TG0E sp78  36 11   CHANGED ->  36 0f 
+TG0F sp78  36 1d   CHANGED ->  36 1b 
+TG0J sp78  00 0c 
+TG0L ui16  00 20 
+TG0M sp78  31 80 
+TG0O ui16  00 00 
+TG0P sp78  30 e0 
+TG0R sp78  31 e0   CHANGED ->  32 20 
+TG0T sp78  ff ff 
+TG0d sp78  36 00 
+TG0m sp78  31 80 
+TG0p sp78  30 e0 
+TG0r sp78  31 e0   CHANGED ->  32 20 
+TG1D sp78  38 20   CHANGED ->  38 00 
+TG1E sp78  38 13   CHANGED ->  38 12 
+TG1F sp78  38 1b 
+TG1J sp78  00 08   CHANGED ->  00 09 
+TG1L ui16  00 20 
+TG1M sp78  32 c0   CHANGED ->  32 a0 
+TG1O ui16  00 00 
+TG1P sp78  32 c0 
+TG1R sp78  35 00 
+TG1T sp78  00 01   CHANGED ->  ff ff 
+TG1d sp78  38 20   CHANGED ->  38 00 
+TG1m sp78  32 c0   CHANGED ->  32 a0 
+TG1p sp78  32 c0 
+TG1r sp78  35 00 
+TGCS ui16  00 00 
+TH0A sp78  23 c0 
+TH0B sp78  22 c0 
+TH0C sp78  25 c0 
+TH0F sp78  d4 c0 
+TH0R sp78  d4 c0 
+TH0V sp78  2a da   CHANGED ->  2a d8 
+TH0a sp78  23 c0 
+TH0b sp78  22 c0 
+TH0c sp78  25 c0 
+TI0P sp78  27 80 
+TI0T sp78  2c e0 
+TI0p sp78  27 80 
+TI0t sp78  2c e0 
+TI1P sp78  23 e0 
+TI1p sp78  23 e0 
+TM0D sp78  81 00 
+TM0P sp78  29 80   CHANGED ->  29 a0 
+TM0R sp78  25 00   CHANGED ->  24 e0 
+TM0V sp78  29 df   CHANGED ->  29 e3 
+TM0d sp78  81 00 
+TM0p sp78  29 80   CHANGED ->  29 a0 
+TM0r sp78  25 00   CHANGED ->  24 e0 
+TM1D sp78  81 00 
+TM1P sp78  29 e0   CHANGED ->  2a 00 
+TM1R sp78  24 00   CHANGED ->  24 20 
+TM1a sp78  38 8a   CHANGED ->  38 95 
+TM1d sp78  81 00 
+TM1p sp78  29 e0   CHANGED ->  2a 00 
+TM1r sp78  24 00   CHANGED ->  24 20 
+TM2D sp78  81 00 
+TM2a sp78  2f 3b   CHANGED ->  2f 3e 
+TM2b sp78  2b 3e   CHANGED ->  2b 3b 
+TM2c sp78  2a 8c   CHANGED ->  2a 8e 
+TM2d sp78  81 00 
+TM2e sp78  2c 8c   CHANGED ->  2c 8e 
+TM2f sp78  2b 8c   CHANGED ->  2b 8e 
+TM3D sp78  81 00 
+TM3a sp78  2b 22 
+TM3b sp78  2c 84   CHANGED ->  2c 85 
+TM3d sp78  81 00 
+TM4a sp78  81 00 
+TM4b sp78  29 df   CHANGED ->  29 e3 
+TMLD sp78  81 00 
+TMRD sp78  81 00 
+TMXD sp78  81 00 
+TMXP sp78  29 e0   CHANGED ->  2a 00 
+TPCD sp78  31 00 
+TPCd sp78  31 00 
+TS0V sp78  20 9b   CHANGED ->  20 9a 
+TW0O ui16  00 00 
+Te0T sp78  3c e0 
+Te0t sp78  3c e0 
+Tm0P sp78  17 e0   CHANGED ->  17 c0 
+Tm0p sp78  17 e0   CHANGED ->  17 c0 
+Tp0F sp78  2e 0e   CHANGED ->  2e 0c 
+Tp0T sp78  2e 20   CHANGED ->  2e 00 
+Tp0t sp78  2e 20   CHANGED ->  2e 00 
+VC0C sp1e  44 e0   CHANGED ->  45 03 
+VC0S sp1e  3f 5b 
+VC0c ui16  05 34   CHANGED ->  05 3e 
+VC0s ui16  04 cd 
+VCTR sp4b  5f f9 
+VCTr ui16  0e 80   CHANGED ->  0e 7b 
+VD2R sp4b  5f 82   CHANGED ->  5f 81 
+VD2r ui16  0e 69   CHANGED ->  0e 6d 
+VG0C sp1e  43 74   CHANGED ->  43 73 
+VG0R sp4b  60 12 
+VG0S sp1e  33 c6 
+VG0c ui16  05 1b   CHANGED ->  05 1c 
+VG0r ui16  0e 82   CHANGED ->  0e 87 
+VG0s ui16  03 ec 
+VG1C sp1e  42 ed   CHANGED ->  42 ec 
+VG1R sp4b  5f ad 
+VG1S sp1e  33 79   CHANGED ->  33 78 
+VG1c ui16  05 11   CHANGED ->  05 12 
+VG1r ui16  0e 77   CHANGED ->  0e 75 
+VG1s ui16  03 e6   CHANGED ->  03 e5 
+VH0R sp2d  69 99 
+VH0r ui16  0f ff 
+VI1R sp4b  59 19   CHANGED ->  59 18 
+VI1r ui16  0d 75   CHANGED ->  0d 74 
+
+## 4. llama-server router
+### /models (id and status only)
+code: unloaded
+code-think: unloaded
+fast: unloaded
+quality: unloaded
+### /metrics (router)
+{"error":{"code":400,"message":"model name is missing from the request","type":"invalid_request_error"}}### /metrics?model=code (per-model, if the router supports it)
+# HELP llamacpp:prompt_tokens_total Number of prompt tokens processed, excluding cached tokens
+# TYPE llamacpp:prompt_tokens_total counter
+llamacpp:prompt_tokens_total 0
+# HELP llamacpp:prompt_tokens_cached_total Number of prompt tokens reused from the cache
+# TYPE llamacpp:prompt_tokens_cached_total counter
+llamacpp:prompt_tokens_cached_total 0
+# HELP llamacpp:prompt_seconds_total Total time spent processing prompts
+# TYPE llamacpp:prompt_seconds_total counter
+llamacpp:prompt_seconds_total 0
+# HELP llamacpp:tokens_predicted_total Number of generation tokens processed
+# TYPE llamacpp:tokens_predicted_total counter
+llamacpp:tokens_predicted_total 0
+# HELP llamacpp:tokens_predicted_seconds_total Total time spent generating tokens
+# TYPE llamacpp:tokens_predicted_seconds_total counter
+llamacpp:tokens_predicted_seconds_total 0
+# HELP llamacpp:n_decode_total Total number of llama_decode() calls, excluding speculative decoding and multimodal decoding
+# TYPE llamacpp:n_decode_total counter
+llamacpp:n_decode_total 0
+# HELP llamacpp:n_tokens_max Largest observed sequence length (prompt + generation)
+# TYPE llamacpp:n_tokens_max counter
+llamacpp:n_tokens_max 0
+# HELP llamacpp:spec_decode_num_draft_tokens_total Speculative: Total draft tokens generated
+# TYPE llamacpp:spec_decode_num_draft_tokens_total counter
+llamacpp:spec_decode_num_draft_tokens_total 0
+# HELP llamacpp:spec_decode_num_accepted_tokens_total Speculative: Total draft tokens accepted by the target model
+# TYPE llamacpp:spec_decode_num_accepted_tokens_total counter
+llamacpp:spec_decode_num_accepted_tokens_total 0
+# HELP llamacpp:spec_decode_num_drafts_total Speculative: Total speculative decoding verification steps
+# TYPE llamacpp:spec_decode_num_drafts_total counter
+llamacpp:spec_decode_num_drafts_total 0
+# HELP llamacpp:prompt_tokens_seconds Average prompt throughput in tokens/s
+# TYPE llamacpp:prompt_tokens_seconds gauge
+llamacpp:prompt_tokens_seconds 0
+# HELP llamacpp:predicted_tokens_seconds Average generation throughput in tokens/s
+# TYPE llamacpp:predicted_tokens_seconds gauge
+llamacpp:predicted_tokens_seconds 0
+# HELP llamacpp:requests_processing Number of requests processing
+# TYPE llamacpp:requests_processing gauge
+llamacpp:requests_processing 0
+# HELP llamacpp:requests_deferred Number of requests deferred
+### /slots?model=code
+[{"id":0,"n_ctx":32768,"speculative":false,"is_processing":false}]
+
+## 5. Under load (quality request running)
+Waiting 40 s for the model to load and start generating...
+RAPL under load:
+  intel-rapl:0:0 (core): 12 W
+  intel-rapl:0:1 (dram): 14 W
+  intel-rapl:0 (package-0): 22 W
+cat: /sys/class/drm/card1/device/gpu_busy_percent: Operation not supported
+card1: busy=% vram_used=1436MiB
+cat: /sys/class/drm/card2/device/gpu_busy_percent: Operation not supported
+card2: busy=% vram_used=1807MiB
+SMC keys that differ from idle:
+  IC0C sp87  04 d2 
+  IC0S sp5a  0e a5 
+  IC0c ui16  02 9a 
+  IC0s ui16  01 fc 
+  ICTR sp5a  0a bf 
+  ICTX sp5a  0b e2 
+  ICTr ui16  02 95 
+  ICTx sp5a  19 ea 
+  ID2E sp78  0f a9 
+  ID2F sp78  10 0f 
+  ID2I sp78  0d 05 
+  ID2J sp78  00 65 
+  ID2R sp69  1a 0a 
+  ID2T sp78  00 03 
+  ID2f sp69  1e 6e 
+  IDTR sp69  1a 0a 
+  IG0C sp87  09 b8 
+  IG0R sp5a  11 dd 
+  IG0S sp5a  46 68 
+  IG0X sp5a  12 04 
+  IG0c ui16  01 d3 
+  IG0r ui16  02 32 
+  IG0s ui16  04 44 
+  IG0x sp5a  13 57 
+  IG1C sp87  0a 13 
+  IG1R sp5a  12 6e 
+  IG1S sp5a  46 f5 
+  IG1X sp5a  12 8a 
+  IG1c ui16  01 e2 
+  IG1r ui16  02 41 
+  IG1s ui16  04 4a 
+  IH0R sp2d  00 9b 
+  IH0r ui16  00 0d 
+  II0R sp5a  05 0a 
+  II0X sp5a  05 1a 
+  II0r ui16  00 9b 
+  II0x sp5a  05 72 
+  IMTR sp3c  0c 1f 
+  IMTr ui16  01 eb 
+  IXTR sp69  1a a8 
+  PC0C spa5  01 18 
+  PC0S spa5  00 73 
+  PCPC spa5  01 84 
+  PCPT spa5  02 c3 
+  PCTR spa5  04 07 
+  PD2R spa5  17 64 
+  PDTR spa5  17 64 
+  PG0C spa5  02 8e 
+  PG0R spa5  06 b6 
+  PG0S spa5  01 c7 
+  PG1C spa5  02 9e 
+  PG1R spa5  06 e4 
+  PGTR spa5  0d 9b 
+  PH0R spa5  00 02 
+  PI0R spa5  01 e1 
+  PMC2 spa5  00 e4 
+  PMC3 spa5  00 e5 
+  PMCT spa5  01 ca 
+  PMTR spa5  01 36 
+  PSTR spa5  17 64 
+  PXTR spa5  18 35 
+  PZ0F flt  bb 98 13 43 
+  PZ0G spa5  14 64 
+  PZ1F flt  20 93 12 42 
+  PZ1G spa5  06 c8 
+  PZ2F flt  fc fd 5b 42 
+  PZ2G spa5  06 b6 
+  PZ3F flt  8c 0b 60 42 
+  PZ3G spa5  06 e4 
+  PZ4F flt  00 f0 41 43 
+  PZ4G spa5  18 13 
+  PZ5F flt  4c 9f 56 43 
+  PZ5G flt  d2 bd 75 43 
+  TA0V sp78  15 36 
+  TA1P sp78  1d 20 
+  TA1p sp78  1d 20 
+  TA2P sp78  19 20 
+  TA2p sp78  19 20 
+  TC0E sp78  da f6 
+  TC0F sp78  dc 3f 
+  TC0J sp78  01 49 
+  TC0P sp78  2b 20 
+  TC0T sp78  ff a6 
+  TC0c sp78  36 00 
+  TC0p sp78  2b 20 
+  TC1P sp78  30 a0 
+  TC1c sp78  3a 00 
+  TC1p sp78  30 a0 
+  TC2c sp78  35 00 
+  TC3c sp78  35 00 
+  TCSc sp78  35 00 
+  TCXR sp78  d7 44 
+  TCXc sp78  3a 44 
+  TCXr sp78  d7 44 
+  TG0D sp78  38 60 
+  TG0E sp78  37 5b 
+  TG0F sp78  38 13 
+  TG0J sp78  00 b8 
+  TG0M sp78  32 a0 
+  TG0P sp78  32 00 
+  TG0R sp78  32 e0 
+  TG0T sp78  00 04 
+  TG0d sp78  38 60 
+  TG0m sp78  32 a0 
+  TG0p sp78  32 00 
+  TG0r sp78  32 e0 
+  TG1D sp78  3a 20 
+  TG1E sp78  39 2e 
+  TG1F sp78  39 d4 
+  TG1J sp78  00 a6 
+  TG1M sp78  33 a0 
+  TG1P sp78  33 80 
+  TG1R sp78  35 a0 
+  TG1T sp78  00 06 
+  TG1d sp78  3a 20 
+  TG1m sp78  33 a0 
+  TG1p sp78  33 80 
+  TG1r sp78  35 a0 
+  TH0V sp78  2a f0 
+  TI0P sp78  27 40 
+  TI0T sp78  2c a0 
+  TI0p sp78  27 40 
+  TI0t sp78  2c a0 
+  TI1P sp78  23 c0 
+  TI1p sp78  23 c0 
+  TM0P sp78  2a a0 
+  TM0R sp78  25 60 
+  TM0V sp78  2b 29 
+  TM0p sp78  2a a0 
+  TM0r sp78  25 60 
+  TM1P sp78  2b 00 
+  TM1R sp78  24 80 
+  TM1a sp78  3d 34 
+  TM1p sp78  2b 00 
+  TM1r sp78  24 80 
+  TM2a sp78  31 9b 
+  TM2b sp78  2c 3d 
+  TM2c sp78  2b 90 
+  TM2e sp78  2d 90 
+  TM2f sp78  2c 90 
+  TM3a sp78  2c 6b 
+  TM3b sp78  2d dc 
+  TM4b sp78  2b 29 
+  TMXP sp78  2b 00 
+  TPCD sp78  30 00 
+  TPCd sp78  30 00 
+  TS0V sp78  20 a8 
+  Te0T sp78  3c a0 
+  Te0t sp78  3c a0 
+  Tm0P sp78  17 a0 
+  Tm0p sp78  17 a0 
+  Tp0F sp78  2e fb 
+  Tp0T sp78  2f 40 
+  Tp0t sp78  2f 40 
+  VC0C sp1e  45 e4 
+  VC0S sp1e  3f 61 
+  VC0c ui16  05 3b 
+  VCTr ui16  0e 7d 
+  VD2R sp4b  5f 81 
+  VD2r ui16  0e 6b 
+  VG0C sp1e  43 6f 
+  VG0S sp1e  33 c7 
+  VG0c ui16  05 1c 
+  VG0r ui16  0e 83 
+  VG1C sp1e  42 e6 
+  VG1R sp4b  5f ae 
+  VG1r ui16  0e 71 
+  VI1R sp4b  59 18 
+  VI1r ui16  0d 74 
+### /metrics during load
+{"error":{"code":400,"message":"model name is missing from the request","type":"invalid_request_error"}}

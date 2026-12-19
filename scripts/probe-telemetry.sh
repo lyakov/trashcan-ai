@@ -47,7 +47,8 @@ for c in /sys/class/drm/card[0-9]; do
   echo "  sclk: $(tr '\n' ' ' < "$dev/pp_dpm_sclk" 2>/dev/null)"
   echo "  mclk: $(tr '\n' ' ' < "$dev/pp_dpm_mclk" 2>/dev/null)"
   for h in "$dev"/hwmon/hwmon*; do
-    echo "  hwmon $(basename "$h") files: $(cd "$h" && ls | grep -E '^(temp|power|in|curr|fan|freq)[0-9]' | tr '\n' ' ')"
+    files=""; for f in "$h"/temp[0-9]* "$h"/power[0-9]* "$h"/in[0-9]* "$h"/curr[0-9]* "$h"/freq[0-9]*; do [ -e "$f" ] && files+="$(basename "$f") "; done
+    echo "  hwmon $(basename "$h") files: $files"
     for f in "$h"/power1_average "$h"/power1_input "$h"/power1_cap; do
       [ -r "$f" ] && echo "    $(basename "$f") = $(cat "$f") uW"
     done
@@ -94,7 +95,7 @@ if [ -r "$HOME/.config/trashcan/env" ]; then
   echo "### /slots?model=code"
   curl -s "$TRASHCAN_HOST/slots?model=code" -H "Authorization: Bearer $TRASHCAN_API_KEY" | head -c 800; echo
 else
-  echo "~/.config/trashcan/env not found"
+  echo "$HOME/.config/trashcan/env not found"
 fi
 
 if [ "$LOAD" = 1 ] && [ -n "${TRASHCAN_HOST:-}" ]; then

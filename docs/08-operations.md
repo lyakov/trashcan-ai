@@ -94,10 +94,47 @@ The old file stays in its folder under `/srv/llm/models/` until you delete it, s
 | What | Where it lives | Backup |
 |---|---|---|
 | Configs, scripts, docs | This repo | GitHub (push after every change) |
-| Open WebUI chats, users, uploaded documents | Podman volume `open-webui` | `podman volume export open-webui > ~/openwebui-$(date +%F).tar`, copy off the machine |
+| Open WebUI chats, users, settings, uploaded documents | Podman volume `open-webui` | Export it and copy it to Windows (below) |
 | Models | `/srv/llm/models` | Not needed; re-download with `scripts/download-models.sh` |
 | API key | `/etc/trashcan/api-keys` | Not needed; generate a new one and update clients |
 | Disk passphrase | Your head and a safe place | Losing it means reinstalling |
+
+### Back up Open WebUI
+
+**Why stop it first:** Open WebUI keeps its data in a database file. Copying it while Open WebUI is writing can give a damaged copy. Stopping it takes a few seconds.
+
+**[Mac Pro]**
+
+```bash
+mkdir -p ~/backups
+systemctl --user stop open-webui
+podman volume export open-webui > ~/backups/openwebui-$(date +%F).tar
+systemctl --user start open-webui
+ls -lh ~/backups/
+```
+
+**[Windows]** copy it off the Mac Pro:
+
+```powershell
+mkdir $env:USERPROFILE\Documents\trashcan-backups -Force
+scp "trashcan:backups/openwebui-*.tar" $env:USERPROFILE\Documents\trashcan-backups\
+```
+
+**When:** after setting up Open WebUI, after adding important documents, and before any big change (Open WebUI image update, reinstall). Keep the last few files; delete older ones on both machines.
+
+### Restore Open WebUI
+
+Only if its data is lost or damaged. This **replaces** everything in Open WebUI with the backup.
+
+```bash
+systemctl --user stop open-webui
+podman volume rm open-webui
+podman volume create open-webui
+podman volume import open-webui ~/backups/openwebui-YYYY-MM-DD.tar
+systemctl --user start open-webui
+```
+
+Then log in at `http://trashcan:3000` and check that your chats are back.
 
 ---
 

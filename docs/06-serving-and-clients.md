@@ -140,7 +140,7 @@ It reads `~/.config/trashcan/env` on the Mac Pro. Use it inside `ssh trashcan`, 
 
 **Expect slow first turns.** Agent tools send a large system prompt and tool list on every request, often 10,000 to 30,000 tokens. The server caches the prompt, so later turns are faster, but the first one can take minutes. Use the `code` tier for agents (thinking off); `quality` and `code-think` are too slow for agent loops on this machine.
 
-**Per-request thinking (to verify):** the API may also accept `"chat_template_kwargs": {"enable_thinking": true}` in a request to turn thinking on for one call. Test it once the service runs; if it works reliably, the `code-think` preset can go (decision D10).
+**Per-request thinking (tested 2026-12-18):** a request to `code` with `"chat_template_kwargs": {"enable_thinking": true}` is ignored: the preset's `reasoning-budget = 0` wins (no thinking, 4 tokens). To get thinking on the 9B model, request `"model": "code-think"` instead.
 
 **Option A: OpenCode (recommended first).** OpenCode works with any OpenAI-compatible server and runs on Windows as well as on the Mac Pro. A starting config is in `clients/opencode/opencode.jsonc.example`; on Windows it goes in `C:\Users\<you>\.config\opencode\`, with `baseURL` set to `http://trashcan:8080/v1`. OpenCode's config format has changed between versions, so check it against the current OpenCode provider documentation before use.
 

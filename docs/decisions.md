@@ -65,7 +65,8 @@ Each entry: what was decided, why, and what would make us revisit it. Add new en
 | quality (Qwen3.6-35B-A3B) | on | 1,706 | 2.0 min | 14.4 | Best: 2 invented details |
 
 With thinking on, a two-sentence answer from `code` took 3 minutes, too slow for agent loops and everyday use. With thinking off, answers are fast but the small models make up facts. So: `fast` for titles, summaries and rewording given text, never facts; `code` for code and agent loops; `quality` (or RAG) when facts matter.
-**Revisit if:** per-request thinking control (Phase 6) works reliably, which could replace the `code-think` preset.
+**Per-request switch tested (2026-12-18):** `chat_template_kwargs: {"enable_thinking": true}` on a `code` request is ignored (0 thinking, 4 tokens), so the server setting wins and `code-think` stays.
+**Revisit if:** a later llama.cpp version lets a request override the preset.
 
 ---
 

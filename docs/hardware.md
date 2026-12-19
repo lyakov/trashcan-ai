@@ -120,3 +120,9 @@ Build check: `objdump` finds 0 AVX2/FMA instructions and 3141 AVX instructions i
 | Date | Change | `verify-gpu.sh` |
 |---|---|---|
 | 2026-12-18 | Omarchy update: kernel 7.3.6-15 to 7.3.8-4-omarchy. Mesa and vulkan-radeon unchanged (26.3.1-3) | PASS (2 x amdgpu, 2 x RADV, llama.cpp sees both, tune and fan services active) |
+
+## Serving (Phase 6)
+
+| Date | Step | Result |
+|---|---|---|
+| 2026-12-18 | 6.1 API key, 6.2 `llama-server` (:8080) and `llama-embed` (:8081) services | Both active. `/v1/models` lists fast, code, code-think, quality; request without key refused (401); `ask` answered with `code` (32k context loaded without memory errors); embeddings return 768 dimensions |

@@ -87,6 +87,8 @@ Moving experts onto the D700s made reading input slower at every step, and writi
 
 **Decision:** Build our own dashboard (web page on port 8090 plus `trashcan-top`), with 24 h history, power included, LAN access without a key, started at boot. Split into `trashcan-sensord` (root, no network: SMC power, RAPL, radeontop) and `trashcan-dash` (DynamicUser, reads the helper's JSON and normal sysfs files).
 **Why:** Probe (`docs/probe/telemetry-probe-2026-12-19.txt`) showed: the SMC reports system, GPU, CPU and memory power (idle: system about 167 W, GPUs 107 W, CPU 35 W, memory 9 W); RAPL works but is root-only; `gpu_busy_percent` is not supported on GCN 1.0; router `/metrics` needs `?model=` and can load that model. Splitting keeps root code off the network. TrashCanAI's `trash-top` inspired it but has no license, so nothing was copied.
+**Fix (2026-12-19):** first install showed "Writing now" at 0 during answers and a single spike at the end. Cause: `/metrics` counters update only when a request finishes. Live speed now comes from `/slots?model=<loaded>` (`next_token[0].n_decoded`, `n_prompt_tokens_processed`, per `id_task`).
+**First real readings (2026-12-19, quality answering):** system 260 W (peak about 290 W, idle about 150 to 170 W), GPUs 137 W (idle 107 W), CPU package 87 W by both SMC and RAPL, CPU 70 C, GPU 69 C, fan 1526 RPM, GPU busy 24 to 28%.
 **Open question:** the GPUs draw about 107 W at idle with power level forced to `high` (Phase 3). Measure `auto` with the dashboard before deciding whether to change it.
 **Revisit if:** the SMC power keys change or read wrong after a firmware or kernel change.
 

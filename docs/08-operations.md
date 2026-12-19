@@ -210,6 +210,18 @@ A live view of power, temperatures, fan, memory, GPUs, the loaded model and its 
 - **Power is the SMC's own estimate**, not a wall-meter reading. "System" is SMC key `PSTR`; GPUs `PGTR`; CPU `PCPT`; memory `PMTR`.
 - **GPU busy %** comes from `radeontop`, because these GPUs do not support the normal `gpu_busy_percent` file.
 - **The dashboard never makes a model load.** It only asks llama-server about the model that is already loaded (asking about another one can load it).
+- **Model speed comes from `/slots`**, not `/metrics`: the `/metrics` token counters only move when a request finishes, and its averages reset every time they are read. The model card shows the phase (reading prompt, writing), reading progress (for example 2400 / 5360 tokens), live speeds, and the averages of the last finished request.
+
+### Update after a change to the dashboard code
+
+```bash
+cd ~/trashcan-ai && git pull
+sudo install -m 0755 dashboard/sensord.py dashboard/dash.py /opt/trashcan/
+sudo install -m 0755 dashboard/trashcan-top /usr/local/bin/trashcan-top
+sudo systemctl restart trashcan-sensord trashcan-dash
+```
+
+History is kept across the restart (saved to `/var/lib/trashcan-dash` every 5 minutes and on stop).
 - The page works without internet and has no login. The firewall keeps it inside your home network; it shows no secrets.
 
 ### Install

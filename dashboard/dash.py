@@ -204,18 +204,94 @@ def parse_metrics(text):
 
 
 class Models:
+    """Model status from /v1/models, live progress from /slots?model=<loaded>.
+
+    llama-server's /metrics token counters only move when a request finishes,
+    and its averages reset on every read, so live speed comes from /slots:
+    next_token[0].n_decoded (tokens written so far) and
+    n_prompt_tokens_processed (prompt tokens read so far), per request (id_task).
+    """
     def __init__(self):
         self.key = read(API_KEY_FILE, "") or ""
-        self.prev = None   # (time, model, tokens_predicted_total, prompt_tokens_total)
+        self.prev = None          # (time, model, {slot_id: (id_task, decoded, prompt_done)})
+        self.req = {}             # slot_id -> per-request timing for averages
+        self.last = {"gen_tps": None, "prompt_tps": None, "model": None}
 
     def _get(self, path):
         req = urllib.request.Request(LLAMA + path, headers={"Authorization": f"Bearer {self.key}"})
         with urllib.request.urlopen(req, timeout=2) as r:
             return r.read().decode()
 
+    @staticmethod
+    def slot_state(slot):
+        nt = slot.get("next_token")
+        if isinstance(nt, list):
+            nt = nt[0] if nt else {}
+        decoded = (nt or {}).get("n_decoded") or 0
+        return {
+            "task": slot.get("id_task"),
+            "busy": bool(slot.get("is_processing")),
+            "decoded": decoded,
+            "prompt_done": slot.get("n_prompt_tokens_processed") or 0,
+            "prompt_total": slot.get("n_prompt_tokens") or 0,
+            "prompt_cached": slot.get("n_prompt_tokens_cache") or 0,
+        }
+
+    def _finish(self, sid, model):
+        """Record averages for a request that just ended."""
+        r = self.req.pop(sid, None)
+        if not r:
+            return
+        if r.get("gen_t0") and r["t_last"] > r["gen_t0"] and r["decoded"] > 1:
+            self.last["gen_tps"] = round((r["decoded"] - r["gen_d0"]) / (r["t_last"] - r["gen_t0"]), 1)
+        if r.get("prompt_t1") and r["prompt_t1"] > r["t0"] and r["prompt_done"] > 0:
+            self.last["prompt_tps"] = round(r["prompt_done"] / (r["prompt_t1"] - r["t0"]), 1)
+        self.last["model"] = model
+
+    def update(self, model, slots, now):
+        """Pure logic, testable without a server. Returns the live fields."""
+        out = {"requests": 0, "gen_tps": 0.0, "prompt_tps": 0.0, "phase": "idle",
+               "prompt_done": None, "prompt_total": None, "decoded": None}
+        cur = {}
+        prev = self.prev[2] if self.prev and self.prev[1] == model else {}
+        dt = now - self.prev[0] if self.prev else 0
+        for sl in slots:
+            sid = sl.get("id", 0)
+            st = self.slot_state(sl)
+            cur[sid] = (st["task"], st["decoded"], st["prompt_done"])
+            r = self.req.get(sid)
+            if r and (not st["busy"] or r["task"] != st["task"]):
+                if not st["busy"] and r["task"] == st["task"]:
+                    r["decoded"] = max(r["decoded"], st["decoded"])
+                self._finish(sid, model)
+                r = None
+            if not st["busy"]:
+                continue
+            if r is None:
+                r = self.req[sid] = {"task": st["task"], "t0": now, "decoded": 0, "prompt_done": 0}
+            out["requests"] += 1
+            if sid in prev and prev[sid][0] == st["task"] and dt > 0:
+                out["gen_tps"] += max(0, st["decoded"] - prev[sid][1]) / dt
+                out["prompt_tps"] += max(0, st["prompt_done"] - prev[sid][2]) / dt
+            if st["decoded"] > 0 and not r.get("gen_t0"):
+                r["gen_t0"], r["gen_d0"] = now, st["decoded"]
+                r["prompt_t1"] = now
+            r["t_last"], r["decoded"], r["prompt_done"] = now, st["decoded"], st["prompt_done"]
+            out["phase"] = "writing" if st["decoded"] > 0 else "reading prompt"
+            out["prompt_done"], out["prompt_total"], out["decoded"] = st["prompt_done"], st["prompt_total"], st["decoded"]
+        for sid in list(self.req):
+            if sid not in cur:
+                self._finish(sid, model)
+        self.prev = (now, model, cur)
+        out["gen_tps"] = round(out["gen_tps"], 1)
+        out["prompt_tps"] = round(out["prompt_tps"], 1)
+        return out
+
     def sample(self):
-        res = {"reachable": False, "loaded": None, "states": {}, "requests": 0,
-               "gen_tps": 0.0, "prompt_tps": 0.0, "avg_gen_tps": None, "avg_prompt_tps": None}
+        res = {"reachable": False, "loaded": None, "states": {}, "requests": 0, "phase": "idle",
+               "gen_tps": 0.0, "prompt_tps": 0.0, "prompt_done": None, "prompt_total": None, "decoded": None,
+               "last_gen_tps": self.last["gen_tps"], "last_prompt_tps": self.last["prompt_tps"],
+               "last_model": self.last["model"]}
         try:
             data = json.loads(self._get("/v1/models"))
         except Exception:
@@ -227,24 +303,16 @@ class Models:
             if state == "loaded":
                 res["loaded"] = m["id"]
         if not res["loaded"]:
-            self.prev = None
+            self.prev, self.req = None, {}
             return res
         try:   # only the model that is already loaded
-            met = parse_metrics(self._get(f"/metrics?model={res['loaded']}"))
+            slots = json.loads(self._get(f"/slots?model={res['loaded']}"))
+            if not isinstance(slots, list):
+                slots = []
         except Exception:
             return res
-        res["requests"] = int(met.get("requests_processing", 0))
-        res["avg_gen_tps"] = round(met.get("predicted_tokens_seconds", 0), 1) or None
-        res["avg_prompt_tps"] = round(met.get("prompt_tokens_seconds", 0), 1) or None
-        now = time.monotonic()
-        pred = met.get("tokens_predicted_total", 0)
-        prom = met.get("prompt_tokens_total", 0)
-        if self.prev and self.prev[1] == res["loaded"]:
-            dt = now - self.prev[0]
-            if dt > 0:
-                res["gen_tps"] = round(max(0.0, pred - self.prev[2]) / dt, 1)
-                res["prompt_tps"] = round(max(0.0, prom - self.prev[3]) / dt, 1)
-        self.prev = (now, res["loaded"], pred, prom)
+        res.update(self.update(res["loaded"], slots, time.monotonic()))
+        res["last_gen_tps"], res["last_prompt_tps"], res["last_model"] = self.last["gen_tps"], self.last["prompt_tps"], self.last["model"]
         return res
 
 
@@ -296,7 +364,9 @@ class Demo:
             "efficiency": {"tok_per_s_per_w": round(gen / sys_w, 3) if gen else None, "joules_per_token": round(sys_w / gen, 1) if gen else None},
             "models": {"reachable": True, "loaded": "quality" if load > 0.05 else "code",
                        "states": {"fast": "unloaded", "code": "unloaded" if load > 0.05 else "loaded", "code-think": "unloaded", "quality": "loaded" if load > 0.05 else "unloaded"},
-                       "requests": 1 if gen else 0, "gen_tps": gen, "prompt_tps": 0.0, "avg_gen_tps": 15.8, "avg_prompt_tps": 85.6},
+                       "requests": 1 if gen else 0, "gen_tps": gen, "prompt_tps": 0.0, "phase": "writing" if gen else "idle",
+                       "prompt_done": 5360 if gen else None, "prompt_total": 5360 if gen else None, "decoded": int(40 * load) if gen else None,
+                       "last_gen_tps": 15.8, "last_prompt_tps": 85.6, "last_model": "quality"},
             "services": {s: "active" for s in SYSTEM_SERVICES + list(PORT_CHECKS)},
             "sensors_ok": True, "radeontop": True, "demo": True,
         }
@@ -497,9 +567,10 @@ svg{width:100%;height:150px;display:block}
   <div class="row"><span>Memory</span><span id="memw">-</span></div>
   <div class="row"><span>RAPL pkg / DRAM</span><span id="rapl">-</span></div></div>
  <div class="card"><h2>Model</h2><div class="big" id="model">-</div>
+  <div class="row"><span>Now</span><span id="phase">-</span></div>
   <div class="row"><span>Writing now</span><span id="gen">-</span></div>
-  <div class="row"><span>Reading now</span><span id="prompt">-</span></div>
-  <div class="row"><span>Avg write / read</span><span id="avg">-</span></div>
+  <div class="row"><span>Reading prompt</span><span id="prompt">-</span></div><div class="bar" id="pbar"><i></i></div>
+  <div class="row"><span>Last request write / read</span><span id="avg">-</span></div>
   <div class="row"><span>tok/s per W</span><span id="eff">-</span></div>
   <div class="row"><span>Joules per token</span><span id="jpt">-</span></div></div>
  <div class="card"><h2>CPU</h2><div class="big" id="cpu">-</div>
@@ -535,8 +606,11 @@ function render(s){
  $("gpuw").textContent=f(p.gpu_w,0," W");$("cpuw").textContent=f(p.cpu_w,0," W");$("memw").textContent=f(p.memory_w,0," W");
  $("rapl").textContent=f(p.rapl_package_w,0)+" / "+f(p.rapl_dram_w,0)+" W";
  $("model").textContent=m.reachable?(m.loaded||"none loaded"):"server down";
- $("gen").textContent=f(m.gen_tps,1," tok/s");$("prompt").textContent=f(m.prompt_tps,0," tok/s");
- $("avg").textContent=f(m.avg_gen_tps,1)+" / "+f(m.avg_prompt_tps,0)+" tok/s";
+ $("phase").textContent=m.phase||"-";
+ $("gen").textContent=f(m.gen_tps,1," tok/s")+(m.decoded?` (${m.decoded} written)`:"");
+ const pt=m.prompt_total||0,pd=m.prompt_done||0;
+ $("prompt").textContent=pt?`${pd} / ${pt} (${Math.round(100*pd/pt)}%), ${f(m.prompt_tps,0)} tok/s`:"-";bar($("pbar"),pt?100*pd/pt:0,101,101);
+ $("avg").textContent=f(m.last_gen_tps,1)+" / "+f(m.last_prompt_tps,0)+" tok/s";
  $("eff").textContent=f(s.efficiency?.tok_per_s_per_w,3);$("jpt").textContent=f(s.efficiency?.joules_per_token,1," J");
  $("cpu").innerHTML=f(c.total,0)+'<span class="unit">%</span>';
  $("cput").textContent=f(c.package_c,0," C")+" / "+f(c.hottest_core_c,0," C");$("mhz").textContent=f(c.mhz,0," MHz");

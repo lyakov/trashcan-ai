@@ -154,3 +154,7 @@ Switching to `quality` added only about 8 s, because the model file was already 
 Temperatures during `llama-bench` (CPU and both GPUs): CPU package 66 C, GPU edge 66 C, fan 1456 RPM. Fan service working, about 450 RPM of headroom left.
 
 Tuning experiment (7.3), 2026-12-19: moving `quality` experts from RAM to the GPUs (`n-cpu-moe` 30, 24, 18) was slower in every case for reading input (67, 58, 55 vs 86 tok/s). No out-of-memory errors. Kept at 99 (decision D11).
+
+## Disk layout and snapshots (checked 2026-12-19)
+
+btrfs on LUKS. Subvolumes: `@` mounted at `/`, `@home` at `/home`, `@log` at `/var/log`, `@pkg` at `/var/cache/pacman/pkg`, plus `@factory`. Snapper config `root` covers `/` only; `NUMBER_LIMIT 5`, `TIMELINE_CREATE no`. `/srv/llm/models`, `/opt/llama.cpp` and `/etc/trashcan` are inside `@`, so they are part of every snapshot and are rolled back with it. Boot menu (systemd-boot) lists one entry per snapshot. `omarchy snapshot` supports `create`, `list`, `boot N`, `restore N`, `restore --cancel`.

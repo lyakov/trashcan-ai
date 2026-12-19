@@ -31,7 +31,7 @@ The user connects from a **Windows PC** over SSH (PowerShell / Windows Terminal,
 
 ## Rules
 
-1. **Snapshot before system changes.** Run `omarchy snapshot create` before changing packages, `/etc`, systemd units, kernel parameters or the bootloader.
+1. **Snapshot before system changes.** Run `omarchy snapshot create` before changing packages, `/etc`, systemd units, kernel parameters or the bootloader. Only 5 snapshots are kept. Snapshots cover `/` (including `/srv/llm/models`, `/opt`, `/etc/trashcan`) but not `/home`; a rollback past a phase removes that phase's system setup (see docs/08-operations.md 8.3). Never run `omarchy snapshot restore` without asking.
 2. **Ask before** rebooting, changing SSH server settings, removing packages, changing kernel parameters or the bootloader, touching LUKS or partitions, changing firewall rules, or deleting model files. Explain what will change and how to undo it.
 3. **The repo is the source of truth.** Change config files in `config/` or `clients/` first, then install them with the commands in the phase docs. Never edit `/etc/trashcan/*` or installed units directly without making the same change in the repo.
 4. **Never run llama-server as root.** It runs as the `llama` service user.

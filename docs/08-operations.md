@@ -21,7 +21,7 @@
 
 **Risk:** The GPU stack (kernel, Mesa, `vulkan-radeon`) changes with updates, and GCN 1.0 is old hardware that gets less testing. Most updates are fine; the routine below catches the rare bad one quickly.
 
-1. `omarchy snapshot create` (Omarchy also snapshots during its own update, but an explicit one is labeled and easy to find).
+1. `omarchy snapshot create`, then `omarchy snapshot list` and note the new number. Omarchy also snapshots during its own update; either one is a good way back.
 2. Update: `omarchy update` (or the Omarchy menu > Update).
 3. Reboot.
 4. Run the health check:
@@ -39,9 +39,50 @@ Update every few weeks rather than daily. Small, frequent jumps are easier to di
 
 ## 8.3 Rolling back the system
 
-1. Reboot and choose the snapshot from the boot menu (Omarchy lists snapshots there). Check once, soon after install, that you can see the snapshot list in the boot menu, so you know where it is before you need it.
-2. If the snapshot works, make it permanent with `omarchy snapshot restore` and follow its prompts.
-3. Record what broke (package versions from `pacman -Q linux mesa vulkan-radeon`) in `docs/decisions.md`.
+Checked on this machine on 2026-12-19 (Omarchy 4.6.1, snapper, systemd-boot).
+
+### What a snapshot covers, and what a rollback removes
+
+The disk has separate areas (btrfs subvolumes). Snapshots are taken of the root area `/` only:
+
+| Area | Contains | Rolled back? |
+|---|---|---|
+| `/` | The system and everything under `/etc`, `/opt`, `/srv`, `/usr`, `/var/lib`: packages, the `llama` user, `/opt/llama.cpp`, **the models in `/srv/llm/models`**, `/etc/trashcan` (presets, **API key**), all our systemd units and scripts, SSH server settings, firewall rules, masked sleep targets | **Yes** |
+| `/home` | Your files: this repo, `~/src/llama.cpp`, `~/.config` (client key file, OpenCode), Open WebUI data, SSH keys | No |
+| `/var/log`, pacman package cache | Logs, downloaded packages | No |
+
+**So:** rolling back to the snapshot taken just before a change undoes only that change. Rolling back further undoes **everything set up since**, including model downloads and the API key, while files in `/home` stay as they are now. After a far rollback, the API key in `~/.config/trashcan/env` may no longer match the server's.
+
+**Rule:** take a snapshot right before each risky change, and roll back to that one.
+
+**Only 5 snapshots are kept** (`NUMBER_LIMIT = 5`, no timed snapshots). Each new snapshot deletes the oldest, so make one before every risky change and don't count on old ones.
+
+### Roll back while the machine still starts (over SSH)
+
+```bash
+omarchy snapshot list                 # find the number, by date
+omarchy snapshot boot N               # start from snapshot N to test it (not permanent)
+```
+
+After it restarts: type the disk passphrase at the Mac Pro, reconnect, run `./scripts/verify-gpu.sh`. If it passes:
+
+```bash
+omarchy snapshot restore N            # make snapshot N the permanent system
+```
+
+Changed your mind before restarting? `omarchy snapshot restore --cancel`.
+
+### Roll back when the machine no longer starts normally
+
+The boot menu has an entry for every snapshot, named like `Omarchy.Snapshots.5-----2026-12-18-21-46-57`. Open the boot menu while the Mac Pro starts (after the Apple chime, before the passphrase prompt; with systemd-boot this is usually done by pressing **Space** repeatedly), choose the snapshot, enter the passphrase, then run `omarchy snapshot restore N` as above.
+
+**Check once while nothing is broken** that you can reach this menu, so you know the key before you need it.
+
+### After a rollback
+
+1. `./scripts/verify-gpu.sh` must print `RESULT: PASS`.
+2. If the rollback went back past a phase, redo that phase's install steps from the repo (everything needed is in `config/` and `docs/`).
+3. Record what broke (`pacman -Q linux mesa vulkan-radeon`) in `docs/decisions.md`.
 
 **Last resort, temporary:** hold the GPU stack at the working versions by adding them to `IgnorePkg` in `/etc/pacman.conf`:
 

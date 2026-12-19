@@ -39,7 +39,7 @@ def render(s):
     lines.append(f"{B}Model{X}  {T}{loaded}{X}   {m.get('phase', '-')}   writing {B}{f(m.get('gen_tps'), 1, ' tok/s')}{X}   "
                  f"last request {f(m.get('last_gen_tps'), 1)}/{f(m.get('last_prompt_tps'), 0)} tok/s   {f(eff.get('tok_per_s_per_w'), 3, ' tok/s/W')}   {f(eff.get('joules_per_token'), 1, ' J/tok')}")
     pt, pd = m.get("prompt_total") or 0, m.get("prompt_done") or 0
-    if pt and m.get("phase") != "idle":
+    if pt and m.get("phase") == "reading prompt":
         lines.append(f"       reading prompt {bar(100 * pd / pt, warm=101, hot=101)} {pd}/{pt}  {f(m.get('prompt_tps'), 0, ' tok/s')}")
     lines.append("")
     lines.append(f"{B}CPU{X}    {bar(c.get('total'))} {f(c.get('total'), 0, '%'):>5}   package {f(c.get('package_c'), 0, ' C')}  hottest core {f(c.get('hottest_core_c'), 0, ' C')}  {f(c.get('mhz'), 0, ' MHz')}")

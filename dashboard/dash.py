@@ -278,7 +278,12 @@ class Models:
                 r["prompt_t1"] = now
             r["t_last"], r["decoded"], r["prompt_done"] = now, st["decoded"], st["prompt_done"]
             out["phase"] = "writing" if st["decoded"] > 0 else "reading prompt"
-            out["prompt_done"], out["prompt_total"], out["decoded"] = st["prompt_done"], st["prompt_total"], st["decoded"]
+            # Cached prompt tokens are never re-read, so count them as done.
+            done = min(st["prompt_total"], st["prompt_done"] + st["prompt_cached"]) if st["prompt_total"] else st["prompt_done"]
+            if st["decoded"] > 0 and st["prompt_total"]:
+                done = st["prompt_total"]          # writing has started: reading is complete
+            out["prompt_done"], out["prompt_total"], out["decoded"] = done, st["prompt_total"], st["decoded"]
+            out["prompt_cached"] = st["prompt_cached"]
         for sid in list(self.req):
             if sid not in cur:
                 self._finish(sid, model)
@@ -609,7 +614,7 @@ function render(s){
  $("phase").textContent=m.phase||"-";
  $("gen").textContent=f(m.gen_tps,1," tok/s")+(m.decoded?` (${m.decoded} written)`:"");
  const pt=m.prompt_total||0,pd=m.prompt_done||0;
- $("prompt").textContent=pt?`${pd} / ${pt} (${Math.round(100*pd/pt)}%), ${f(m.prompt_tps,0)} tok/s`:"-";bar($("pbar"),pt?100*pd/pt:0,101,101);
+ $("prompt").textContent=!pt?"-":(m.phase==="writing"?`done, ${pt} tokens`+(m.prompt_cached?` (${m.prompt_cached} from cache)`:""):`${pd} / ${pt} (${Math.round(100*pd/pt)}%), ${f(m.prompt_tps,0)} tok/s`);bar($("pbar"),pt?100*pd/pt:0,101,101);
  $("avg").textContent=f(m.last_gen_tps,1)+" / "+f(m.last_prompt_tps,0)+" tok/s";
  $("eff").textContent=f(s.efficiency?.tok_per_s_per_w,3);$("jpt").textContent=f(s.efficiency?.joules_per_token,1," J");
  $("cpu").innerHTML=f(c.total,0)+'<span class="unit">%</span>';

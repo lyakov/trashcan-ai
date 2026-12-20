@@ -610,3 +610,38 @@ Settings: ngl 99, split layer, threads 8,12,16,24, fa 0, p 2048, n 0 -ncmoe 99 -
 | qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |      24 |   0 |          pp2048 |         94.92 ± 0.45 |
 
 build: 1352b6e50 (13120)
+
+### llama-bench quality-next: 2026-12-20 18:31, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split layer, threads 12, fa 0, p 4096, n 0 -ncmoe 99 -b 4096 -ub 4096
+
+| model                          |       size |     params | backend    | ngl |  n_cpu_moe | n_batch | n_ubatch |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ---------: | ------: | -------: | --: | --------------: | -------------------: |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |    4096 |     4096 |   0 |          pp4096 |        179.05 ± 0.76 |
+
+build: 1352b6e50 (13120)
+
+### Time to first token: 2026-12-20 18:33, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
+
+| Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |
+|---|---|---|---|---|
+| quality | 5360 | 62.6 | 85 | 13.6 |
+| quality-ub2048 | 5360 | 34.8 | 153 | 13.5 |
+| quality-next | 5373 | 63.3 | 84 | 12.6 |
+| qn-ub2048 | 5373 | 40.6 | 132 | 13.2 |
+| qn-ub4096 | 5373 | 37.9 | 141 | 14.1 |
+
+### Writing speed: 2026-12-20 18:38, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: short prompt and ~4k-token prompt, up to 700 tokens written, via http://127.0.0.1:8080
+
+| Tier | Context | Tokens written | Writing tok/s | Drafted | Accepted | Acceptance |
+|---|---|---|---|---|---|---|
+| qn-ub2048 | short | 700 | 12.9 | 649 | 374 | 57% |
+| qn-ub2048 | long | 700 | 12 | 654 | 371 | 56% |
+| qn-ub2048-d1 | short | 700 | 13.2 | 405 | 293 | 72% |
+| qn-ub2048-d1 | long | 700 | 12.2 | 405 | 293 | 72% |
+| qn-ub2048-d3 | short | 700 | 12.3 | 839 | 418 | 49% |
+| qn-ub2048-d3 | long | 700 | 10.5 | 920 | 392 | 42% |

@@ -95,7 +95,7 @@ for line in sys.stdin:
         continue
     t, n, ev = round(float(f[0])), float(f[1]), f[3]
     # perf may print the event as umask=0x0c or umask=0xc
-    d = wr if re.search(r"umask=0x0?c\b", ev) else rd
+    d = wr if re.search(r"umask=0x0?c\b", line) else rd   # the event name itself contains a comma
     d[t] = d.get(t, 0) + n * 64 / 1e9
 if not rd:
     sys.exit("No counter values read (perf may need root, or the events are not supported).")

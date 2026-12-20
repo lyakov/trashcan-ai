@@ -521,3 +521,5 @@ Settings: short prompt and ~4k-token prompt, up to 700 tokens written, via http:
 |---|---|---|---|---|---|---|---|---|---|---|
 | meeting | quality | 890 | 10724 | 28 | 9 | 19 | 9 | 9 | 0 | 0 |
 | meeting | quality-next | 1176 | 15070 | 42 | 42 | 0 | 72 | 72 | 0 | 0 |
+
+Reading (Claude, 2026-12-20): with thinking capped, both tiers extracted items from all 3 parts. quality-next covered every topic, decision and action in the meeting; all 42 items and all 72 quotes in the final notes checked OK, with owner and speaker kept apart correctly. quality's 19 "no evidence" items did have quotes, written as `@ [0:08]` or with "]" before the quote; the checker did not read those forms and now does. What the check cannot catch, seen in this run: a summary sentence that misstates its correct quote (a total given as the affected count), and an owner the transcript never names. Time: quality-next 1,176 s against 949 s for the unchecked single pass.

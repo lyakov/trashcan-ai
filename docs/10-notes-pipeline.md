@@ -71,6 +71,14 @@ Check results, problems first:
 | TOO SHORT | Quote too short to prove ("Yes."). Check by hand if it matters |
 | OK | Quote and speaker match the input |
 
+What the check proves, and what it does not:
+
+| Checked | Not checked (read these yourself) |
+|---|---|
+| The quote is in the input | Whether the sentence that cites it states it correctly (numbers, scope) |
+| The cited speaker said it | The owner of an action, when the input does not name one |
+| | Claims without an evidence tag |
+
 Claims without an evidence tag are not checked. If a notes file has few tags compared to its action items, the model ignored the rule; rerun or check those items by hand. `fast` and `code` (thinking off) mostly ignore the rule; use `quality` or `quality-next`.
 
 ## 10.3 Commit the counts
@@ -82,4 +90,4 @@ git status --short     # must show nothing from private/
 
 ## Done when
 
-- [ ] Before and after comparison on the two sanitized test inputs recorded in `docs/benchmarks.md`
+- [x] Before and after comparison on the two sanitized test inputs recorded in `docs/benchmarks.md` (2026-12-20: quality-next 42 of 42 items and 72 of 72 quotes correct)

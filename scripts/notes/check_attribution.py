@@ -17,8 +17,9 @@ import sys
 from difflib import SequenceMatcher
 
 LINE = re.compile(r"^\[(?P<loc>[^\]|]+?)(?:\s*\|[^\]]*)?\]\s+(?P<who>[^:]+?):\s(?P<text>.*)$")
+# Tolerates the variants models write: "@ [0:08]" and a "]" closed before the quote.
 EVID = re.compile(
-    r"Evidence:\s*(?P<who>[^@\]\n]+?)\s*@\s*(?P<loc>\d{1,2}:\d{2}(?::\d{2})?|MSG\s*\d+)\s*[,:]?\s*"
+    r"Evidence:\s*(?P<who>[^@\]\n]+?)\s*@\s*\[?\s*(?P<loc>\d{1,2}:\d{2}(?::\d{2})?|MSG\s*\d+)\s*\]?\s*\]?\s*[,:]?\s*"
     r"[\"\u201c](?P<quote>[^\"\u201d]+)[\"\u201d]",
     re.IGNORECASE,
 )

@@ -110,6 +110,21 @@ The machine spends most of its running time waiting between questions, so 82 W s
 **Options considered:** keep `high`; switch to `high` only while `quality` is loaded (extra watcher service for about 1 tok/s).
 **Revisit if:** the `quality` slowdown is noticeable in use, or a driver update changes the result. Undo: `GPU_LEVEL=high` in the script.
 
+## D14. Tensor split for fast and code; quality stays on layer split (2026-12-19)
+
+**Decision:** `fast`, `code` and `code-think` use `split-mode = tensor` with `flash-attn = on`. `quality` keeps `split-mode = layer`. Flash attention is set `off` for layer split, instead of llama.cpp's "auto".
+**Why:** Phase 9 tests (llama-bench pp512 / tg128, b13120, power level auto):
+
+| Tier | Layer, FA off | Layer, FA on | Tensor, FA on |
+|---|---|---|---|
+| fast | 273 / 27.5 | 267 / 26.2 | **450 / 28.1** |
+| code | 147 / 19.6 | 146 / 18.9 | **253 / 24.2** |
+| quality | **86 / 14.8** | 85 / 13.8 | 78 / 11.6 |
+
+Tensor split lets both GPUs work on every layer at once: reading +65% (fast) and +72% (code), writing +24% on code. For `quality` most work is on the CPU (experts in RAM), and splitting the small GPU part adds traffic between the cards, so it is slower. Flash attention alone was 1 to 7% slower on every tier. A perplexity check (`scripts/ppl-check.sh`) gave the same score as the baseline for every setup (within 0.16%), so the faster setups compute correctly on GCN 1.0.
+**Source:** idea from TrashCanAI Part 2 (D500s). Our gains on the D700s are larger for reading.
+**Undo:** revert this commit, install `models.ini` again, restart `llama-server`.
+
 ---
 
 ## Deferred items

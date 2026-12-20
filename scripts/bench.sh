@@ -5,6 +5,7 @@
 #   ./scripts/bench.sh all | fast | code | quality   # llama-bench (stop llama-server first)
 #   ./scripts/bench.sh quality-next                  # Qwen4 trial tier (D15)
 #   ./scripts/bench.sh ttft [tier ...]               # time to first token via the running server
+#   ./scripts/bench.sh write [tier ...]              # writing speed, short and long, with MTP stats
 #                                                    # (default tiers: code quality)
 #
 # Options (environment variables):
@@ -113,11 +114,60 @@ run_ttft() {
   done
 }
 
+# Writing speed, short and long context, with speculative decoding stats (MTP).
+# Usage: ./scripts/bench.sh write [tier ...]   (default: quality-next quality-next-mtp)
+run_write() {
+  local tiers=("$@")
+  [ ${#tiers[@]} -eq 0 ] && tiers=(quality-next quality-next-mtp)
+  # shellcheck disable=SC1090
+  source "$HOME/.config/trashcan/env"
+  command -v jq >/dev/null || { echo "Missing jq" >&2; exit 1; }
+  local i code
+  for i in $(seq 1 30); do
+    code="$(curl -s -o /dev/null -w '%{http_code}' "$TRASHCAN_HOST/health" -H "Authorization: Bearer $TRASHCAN_API_KEY" || true)"
+    [ "$code" = "200" ] && break
+    [ "$i" = 1 ] && echo "Waiting for llama-server at $TRASHCAN_HOST ..."
+    sleep 2
+  done
+  [ "$code" = "200" ] || { echo "llama-server is not answering at $TRASHCAN_HOST" >&2; exit 1; }
+
+  local para="The Mac Pro 6,1 uses a single shared thermal core cooled by one large fan. "
+  local long="" resp row tier kind q
+  for _ in $(seq 1 280); do long+="$para"; done   # roughly 4,000 tokens
+  header "Writing speed" "short prompt and ~4k-token prompt, up to 700 tokens written, via $TRASHCAN_HOST"
+  echo "| Tier | Context | Tokens written | Writing tok/s | Drafted | Accepted | Acceptance |" >> "$OUT"
+  echo "|---|---|---|---|---|---|---|" >> "$OUT"
+  for tier in "${tiers[@]}"; do
+    for kind in short long; do
+      if [ "$kind" = short ]; then
+        q="Explain in about 400 words how a heat pipe moves heat away from a processor."
+      else
+        q="Read the text below, then explain in about 400 words what it says about cooling.
+
+$long"
+      fi
+      echo "== write: $tier, $kind prompt (1 to 3 minutes; longer if the model has to load)"
+      resp="$(jq -n --arg m "$tier" --arg q "run $(date +%s%N)
+$q" '{model:$m, max_tokens:700, cache_prompt:false, messages:[{role:"user", content:$q}]}' \
+        | curl -sS --max-time 1200 "$TRASHCAN_HOST/v1/chat/completions" \
+            -H "Authorization: Bearer $TRASHCAN_API_KEY" -H "Content-Type: application/json" -d @- || true)"
+      if ! row="$(printf '%s' "$resp" | jq -er --arg m "$tier" --arg k "$kind" \
+          '(.timings // error("no timings")) | "| \($m) | \($k) | \(.predicted_n) | \(.predicted_per_second*10|floor/10) | \(.draft_n // 0) | \(.draft_n_accepted // 0) | \(if (.draft_n // 0) > 0 then ((.draft_n_accepted/.draft_n*100)|floor|tostring) + "%" else "-" end) |"' 2>/dev/null)"; then
+        echo "   No timings for $tier. Server said:" >&2
+        printf '%s\n' "${resp:-<empty response>}" | head -c 600 >&2; echo >&2
+        continue
+      fi
+      echo "$row" | tee -a "$OUT"
+    done
+  done
+}
+
 case "${1:-}" in
   all)                 for t in fast code quality; do run_bench "$t"; done ;;
   fast|code|quality|quality-next) run_bench "$1" ;;
   ttft)                shift; run_ttft "$@" ;;
-  *) echo "Usage: $0 all|fast|code|quality|quality-next|ttft [tier ...]" >&2; exit 1 ;;
+  write)               shift; run_write "$@" ;;
+  *) echo "Usage: $0 all|fast|code|quality|quality-next|ttft [tier ...]|write [tier ...]" >&2; exit 1 ;;
 esac
 
 echo

@@ -222,45 +222,113 @@ class GpuBusy(threading.Thread):
 
 SPAWN = re.compile(r"spawning server instance with name=(\S+) on port (\d+)")
 PORT = re.compile(r"^\[(\d+)\]")
-KV_TOTAL = re.compile(r"llama_(?:kv_cache|memory_recurrent)\S*: size = +([\d.]+) MiB \(")
-KV_BUF = re.compile(r"llama_(?:kv_cache|memory_recurrent)\S*: +(\S+) (?:KV|RS) buffer size = +([\d.]+) MiB")
+# Buffer lines name the device: "Vulkan0 KV buffer size = 96.00 MiB", "CPU RS buffer size = ...".
+KV_BUF = re.compile(r"\b(\S+) +(?:KV|RS|K|V) (?:cache )?buffer size *= *([\d.]+) MiB", re.IGNORECASE)
+# Summary lines: "llama_kv_cache...: size = 192.00 MiB (16384 cells ..." (used only if no buffer lines)
+KV_TOTAL = re.compile(r"(?:kv|memory_recurrent|cache)\S*: +size = +([\d.]+) MiB", re.IGNORECASE)
+TASK = re.compile(r"task +(\d+) \|")
+PROMPT_EVAL = re.compile(r"prompt eval time = +([\d.]+) ms / +(\d+) tokens")
+GEN_EVAL = re.compile(r"(?<!prompt )eval time = +([\d.]+) ms / +(\d+) tokens")
+STOP = re.compile(r"stop processing: n_tokens = +(\d+)")
 DRAFT = re.compile(r"draft acceptance = ([\d.]+) \( *(\d+) accepted / *(\d+) generated\)")
 
 
 def parse_llama_log(lines):
-    """Per model: KV cache MiB (total, on GPU, on CPU) from its latest load, and
-    the latest MTP draft acceptance. Lines without numbers we need are ignored."""
-    port_model, info = {}, {}
-    for line in lines:
+    """From llama-server's journal (lines as "<unix time> <message>"):
+    per model, KV cache MiB from its latest load and the latest MTP acceptance;
+    and the last finished requests with their exact final counts.
+    Only numbers are kept; no prompt or answer text is ever in these lines."""
+    port_model, info, tasks, spawn_no = {}, {}, {}, {}
+    for raw in lines:
+        ts, _, line = raw.partition(" ")
+        try:
+            ts = float(ts)
+        except ValueError:
+            ts, line = None, raw
         m = SPAWN.search(line)
         if m:
             name, port = m.group(1), m.group(2)
             port_model[port] = name
-            info[name] = {"kv_mib": 0.0, "kv_gpu_mib": 0.0, "kv_cpu_mib": 0.0,
-                          "mtp_rate": info.get(name, {}).get("mtp_rate"),
-                          "mtp_accepted": info.get(name, {}).get("mtp_accepted"),
-                          "mtp_drafted": info.get(name, {}).get("mtp_drafted")}
+            spawn_no[port] = spawn_no.get(port, 0) + 1
+            old = info.get(name, {})
+            info[name] = {"kv_mib": 0.0, "kv_gpu_mib": 0.0, "kv_cpu_mib": 0.0, "_kv_total": 0.0,
+                          "mtp_rate": old.get("mtp_rate"), "mtp_accepted": old.get("mtp_accepted"),
+                          "mtp_drafted": old.get("mtp_drafted"), "loaded_at": ts}
             continue
         p = PORT.match(line)
         if not p or p.group(1) not in port_model:
             continue
-        d = info[port_model[p.group(1)]]
+        port = p.group(1)
+        model = port_model[port]
+        d = info[model]
+        m = KV_BUF.search(line)
+        if m and ("kv" in line.lower() or "memory_recurrent" in line.lower()):
+            dev = m.group(1)
+            key = "kv_cpu_mib" if dev.upper().startswith("CPU") else "kv_gpu_mib"
+            d[key] += float(m.group(2))
+            continue
         m = KV_TOTAL.search(line)
         if m:
-            d["kv_mib"] += float(m.group(1))
-            continue
-        m = KV_BUF.search(line)
-        if m:
-            key = "kv_cpu_mib" if m.group(1).upper().startswith("CPU") else "kv_gpu_mib"
-            d[key] += float(m.group(2))
+            d["_kv_total"] += float(m.group(1))
             continue
         m = DRAFT.search(line)
         if m:
             d["mtp_rate"], d["mtp_accepted"], d["mtp_drafted"] = float(m.group(1)), int(m.group(2)), int(m.group(3))
+        t = TASK.search(line)
+        if not t:
+            continue
+        key = (port, spawn_no.get(port, 0), int(t.group(1)))
+        rec = tasks.setdefault(key, {"model": model, "task": int(t.group(1))})
+        m = PROMPT_EVAL.search(line)
+        if m:
+            rec["prompt_ms"], rec["prompt_n"] = float(m.group(1)), int(m.group(2))
+            continue
+        m = GEN_EVAL.search(line)
+        if m:
+            rec["gen_ms"], rec["gen_n"] = float(m.group(1)), int(m.group(2))
+            continue
+        m = STOP.search(line)
+        if m:
+            rec["n_tokens"], rec["end"] = int(m.group(1)), ts
     for d in info.values():
+        d["kv_mib"] = d["kv_gpu_mib"] + d["kv_cpu_mib"] or d["_kv_total"]
         for k in ("kv_mib", "kv_gpu_mib", "kv_cpu_mib"):
             d[k] = round(d[k], 1)
-    return info
+        del d["_kv_total"]
+    done = []
+    for rec in tasks.values():
+        if "end" not in rec or "gen_n" not in rec:
+            continue
+        pn, gn = rec.get("prompt_n", 0), rec["gen_n"]
+        prompt_total = max(pn, rec["n_tokens"] - gn)
+        done.append({
+            "end": rec["end"], "model": rec["model"], "task": rec["task"],
+            "prompt": prompt_total, "cached": max(0, prompt_total - pn), "written": gn,
+            "read_tps": round(pn / rec["prompt_ms"] * 1000, 1) if rec.get("prompt_ms") else None,
+            "write_tps": round(gn / rec["gen_ms"] * 1000, 1) if rec.get("gen_ms") else None,
+            "secs": round((rec.get("prompt_ms", 0) + rec.get("gen_ms", 0)) / 1000),
+            "ctx_used": rec["n_tokens"],
+        })
+    done.sort(key=lambda x: x["end"] or 0)
+    return info, done[-20:]
+
+
+def journal_lines(text):
+    """journalctl -o json lines -> "<unix seconds> <message>"."""
+    out = []
+    for line in text.splitlines():
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        msg = e.get("MESSAGE")
+        if isinstance(msg, list):            # non-UTF-8 messages come as byte lists
+            msg = bytes(msg).decode("utf-8", "replace")
+        if not isinstance(msg, str):
+            continue
+        ts = int(e.get("__REALTIME_TIMESTAMP", 0)) / 1e6
+        out.append(f"{ts:.3f} {msg}")
+    return out
 
 
 def model_files():
@@ -318,16 +386,16 @@ class LlmInfo(threading.Thread):
 
     def run(self):
         while True:
-            models = {}
+            models, finished = {}, []
             try:
-                p = subprocess.run(["journalctl", "-u", "llama-server", "--since", "-24h", "-o", "cat",
-                                    "--no-pager", "-q"], capture_output=True, text=True, timeout=30)
-                models = parse_llama_log(p.stdout.splitlines())
+                p = subprocess.run(["journalctl", "-u", "llama-server", "--since", "-24h", "-o", "json",
+                                    "--output-fields=MESSAGE", "--no-pager", "-q"], capture_output=True, text=True, timeout=30)
+                models, finished = parse_llama_log(journal_lines(p.stdout))
             except (OSError, subprocess.TimeoutExpired) as e:
                 log(f"journal read failed: {e}")
             cache = page_cache(model_files())
             with self.lock:
-                self.data = {"models": models, "page_cache": cache, "time": time.time()}
+                self.data = {"models": models, "requests": finished, "page_cache": cache, "time": time.time()}
             time.sleep(LLM_INTERVAL)
 
     def get(self):

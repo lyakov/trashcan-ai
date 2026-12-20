@@ -225,6 +225,25 @@ def read_presets(path=MODELS_INI):
     return {t: {**base, **kv} for t, kv in secs.items()}
 
 
+def label_requests(finished, limits, presets):
+    """Exact per-request numbers from the server log (via the sensor helper),
+    labelled with how each one ended. limits: (model, task) -> (n_predict, n_ctx, t)."""
+    out = []
+    for e in finished:
+        n_predict, n_ctx, _ = limits.get((e["model"], e.get("task")), (None, None, None))
+        if not n_ctx:
+            c = (presets.get(e["model"]) or {}).get("ctx-size", "")
+            n_ctx = int(c) if c.isdigit() else None
+        if n_ctx and e.get("ctx_used", 0) >= n_ctx - 1:
+            result = "cut off: context full"
+        elif n_predict and n_predict > 0 and e.get("written", 0) >= n_predict:
+            result = "cut off: token limit"
+        else:
+            result = "done"
+        out.append(dict(e, ctx_total=n_ctx, result=result))
+    return out
+
+
 def preset_summary(kv):
     """One short line: what matters when reading the numbers."""
     if not kv:
@@ -258,7 +277,8 @@ class Models:
         self.prev = None          # (time, model, {slot_id: (id_task, decoded, prompt_done)})
         self.req = {}             # slot_id -> per-request timing for averages
         self.last = {"gen_tps": None, "prompt_tps": None, "model": None, "ctx_used": None, "ctx_total": None}
-        self.log = deque(maxlen=REQUEST_LOG_KEEP)   # finished requests, newest last
+        self.log = deque(maxlen=REQUEST_LOG_KEEP)   # finished requests seen by sampling (fallback)
+        self.limits = {}          # (model, task) -> (n_predict, n_ctx, time seen), for cut-off labels
 
     def _get(self, path):
         req = urllib.request.Request(LLAMA + path, headers={"Authorization": f"Bearer {self.key}"})
@@ -349,6 +369,7 @@ class Models:
             r["t_last"], r["decoded"], r["prompt_done"] = now, st["decoded"], st["prompt_done"]
             r.update(prompt_total=st["prompt_total"], prompt_cached=st["prompt_cached"],
                      n_ctx=st["n_ctx"], n_remain=st["n_remain"], n_predict=st["n_predict"])
+            self.limits[(model, st["task"])] = (st["n_predict"], st["n_ctx"], now)
             out["ctx_total"] = st["n_ctx"] or None
             out["ctx_used"] = (st["prompt_total"] or 0) + st["decoded"]
             out["phase"] = "writing" if st["decoded"] > 0 else "reading prompt"
@@ -361,6 +382,8 @@ class Models:
         for sid in list(self.req):
             if sid not in cur:
                 self._finish(sid, model)
+        for k in [k for k, v in self.limits.items() if now - v[2] > 7200]:
+            del self.limits[k]
         self.prev = (now, model, cur)
         out["gen_tps"] = round(out["gen_tps"], 1)
         out["prompt_tps"] = round(out["prompt_tps"], 1)
@@ -553,6 +576,12 @@ class Collector(threading.Thread):
         loaded = models.get("loaded")
         lm = per_model.get(loaded) or {}
         models["preset"] = preset_summary(self._presets.get(loaded)) if loaded else None
+        finished = llm.get("requests") or []
+        if finished:
+            models["log"] = label_requests(finished, self.models.limits, self._presets)
+            last = models["log"][-1]
+            models["last_gen_tps"], models["last_prompt_tps"], models["last_model"] = last["write_tps"], last["read_tps"], last["model"]
+            models["last_ctx_used"], models["last_ctx_total"] = last["ctx_used"], last["ctx_total"]
         models["kv_mib"] = lm.get("kv_mib") or None
         models["kv_gpu_mib"] = lm.get("kv_gpu_mib")
         models["kv_cpu_mib"] = lm.get("kv_cpu_mib")

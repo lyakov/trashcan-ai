@@ -133,3 +133,37 @@ build: 1352b6e50 (13120)
 | Idle hottest GPU | 59 C | 53 C |
 | code pp512 / tg128 | 147.5 / 19.7 (Phase 7) | 147.48 / 19.65 |
 | quality pp512 / tg128 | 86.3 / 16.0 (Phase 7) | 84.75 / 15.06 |
+
+### GPU power level auto (test, 2026-12-19 power-level-test.sh): compare with the high-level runs above
+
+### llama-bench code: 2026-12-19 21:03, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split layer, threads 2, fa 0 
+
+| model                          |       size |     params | backend    | ngl | threads |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ------: | --: | --------------: | -------------------: |
+| qwen35 9B Q4_K - Medium        |   5.28 GiB |     8.95 B | Vulkan     |  99 |       2 |   0 |           pp512 |        147.46 ± 0.02 |
+| qwen35 9B Q4_K - Medium        |   5.28 GiB |     8.95 B | Vulkan     |  99 |       2 |   0 |           tg128 |         19.61 ± 0.00 |
+
+build: 1352b6e50 (13120)
+
+### llama-bench quality: 2026-12-19 21:03, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split layer, threads 12, fa 0 -ncmoe 99
+
+| model                          |       size |     params | backend    | ngl |  n_cpu_moe |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ---------: | --: | --------------: | -------------------: |
+| qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         99 |   0 |           pp512 |         85.04 ± 0.33 |
+| qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         99 |   0 |           tg128 |         15.33 ± 0.13 |
+
+build: 1352b6e50 (13120)
+
+#### Power level high vs auto (idle 60 s averages from the dashboard; speed from llama-bench)
+
+| Measure | high | auto |
+|---|---|---|
+| Idle system power (SMC) | 145 W | 70 W |
+| Idle GPU power (SMC) | 100 W | 23 W |
+| Idle hottest GPU | 45 C | 44 C |
+| code pp512 / tg128 | 147.5 / 19.7 (Phase 7) | 147.46 / 19.61 |
+| quality pp512 / tg128 | 86.3 / 16.0 (Phase 7) | 85.04 / 15.33 |

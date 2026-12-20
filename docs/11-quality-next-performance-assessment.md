@@ -258,3 +258,34 @@ Then, with two tmux panes (prefix, then `v`):
 | 11.3 MTP draft length | Unchanged. A CPU limit explains why MTP gains only 15%: checking several tokens at once saves memory reads, not compute |
 | 11.6 smaller quant | Lower expectation for writing speed: the CPU does similar work per weight, and 3-bit formats take more work to unpack. Still run, behind the quality gate |
 | D17 (128 GB) | Its reason 2 was wrong and has been corrected; the decision stands because 64 GB is enough |
+
+### 11.2 Result (2026-12-20, llama-bench, no MTP)
+
+| Test | Values | Result |
+|---|---|---|
+| Writing by threads | 6 / 8 / 10 / 12 / 16 | 11.0 / 11.7 / 12.0 / 11.9 / 11.4 tok/s. 10 to 12 best: **keep 12** |
+| Reading by micro-batch (`-ub`, batch 2048) | 256 / 512 / 1024 / 2048 | 68 / 92 / 126 / **157 tok/s**. The default is 512: **+71% at 2048** |
+| Reading by threads (ub 512) | 8 / 12 / 16 / 24 | 93 to 95 tok/s: no effect |
+
+**Why micro-batches help:** with experts in RAM, the CPU goes through the expert weights once per micro-batch. Bigger micro-batches mean fewer passes for the same prompt. The cost is larger GPU work buffers (more VRAM).
+
+### 11.2b and 11.3 Server confirmation (about 45 minutes)
+
+Test presets (all with 32K context and MTP unless noted): `qn-ub2048`, `qn-ub4096`, `qn-ub2048-d1` (draft length 1), `qn-ub2048-d3` (draft length 3), and `quality-ub2048` (quality with micro-batch 2048).
+
+```bash
+omarchy snapshot create
+cd ~/trashcan-ai && git pull
+sudo systemctl stop llama-server
+UBATCH=4096 BATCH=4096 PROMPT=4096 GEN=0 ./scripts/bench.sh quality-next
+sudo install -m 0644 config/llama/models.ini /etc/trashcan/models.ini
+sudo systemctl start llama-server
+./scripts/bench.sh ttft quality quality-ub2048 quality-next qn-ub2048 qn-ub4096
+./scripts/bench.sh write qn-ub2048 qn-ub2048-d1 qn-ub2048-d3
+journalctl -u llama-server --since "-60 min" -o cat | grep -iE 'out of memory|failed to allocate|error' | tail -10
+git add docs/benchmarks.md && git commit -m "11.2b-11.3: micro-batch and MTP draft length on the server" && git pull && git push
+```
+
+**Verify:** a reading-time row per preset and a writing row pair per draft length; no memory errors. Watch both cards' VRAM on the dashboard: neither should pass about 5.8 GB.
+
+**Decide (D19):** adopt the micro-batch size with the shortest long-prompt time that loads without memory errors, for both quality tiers; adopt a draft length only if writing is 10% or more faster than draft 2.

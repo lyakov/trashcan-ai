@@ -394,3 +394,36 @@ Text: README.md + docs/0*.md, 12 chunks of 512 tokens, threads 12 -ncmoe 99
 |---|---|---|---|---|---|
 | layer | 0 | failed | n/a | 0 | WRONG |
 | layer | 1 | failed | n/a | 0 | WRONG |
+
+### llama-bench try-qwen4: 2026-12-19 22:38, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split layer, threads 12, fa 0,1 -ncmoe 99
+
+| model                          |       size |     params | backend    | ngl |  n_cpu_moe |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ---------: | --: | --------------: | -------------------: |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |   0 |           pp512 |         89.23 ± 1.84 |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |   0 |           tg128 |         12.02 ± 0.19 |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |   1 |           pp512 |         89.45 ± 0.30 |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |   1 |           tg128 |         11.28 ± 0.15 |
+
+build: 1352b6e50 (13120)
+
+### llama-bench try-qwen4: 2026-12-19 22:40, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 0, split layer, threads 12, fa 0 
+
+| model                          |       size |     params | backend    | ngl |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | --: | --------------: | -------------------: |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |   0 |   0 |           pp512 |         79.78 ± 1.67 |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |   0 |   0 |           tg128 |          8.98 ± 0.13 |
+
+build: 1352b6e50 (13120)
+
+### Perplexity check try-qwen4: 2026-12-19 22:44, llama.cpp b13120
+
+Text: README.md + docs/0*.md, 12 chunks of 512 tokens, threads 12 -ncmoe 99
+
+| Split | Flash attention | PPL | Diff vs first row | Time (s) | Verdict |
+|---|---|---|---|---|---|
+| layer | 0 | 4.9275 | +0.00% | 100 | OK |
+| layer | 1 | 4.9169 | -0.22% | 96 | OK |

@@ -203,6 +203,25 @@ What 128 GB would add: room for models of about 60 to 100 GB (for example MoE mo
 **Revisit if:** we want a model that does not fit in 64 GB together with the operating system, or one model at a time becomes the main source of waiting. In either case, measure first: install a 128 GB kit, run `./scripts/bench.sh quality` and `./scripts/bench.sh write quality-next`, and compare with the numbers above before deciding.
 **Undo:** nothing was changed.
 
+## D18. quality-next: 32K context; no MoE GPU cache; stay on layer split across both GPUs (2026-12-20)
+
+**Decision:** `quality-next` uses `ctx-size = 32768`. The MoE GPU cache (`moe-cache-mib`) is not used. Layer split across both GPUs stays. MTP (D16) stays, although it makes long-prompt reading about 6% slower.
+**Why:** Phase 9.8 test (`bench.sh write`, 700 tokens; `bench.sh ttft`, 5,373-token prompt; all variants with MTP):
+
+| Variant | Writing, short prompt | Writing, ~4K prompt | Long prompt read |
+|---|---|---|---|
+| quality-next, 16K | 13.0 tok/s (D16) | 12.0 tok/s (D16) | 63.1 s |
+| 32K context | 13.1 | 11.6 | 63.1 s |
+| 32K + 2 GB MoE cache | 7.9 | 6.9 | 63.4 s |
+| 32K + 4 GB MoE cache | 10.5 | 9.9 | 62.6 s |
+| 32K, one GPU (`split-mode none`, Vulkan1) | 13.6 | 12.1 | 60.8 s |
+
+- **32K context** costs nothing measurable and leaves room for long notes-pipeline runs, which reached 96% of 16K.
+- **MoE GPU cache** made writing 20 to 40% slower. Same finding as D11: on these GCN 1.0 GPUs (no fast integer dot product), running experts on the GPU and copying them over PCIe costs more than reading them from DDR3. A larger cache was less bad (fewer copies) but never better than no cache. Suggested by an outside tuning guide; not suitable for this hardware.
+- **One GPU** was about 4% better on every measure: consistent but below the 10% bar, and it would put all GPU load and heat on one card.
+- **MTP and reading:** the same prompt took 59.6 s before MTP (D15) and 63.1 s with it, about 6% slower reading, against 15% faster writing (D16). Summaries and notes spend most of their time writing, so MTP stays.
+**Undo:** set `ctx-size = 16384` in `[quality-next]`, install `models.ini`, restart `llama-server`.
+
 ---
 
 ## Deferred items

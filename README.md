@@ -14,7 +14,7 @@ A 2013 Mac Pro ("trash can", MacPro6,1) repurposed as a local LLM machine runnin
 | `code` | Qwen3.5-9B, thinking off, tensor split | 253 tok/s | 24.2 tok/s | Code, agent loops (OpenCode) |
 | `code-think` | Qwen3.5-9B, thinking on | same | same | Harder coding problems |
 | `quality` | Qwen3.6-35B-A3B, thinking on, experts in RAM | 86 tok/s | 14.8 tok/s | Facts, document Q&A, best answers |
-| `quality-next` | Qwen4-35B-A3B, thinking on, experts in RAM, MTP (trial, D15, D16) | 89 tok/s | 13.0 tok/s | Same as `quality`; thinks less, so answers arrive sooner. Best results in the notes pipeline |
+| `quality-next` | Qwen4-35B-A3B, thinking on, experts in RAM, MTP, 32K context (trial, D15, D16, D18) | 89 tok/s | 13.0 tok/s | Same as `quality`; thinks less, so answers arrive sooner. Best results in the notes pipeline |
 
 A 5,360-token prompt takes about 23 s to read on `code` and 62 s on `quality`. Live telemetry: http://trashcan:8090 (Phase 8.8), including context use, MTP acceptance, which models are held in RAM, and a log of recent requests that flags any answer cut off by a limit. Peak 66 C under benchmark load. Phase-by-phase history is in `docs/hardware.md`.
 

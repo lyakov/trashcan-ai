@@ -1,6 +1,6 @@
 # CLAUDE.md: rules for working on the TrashCan AI machine
 
-You are working on a 2013 Mac Pro (MacPro6,1) running Omarchy Linux, set up as a local LLM machine. The plan is in `README.md` and `docs/00-preflight.md` to `docs/08-operations.md`. Follow the current phase doc; do not skip ahead.
+You are working on a 2013 Mac Pro (MacPro6,1) running Omarchy Linux, set up as a local LLM machine. The plan is in `README.md` and `docs/00-preflight.md` to `docs/09-update-2026-12.md`. Follow the current phase doc; do not skip ahead.
 
 This is a personal project. Keep it separate from any work systems, accounts or data.
 

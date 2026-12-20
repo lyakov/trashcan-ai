@@ -54,7 +54,7 @@ cmake -B build \
   -DLLAMA_BUILD_TESTS=OFF
 
 cmake --build build --config Release -j "$JOBS" \
-  --target llama-server llama-bench llama-cli
+  --target llama-server llama-bench llama-cli llama-perplexity
 
 echo
 echo "== CPU target (expect march=native: the compiler detects AVX/F16C and no AVX2 on this Xeon)"

@@ -66,6 +66,7 @@ A 5,360-token prompt takes about 30 s to read on `code` and 60 s on `quality`. L
 | 6 | [Serving and clients](docs/06-serving-and-clients.md) | Claude Code over SSH | [x] 2026-12-18 |
 | 7 | [Benchmarks](docs/07-benchmarks.md) | Claude Code over SSH | [x] 2026-12-19 |
 | 8 | [Operations runbook](docs/08-operations.md) | Reference | [x] 2026-12-19 |
+| 9 | [Update 2026-12: tensor split, flash attention, trial models](docs/09-update-2026-12.md) | Claude Code over SSH | [ ] |
 
 Also: [Decisions and deferred items](docs/decisions.md), [Benchmarks](docs/benchmarks.md), [Hardware record](docs/hardware.md).
 
@@ -90,9 +91,14 @@ Not in git: model files, API keys, Open WebUI data.
 
 Qwen4-35B-A3B, the Mac Pro Omarchy plugin, a YouTube source still to review, remote access from outside the home. Details in [docs/decisions.md](docs/decisions.md).
 
+## License
+
+MIT. See [LICENSE](LICENSE).
+
 ## Sources and credits
 
-- [devwithzachary/TrashCanAI](https://github.com/devwithzachary/TrashCanAI): router presets, tuning (THP, governor, GPU power level, fan floor), tiered model strategy. Referenced only; no code copied (no license shown on the repo page).
+- [devwithzachary/TrashCanAI](https://github.com/devwithzachary/TrashCanAI) (GPL-3.0): router presets, tuning (THP, governor, GPU power level, fan floor), tiered model strategy, and the tensor split idea tested in Phase 9. Referenced only; no code copied.
+- devwithzachary YouTube videos: "I Turned a £200 Trash Can Mac Pro Into a Linux AI Server in 2026" (Part 1) and "Gemma 4, Qwen 3.6 & Qwen 4 on a £200 Trash Can Mac Pro" (Part 2): benchmark numbers on dual D500s for tensor split, flash attention and MoE models.
 - [Matthew Gribben: Mac Pro 6,1, llama.cpp, FirePro D700, Vulkan, Ubuntu](https://matthewgribben.com/blog/mac-pro-6-1-llama-cpp-firepro-d700-vulkan-ubuntu): D700 Vulkan setup, layer split, thread count, benchmark numbers.
 - [Omarchy manual: Mac support](https://omarchy.org/manual/mac-support/#installing-on-an-intel-mac): boot procedure for Intel Macs.
 - [llama.cpp server README](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md): router mode, presets, MoE offload, API key, Anthropic-compatible endpoint.

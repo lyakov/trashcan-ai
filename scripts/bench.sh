@@ -3,11 +3,14 @@
 #
 # Usage:
 #   ./scripts/bench.sh all | fast | code | quality   # llama-bench (stop llama-server first)
+#   ./scripts/bench.sh try-qwen4 | try-gemma | try-maple   # Phase 9 trial models
 #   ./scripts/bench.sh ttft                          # time to first token via the running server
 #
 # Options (environment variables):
-#   FA=1          flash attention on (default off)
-#   NCMOE=N       expert layers kept on CPU for the quality tier (default 99 = all)
+#   SM=layer      split mode: layer (default) or tensor. Tensor needs FA=1.
+#   FA=0          flash attention: 0 (default), 1, or 0,1 to run both
+#   NCMOE=N       expert layers kept on CPU for MoE tiers (default 99 = all)
+#   NGL=N         layers on the GPUs (default 99; 0 = CPU only)
 #   THREADS=N     override thread count
 #   REPS=N        repetitions (default 3)
 
@@ -18,6 +21,8 @@ OUT="$REPO_DIR/docs/benchmarks.md"
 BENCH=/opt/llama.cpp/bin/llama-bench
 MODELS=/srv/llm/models
 FA="${FA:-0}"
+SM="${SM:-layer}"
+NGL="${NGL:-99}"
 NCMOE="${NCMOE:-99}"
 REPS="${REPS:-3}"
 PINNED="$(head -1 "$REPO_DIR/config/llama/PINNED" 2>/dev/null || echo unknown)"
@@ -35,19 +40,25 @@ header() {
 run_bench() {
   local tier="$1" threads extra=()
   [ -e "$MODELS/$tier.gguf" ] || { echo "Missing $MODELS/$tier.gguf" >&2; return 1; }
-  if [ "$tier" = "quality" ]; then
-    threads="${THREADS:-12}"
-    extra=(-ncmoe "$NCMOE")
-  else
-    threads="${THREADS:-2}"
+  case "$tier" in
+    quality|try-qwen4|try-gemma)   # MoE: experts in RAM, CPU does real work
+      threads="${THREADS:-12}"
+      [ "$NGL" != 0 ] && extra=(-ncmoe "$NCMOE") ;;
+    *)
+      threads="${THREADS:-2}" ;;
+  esac
+  [ "$NGL" = 0 ] && threads="${THREADS:-12}"
+  case "$SM" in layer|tensor) ;; *) echo "SM must be layer or tensor" >&2; exit 1 ;; esac
+  if [ "$SM" = tensor ] && [ "$FA" != 1 ]; then
+    echo "Tensor split needs flash attention: use SM=tensor FA=1" >&2; exit 1
   fi
   if systemctl is-active --quiet llama-server 2>/dev/null; then
     echo "llama-server is running and holds VRAM. Stop it first: sudo systemctl stop llama-server" >&2
     exit 1
   fi
-  echo "== llama-bench: $tier (threads $threads, fa $FA ${extra[*]:-})"
-  header "llama-bench $tier" "ngl 99, split layer, threads $threads, fa $FA ${extra[*]:-}"
-  "$BENCH" -m "$MODELS/$tier.gguf" -ngl 99 -sm layer -t "$threads" -fa "$FA" \
+  echo "== llama-bench: $tier (ngl $NGL, split $SM, threads $threads, fa $FA ${extra[*]:-})"
+  header "llama-bench $tier" "ngl $NGL, split $SM, threads $threads, fa $FA ${extra[*]:-}"
+  "$BENCH" -m "$MODELS/$tier.gguf" -ngl "$NGL" -sm "$SM" -t "$threads" -fa "$FA" \
     -p 512 -n 128 -r "$REPS" "${extra[@]}" -o md | tee -a "$OUT"
 }
 
@@ -101,9 +112,9 @@ run_ttft() {
 
 case "${1:-}" in
   all)                 for t in fast code quality; do run_bench "$t"; done ;;
-  fast|code|quality)   run_bench "$1" ;;
+  fast|code|quality|try-qwen4|try-gemma|try-maple) run_bench "$1" ;;
   ttft)                run_ttft ;;
-  *) echo "Usage: $0 all|fast|code|quality|ttft" >&2; exit 1 ;;
+  *) echo "Usage: $0 all|fast|code|quality|try-qwen4|try-gemma|try-maple|ttft" >&2; exit 1 ;;
 esac
 
 echo

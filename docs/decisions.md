@@ -37,6 +37,7 @@ Each entry: what was decided, why, and what would make us revisit it. Add new en
 ## D7. Private repo; TrashCanAI referenced, not copied (2026-12-08)
 
 **Why:** The TrashCanAI repository page shows no license, so its scripts are used as a reference only. Repo stays private until hostnames and IPs are cleaned out.
+**Update (2026-12-19):** TrashCanAI added a GPL-3.0 license on 2026-11-30. We still copy no code from it, only ideas and published numbers, so its license does not apply to this repo. This repo is now public under the MIT license (`LICENSE`). If code is ever copied from TrashCanAI, that code (and the repo) would have to be GPL-3.0.
 
 ## D8. Update firmware through Monterey before the wipe (2026-12-08)
 
@@ -115,9 +116,9 @@ The machine spends most of its running time waiting between questions, so 82 W s
 
 | Item | Why deferred | Trigger to revisit |
 |---|---|---|
-| Qwen4-35B-A3B (released 2026-12-04) | Too new; llama.cpp and Vulkan support on GCN 1.0 unproven. Same size class as the `quality` tier | After Phase 7 baseline exists and llama.cpp support has settled |
+| Qwen4-35B-A3B (released 2026-12-04) | Too new; llama.cpp and Vulkan support on GCN 1.0 unproven. Same size class as the `quality` tier | Picked up 2026-12-19 in Phase 9 (our llama.cpp b13120 supports it as `qwen4exp`) |
 | Mac Pro Omarchy plugin (nomdelasociete/omarchy-mac-pro-2013) | Runs a root helper, very low adoption, not needed for the core goal | If display or Wi-Fi problems show up on the desktop side |
-| YouTube source (video ID IDbTaNZjEfA) | Could not be read by the research tools | When a title or transcript is available |
+| YouTube source (video ID IDbTaNZjEfA) | Could not be read by the research tools | Covered 2026-12-19: transcripts of both devwithzachary videos (Part 1 and Part 2) were read for Phase 9 |
 | Remote access from outside the home (for example Tailscale) | Not needed now | If the machine needs to be used away from home |
 | OpenCode on Windows | Works on the Mac Pro; OpenCode does not document a Windows config path yet | When agent work on Windows files is needed |
 | Separate disk area (btrfs subvolume) for `/srv/llm/models`, outside snapshots | Chosen 2026-12-19: leave as is (option A). A far rollback removes the models (about 10 min to re-download); replaced models keep using disk space until their snapshots age out | If disk space gets tight, or after a rollback that cost a re-download |

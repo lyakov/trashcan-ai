@@ -1,0 +1,8 @@
+Summarize this email thread for a project manager. Use only facts stated in the thread; do not invent names, dates or details. A weekday such as "Monday" stays a weekday: do not turn it into a calendar date. Give:
+1. A summary in at most 3 sentences.
+2. Open action items as a table: What | Owner (by role) | Due date as written, or "none given" | Evidence.
+3. Risks or concerns, at most 3 bullets.
+
+Evidence rule (required): the input has one line per turn or message (the [Evidence] tags you write will be checked by a script), starting with [time or MSG n] and the speaker role, then a colon. After every decision, every action item, every risk, and every sentence that says who said, asked, offered or committed to something, add an evidence tag in exactly this form:
+[Evidence: <speaker role> @ <time or MSG n> "<5 to 15 words copied exactly from that line>"]
+Copy the speaker role exactly as written at the start of the line that contains the quote, not the person being talked about. Copy the words exactly, without changing them. In tables, put the evidence tag in a last column named Evidence. If you cannot find a line that supports a claim, leave the claim out or mark it [Inference].

@@ -68,6 +68,7 @@ A 5,360-token prompt takes about 23 s to read on `code` and 62 s on `quality`. L
 | 7 | [Benchmarks](docs/07-benchmarks.md) | Claude Code over SSH | [x] 2026-12-19 |
 | 8 | [Operations runbook](docs/08-operations.md) | Reference | [x] 2026-12-19 |
 | 9 | [Update 2026-12: tensor split, flash attention, trial models](docs/09-update-2026-12.md) | Claude Code over SSH | [x] 2026-12-20 (Qwen4 trial open, D15) |
+| 10 | [Notes pipeline with attribution check](docs/10-notes-pipeline.md) | You, on the Mac Pro | [ ] |
 
 Also: [Decisions and deferred items](docs/decisions.md), [Benchmarks](docs/benchmarks.md), [Hardware record](docs/hardware.md).
 

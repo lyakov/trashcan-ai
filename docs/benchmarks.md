@@ -496,3 +496,14 @@ Takeaway: on long input `quality-next` wrote 35% more and at 9.7 tok/s, so it to
 | meeting | quality-next | 1087 | 10000 | 5 | 5 | 0 | 0 | 0 |
 
 Reading (Claude, 2026-12-20): email works: quality and quality-next tagged their claims and every quote checked OK (quality-next 20 of 20, in 287 s against 98 s without evidence). fast and code (thinking off) mostly ignored the evidence rule, so they cannot be checked. Meeting notes failed: quality wrote no tags at all, and quality-next hit the 10,000-token answer limit (cut off) after only 5 tags, none on decisions or action items. A 30-minute transcript plus thinking plus tagged notes does not fit one pass in a 16k context.
+
+### Writing speed: 2026-12-20 12:31, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: short prompt and ~4k-token prompt, up to 700 tokens written, via http://127.0.0.1:8080
+
+| Tier | Context | Tokens written | Writing tok/s | Drafted | Accepted | Acceptance |
+|---|---|---|---|---|---|---|
+| quality-next | short | 700 | 11.3 | 0 | 0 | - |
+| quality-next | long | 700 | 10.4 | 0 | 0 | - |
+| quality-next-mtp | short | 700 | 13 | 641 | 378 | 58% |
+| quality-next-mtp | long | 700 | 12 | 656 | 370 | 56% |

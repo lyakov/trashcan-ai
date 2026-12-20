@@ -523,3 +523,30 @@ Settings: short prompt and ~4k-token prompt, up to 700 tokens written, via http:
 | meeting | quality-next | 1176 | 15070 | 42 | 42 | 0 | 72 | 72 | 0 | 0 |
 
 Reading (Claude, 2026-12-20): with thinking capped, both tiers extracted items from all 3 parts. quality-next covered every topic, decision and action in the meeting; all 42 items and all 72 quotes in the final notes checked OK, with owner and speaker kept apart correctly. quality's 19 "no evidence" items did have quotes, written as `@ [0:08]` or with "]" before the quote; the checker did not read those forms and now does. What the check cannot catch, seen in this run: a summary sentence that misstates its correct quote (a total given as the affected count), and an owner the transcript never names. Time: quality-next 1,176 s against 949 s for the unchecked single pass.
+
+### Writing speed: 2026-12-20 15:51, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: short prompt and ~4k-token prompt, up to 700 tokens written, via http://127.0.0.1:8080
+
+| Tier | Context | Tokens written | Writing tok/s | Drafted | Accepted | Acceptance |
+|---|---|---|---|---|---|---|
+| qn-ctx32k | short | 700 | 13.1 | 657 | 370 | 56% |
+| qn-ctx32k | long | 700 | 11.6 | 675 | 361 | 53% |
+| qn-cache2g | short | 700 | 7.9 | 662 | 368 | 55% |
+| qn-cache2g | long | 700 | 6.9 | 660 | 369 | 55% |
+| qn-cache4g | short | 700 | 10.5 | 673 | 362 | 53% |
+| qn-cache4g | long | 700 | 9.9 | 630 | 384 | 60% |
+| qn-onegpu | short | 700 | 13.6 | 620 | 388 | 62% |
+| qn-onegpu | long | 700 | 12.1 | 652 | 372 | 57% |
+
+### Time to first token: 2026-12-20 16:05, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
+
+| Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |
+|---|---|---|---|---|
+| quality-next | 5373 | 63.1 | 85 | 11.3 |
+| qn-ctx32k | 5373 | 63.1 | 85 | 13.4 |
+| qn-cache2g | 5373 | 63.4 | 84 | 7 |
+| qn-cache4g | 5373 | 62.6 | 85 | 9 |
+| qn-onegpu | 5373 | 60.8 | 88 | 12 |

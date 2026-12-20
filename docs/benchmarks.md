@@ -514,3 +514,10 @@ Settings: short prompt and ~4k-token prompt, up to 700 tokens written, via http:
 |---|---|---|---|---|---|---|---|---|---|---|
 | meeting | quality | 1793 | 23659 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | meeting | quality-next | 1480 | 19914 | 10 | 10 | 0 | 39 | 39 | 0 | 0 |
+
+### Notes pipeline with attribution check (2026-12-20 14:18): input and notes kept private
+
+| Mode | Tier | Seconds | Tokens written | Items extracted | Items verified | Items needing review | Quotes in final text | OK | Wrong speaker | Not found |
+|---|---|---|---|---|---|---|---|---|---|---|
+| meeting | quality | 890 | 10724 | 28 | 9 | 19 | 9 | 9 | 0 | 0 |
+| meeting | quality-next | 1176 | 15070 | 42 | 42 | 0 | 72 | 72 | 0 | 0 |

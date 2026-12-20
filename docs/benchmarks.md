@@ -295,3 +295,12 @@ Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
 |---|---|---|---|---|
 | code | 5360 | 22.9 | 233 | 23.2 |
 | quality | 5360 | 67.3 | 79 | 14 |
+
+### Time to first token: 2026-12-19 21:48, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
+
+| Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |
+|---|---|---|---|---|
+| code | 5360 | 22.9 | 233 | 23.3 |
+| quality | 5360 | 62.2 | 86 | 14.3 |

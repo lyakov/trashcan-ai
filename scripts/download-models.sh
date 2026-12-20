@@ -56,4 +56,17 @@ fi
 ln -sfn "$file" "$MODELS_DIR/$tier.gguf"
 echo
 echo "Linked $MODELS_DIR/$tier.gguf -> $file"
+
+# Split models: llama.cpp finds part 2 by swapping the part number in the
+# name it was given, so a plain "$tier.gguf" link cannot load them. Add one
+# link per part with the part number kept, and point presets at part 1.
+if [[ "$file" =~ -00001-of-([0-9]{5})\.gguf$ ]]; then
+  total="${BASH_REMATCH[1]}"
+  for part in "${file%-00001-of-*}"-*-of-"$total".gguf; do
+    n="$(echo "$part" | sed -E 's/.*-([0-9]{5})-of-[0-9]{5}\.gguf$/\1/')"
+    ln -sfn "$part" "$MODELS_DIR/$tier-$n-of-$total.gguf"
+    echo "Linked $MODELS_DIR/$tier-$n-of-$total.gguf -> $part"
+  done
+  echo "Split model: in models.ini use model = $MODELS_DIR/$tier-00001-of-$total.gguf"
+fi
 du -h "$file" | cut -f1

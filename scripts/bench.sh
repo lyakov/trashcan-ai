@@ -58,7 +58,7 @@ run_bench() {
   fi
   echo "== llama-bench: $tier (ngl $NGL, split $SM, threads $threads, fa $FA ${extra[*]:-})"
   header "llama-bench $tier" "ngl $NGL, split $SM, threads $threads, fa $FA ${extra[*]:-}"
-  "$BENCH" -m "$MODELS/$tier.gguf" -ngl "$NGL" -sm "$SM" -t "$threads" -fa "$FA" \
+  "$BENCH" -m "$(readlink -f "$MODELS/$tier.gguf")" -ngl "$NGL" -sm "$SM" -t "$threads" -fa "$FA" \
     -p 512 -n 128 -r "$REPS" "${extra[@]}" -o md | tee -a "$OUT"
 }
 

@@ -56,7 +56,7 @@ for cfg in $CONFIGS; do
   sm="${cfg%%:*}"; fa="${cfg##*:}"
   echo "== $tier: split $sm, flash attention $fa ($CHUNKS chunks; about 1 to 3 minutes)"
   t0=$SECONDS
-  log="$("$PPL_BIN" -m "$MODELS/$tier.gguf" -f "$text" -c 512 --chunks "$CHUNKS" \
+  log="$("$PPL_BIN" -m "$(readlink -f "$MODELS/$tier.gguf")" -f "$text" -c 512 --chunks "$CHUNKS" \
           -ngl 99 -sm "$sm" -fa "$( [ "$fa" = 1 ] && echo on || echo off )" \
           -t "$threads" "${extra[@]}" 2>&1)" || {
     echo "   FAILED. Last lines:"; printf '%s\n' "$log" | tail -8

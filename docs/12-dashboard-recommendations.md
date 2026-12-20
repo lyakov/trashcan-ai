@@ -1,0 +1,205 @@
+# TrashCan AI dashboard improvement recommendations
+
+**Proposed Phase 12 · December 20, 2026 · Design proposal**
+
+Start with persistent request history, side-by-side benchmark comparisons and rules for identifying likely bottlenecks. These three features will help determine which changes improve `quality-next` on the 2013 Mac Pro. The proposed dashboard should measure its own overhead as well.
+
+## Current dashboard
+
+The [web dashboard](https://github.com/lyakov/trashcan-ai/blob/main/dashboard/dash.py) already shows power, CPU, dual GPU activity, cooling, memory, model residency, services and live inference. It tracks reading progress, writing speed, context use and multi-token prediction (MTP) acceptance. The last 20 completed requests include cache reuse, throughput, server time and truncation indicators.
+
+The [sensor helper](https://github.com/lyakov/trashcan-ai/blob/main/dashboard/sensord.py) collects live hardware readings every two seconds. Completed request records can arrive up to 20 seconds later. The dashboard retains 24 hours of history. Show a separate freshness timestamp for each source so a delayed log entry does not look like a service failure.
+
+## Navigation and overview
+
+| View | Main question | What to show |
+|---|---|---|
+| Overview | What is happening now? | Active model, request phase, progress, speeds, context, hardware and warnings |
+| Inference | Where did the request spend its time? | Phase timings, cache reuse, MTP and finish reason |
+| Hardware | Which resource needs investigation? | Per-core activity, clocks, both GPUs, memory, storage, power and temperatures |
+| Benchmarks | Which configuration performed better? | Matched runs, configuration differences and target progress |
+| Workloads | Which step delayed the report? | Pipeline stage, elapsed time, tokens and evidence checks |
+| History | When did performance change? | Searchable requests, configuration changes, service events and alerts |
+
+Place the active request above the hardware cards. Distinguish live speed from the last completed request. When idle, show the last completion time. On a narrow screen, keep model, phase, progress and warnings visible first.
+
+**Illustrative active request.** With 1,280 tokens generated against a 4,096-token limit at 13.1 tokens/s, reaching the limit would take about another 215 seconds at the same rate. Label this “Time to token limit at current speed.” The model may finish earlier or slow down. Omit the estimate when the limit or speed is unknown.
+
+## Ten recommended improvements
+
+### 1. Track performance targets
+
+Use separate baselines for each model, workload, prompt length and cache state. The figures below come from the [December 20 benchmarks](https://github.com/lyakov/trashcan-ai/blob/main/docs/benchmarks.md). Targets are proposed goals.
+
+| Metric | Recorded baseline | 2× speed target |
+|---|---:|---:|
+| Fresh reading, 5,373 tokens | 85 tokens/s | 170 tokens/s |
+| Short-prompt writing, 32K preset | 13.1 tokens/s | 26.2 tokens/s |
+| Long-prompt writing, 32K preset | 11.6 tokens/s | 23.2 tokens/s |
+| Checked notes for a 30-minute meeting | 19 min 36 s | 9 min 48 s |
+
+Show the rolling median, sample size, best result, change from baseline and remaining gap. For throughput, divide current speed by baseline speed. For elapsed time, divide baseline time by current time. A 2× speedup means a 50% reduction in elapsed time for the same work.
+
+### 2. Identify possible bottlenecks
+
+Use local rules. Show observations, a possible explanation, confidence and a suggested test. Avoid running another model during measurement.
+
+| Observation | Possible cause | Next test |
+|---|---|---|
+| Busy CPU, lightly loaded GPUs | CPU expert calculations | Compare thread counts with the same prompt |
+| Busy GPUs, lightly loaded CPU | GPU compute limit | Compare processing phase and GPU clocks |
+| Bandwidth near measured capacity | Memory traffic | Compare expert quantizations |
+| Sustained difference between GPUs | Uneven work distribution | Inspect layer placement and VRAM use |
+| Rising temperature and falling speed | Thermal throttling | Check clock changes under sustained load |
+| Disk reads during generation | Paging or model file access | Check major page faults and cache residency |
+| Low MTP acceptance | Draft verification overhead | Compare matched runs with MTP disabled |
+| Slower generation at longer contexts | Context processing cost | Repeat at fixed context lengths |
+
+### 3. Compare benchmark runs
+
+| Configuration | Long read, tokens/s | Short write, tokens/s | Short MTP acceptance | Short write change |
+|---|---:|---:|---:|---:|
+| 32K baseline | 85 | 13.1 | 56% | Baseline |
+| 2 GB dynamic GPU cache | 84 | 7.9 | 55% | −39.7% |
+| 4 GB dynamic GPU cache | 85 | 10.5 | 53% | −19.8% |
+| Single GPU | 88 | 13.6 | 62% | +3.8% |
+
+Reading and writing come from separate tests at 16:05 and 15:51. Preserve both run IDs. The small single-GPU difference merits repeat testing before changing defaults.
+
+Allow filtering by model, quantization, thread counts, batch sizes, context, GPU placement, MTP settings, llama.cpp build, prompt length and date. Highlight changed settings between selected runs. Flag different workloads, cache states or output lengths before ranking results.
+
+### 4. Break down request time
+
+Expand each request row to show queue time, model loading, prompt processing, first-token latency, generation, total elapsed time, cached tokens and finish reason. Keep client and server timings separate. First-token latency overlaps other phases and must not be added to their total.
+
+Use completed logs for final counts and live slot data for progress. Add client timing for streaming first-token measurements where needed. Mark missing data as unavailable. Monitor only the loaded model.
+
+### 5. Measure memory bandwidth
+
+Check which memory-controller counters the Xeon and Linux installation expose. If supported, chart reads, writes and combined GB/s against measured sustainable bandwidth. Add major page faults, swap activity and SSD throughput. If counters are unavailable, show a separate reference benchmark. RAM occupancy alone cannot establish saturation.
+
+### 6. Measure MTP effectiveness
+
+Show draft length, drafted, accepted and rejected counts, acceptance percentage and speed change against comparable runs without MTP. For example, 370 accepted out of 657 drafted leaves 287 rejected and gives 56.3% acceptance. Earlier tests recorded 11.3 versus 13.0 tokens/s, about a 15% gain. Keep the earlier comparison separate from live acceptance data.
+
+Chart acceptance alongside generation speed and total request time. Select settings by workload completion time and answer quality.
+
+### 7. Monitor meeting notes and document processing
+
+Show cleaning, splitting, extraction for each part, evidence verification, report generation and final validation. For each stage, record start time, duration, tokens processed, tokens generated, status and failure category.
+
+The reference meeting took 1,176 seconds and generated 15,070 tokens. All 42 extracted items passed the evidence check. All 72 final quotes matched, with zero wrong speakers. Preserve checks for unsupported claims, incorrect numbers and unnamed owners. A matching quote cannot establish that the summary interpreted it correctly.
+
+Use opaque job IDs. Exclude transcripts, filenames, names, prompts and generated text from storage, logs and exports.
+
+### 8. Estimate energy and operating costs
+
+Integrate sampled system watts over elapsed seconds and divide by 3,600 to obtain watt-hours. Track energy per request, Wh per 1,000 generated tokens, tokens per Wh, daily consumption and estimated monthly cost. Separate idle and active power. Label the SMC reading as an estimate and flag missing samples.
+
+For illustration, 215 W sustained for 1,176 seconds uses about 70.2 Wh. At a configurable $0.30/kWh, that costs about $0.021 per meeting or $2.11 per 100 meetings.
+
+### 9. Persist history and support exports
+
+Use SQLite outside the Git repository. Batch writes and run retention cleanup away from benchmark runs. Keep the most recent requests visible while allowing older records to be searched.
+
+| Record | Resolution | Proposed retention |
+|---|---|---|
+| Live telemetry | 2 seconds | 24 hours |
+| Historical trends | 1 minute | 30 days |
+| Long-term trends | 1 hour | 1 year |
+| Request statistics | Per request | 90 days |
+| Benchmark results | Per run | Indefinite |
+| Configuration changes | Per change | Indefinite |
+
+Export filtered results as CSV for Excel or Tableau, JSON for analysis and Markdown for reports. Include units, time zone, date range and configuration ID. Store only approved numeric and categorical fields. Exclude secrets and raw server responses.
+
+### 10. Flag regressions and failures
+
+These are starting thresholds for calibration. Require enough comparable samples before issuing performance warnings. Suppress duplicates and show recovery time.
+
+| Signal | Initial rule |
+|---|---|
+| Reading slowdown | 20% below matched baseline |
+| Writing slowdown | 15% below matched baseline |
+| MTP acceptance | Below 35% across a sufficient sample |
+| Context use | Warning at 80%, critical at 95% |
+| Truncation or service failure | Flag on detection |
+| Unexpected model reload | Record event |
+| Live hardware sensors stale | Older than 10 seconds |
+| Swap activity | Sustained during inference |
+| GPU imbalance | Difference above 30 percentage points for 60 seconds |
+
+## Charts and visual design
+
+Keep power, temperature, writing speed and load charts. Add reading speed, generation versus context length, CPU versus generation speed, GPU balance, MTP acceptance versus speed, prompt reuse, energy efficiency, request duration distribution, model comparisons and benchmark trends.
+
+Offer 15-minute, 1-hour, 6-hour, 24-hour, 7-day and 30-day ranges. Use matching time axes, visible units and gaps for missing readings. Provide sortable tables, expandable details, tooltips, full-screen mode, pause and resume controls, and a last-update timestamp.
+
+| Element | Proposed colors |
+|---|---|
+| Background, cards, borders | `#0B1120`, `#111C2E`, `#243247` |
+| Primary and secondary text | `#F1F5F9`, `#94A3B8` |
+| Reading, writing, MTP | `#38BDF8`, `#2DD4BF`, `#A78BFA` |
+| Healthy, warning, critical | `#4ADE80`, `#FBBF24`, `#F87171` |
+
+Pair colors with labels and symbols so every status remains readable without color.
+
+## Proposed architecture
+
+```mermaid
+flowchart TD
+    A[Sensor helper] --> B[Telemetry collector]
+    C[Loaded model] --> B
+    B --> D[SQLite]
+    E[Benchmark results] --> D
+    F[Pipeline statistics] --> D
+    D --> G[Analysis and alerts]
+    G --> H[Read-only API]
+    H --> I[Web dashboard]
+    H --> J[Terminal view]
+    H --> K[Exports]
+```
+
+Keep the privileged sensor helper isolated from the network and run the web service without root privileges. Maintain local operation without cloud services or external script dependencies. Preserve the existing API and terminal view during migration.
+
+| Proposed location under dashboard/ | Responsibility |
+|---|---|
+| dash.py and sensord.py | Existing API, live collection and hardware sensors |
+| storage.py | SQLite schema, retention and aggregation |
+| analysis.py and alerts.py | Matched comparisons, diagnostic rules and alerts |
+| benchmarks.py and workloads.py | Import run and stage statistics |
+| export.py | Filtered CSV, JSON and Markdown |
+| static/index.html and static/dashboard.css | Layout and responsive styling |
+| static/dashboard.js and static/charts.js | Interaction, refresh and charts |
+
+## Proposed implementation sequence
+
+| Phase | Deliverable | Priority |
+|---|---|---|
+| 12.1 | Separate frontend assets from the Python server | High |
+| 12.2 | Persistent request and telemetry history | Critical |
+| 12.3 | Overview and active request panel | High |
+| 12.4 | Inference and MTP analysis | Critical |
+| 12.5 | Benchmark comparison and target tracking | Critical |
+| 12.6 | Hardware diagnostics | High |
+| 12.7 | Pipeline stage monitoring | High |
+| 12.8 | Alerts and regression detection | High |
+| 12.9 | Energy and cost estimates | Medium |
+| 12.10 | Exports, validation and documentation | High |
+
+### Acceptance tests
+
+1. Restart the dashboard and verify that retained history survives without duplicate request records.
+2. Replay the reference benchmark rows and verify the percentage changes, units and workload labels.
+3. Simulate stale sensors, a delayed completion log and an interrupted request. Confirm that each appears distinctly.
+4. Check that an idle dashboard never loads a model. Inspect database rows and exports for sensitive content.
+5. Alternate identical warmed runs with monitoring enabled and disabled. Compare median reading and writing speeds. Aim for less than 1% overhead. If natural variation obscures that difference, report the result as inconclusive.
+6. Confirm that the terminal view still works and that key metrics remain visible on desktop and mobile.
+
+## Project references
+
+- [Operations runbook, section 8.8](https://github.com/lyakov/trashcan-ai/blob/main/docs/08-operations.md)
+- [Model presets](https://github.com/lyakov/trashcan-ai/blob/main/config/llama/models.ini)
+- [Architectural decisions](https://github.com/lyakov/trashcan-ai/blob/main/docs/decisions.md)
+- [Notes pipeline](https://github.com/lyakov/trashcan-ai/blob/main/scripts/notes-pipeline.sh)
+- [Evidence verification](https://github.com/lyakov/trashcan-ai/blob/main/docs/10-notes-pipeline.md)

@@ -435,3 +435,13 @@ Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
 | Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |
 |---|---|---|---|---|
 | quality-next | 5373 | 59.6 | 90 | 10.4 |
+
+### Summarization test (2026-12-20 08:55): input kept private, see D16 or the session notes for scores
+
+| Tier | Seconds | Tokens written | tok/s | Thinking (characters) |
+|---|---|---|---|---|
+| fast | 15 | 245 | 27.4 | 0 |
+| code | 20 | 263 | 24.4 | 0 |
+| code-think | 169 | 3918 | 24 | 15589 |
+| quality | 182 | 2358 | 14.1 | 9037 |
+| quality-next | 98 | 941 | 11.2 | 2208 |

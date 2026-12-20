@@ -427,3 +427,11 @@ Text: README.md + docs/0*.md, 12 chunks of 512 tokens, threads 12 -ncmoe 99
 |---|---|---|---|---|---|
 | layer | 0 | 4.9275 | +0.00% | 100 | OK |
 | layer | 1 | 4.9169 | -0.22% | 96 | OK |
+
+### Time to first token: 2026-12-20 08:18, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
+
+| Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |
+|---|---|---|---|---|
+| quality-next | 5373 | 59.6 | 90 | 10.4 |

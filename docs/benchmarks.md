@@ -554,3 +554,19 @@ Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
 #### Memory bandwidth while writing (Phase 11.1, 2026-12-20)
 
 Memory controller counters (`./scripts/membw.sh watch 240`) during `./scripts/bench.sh write quality-next` (13.0 and 12.5 tok/s written): total memory traffic median about 8 GB/s, maximum 9.5 GB/s (8 counters read). Compared with the reference measured on the same day (copy 31.0, triad 35.2 GB/s), writing uses about 25 to 30% of what the memory delivers. **Writing is limited by the CPU, not memory bandwidth.** (The read/write split from this first run is not valid; a script bug counted writes as reads. The total is correct. Fixed in `480a805`.)
+### Memory bandwidth reference (2026-12-20 17:45)
+
+STREAM-style test, 12 threads, 4 x 16 GB DDR3-1866: copy 30.8 GB/s, triad 35.4 GB/s (theoretical peak about 59.7 GB/s).
+
+### Writing speed: 2026-12-20 17:50, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: short prompt and ~4k-token prompt, up to 700 tokens written, via http://127.0.0.1:8080
+
+| Tier | Context | Tokens written | Writing tok/s | Drafted | Accepted | Acceptance |
+|---|---|---|---|---|---|---|
+| quality-next | short | 700 | 13 | 654 | 371 | 56% |
+| quality-next | long | 700 | 12.5 | 634 | 381 | 60% |
+
+### Memory bandwidth reference (2026-12-20 18:01)
+
+STREAM-style test, 12 threads, 4 x 16 GB DDR3-1866: copy 31.0 GB/s, triad 35.2 GB/s (theoretical peak about 59.7 GB/s).

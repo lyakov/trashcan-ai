@@ -167,3 +167,105 @@ build: 1352b6e50 (13120)
 | Idle hottest GPU | 45 C | 44 C |
 | code pp512 / tg128 | 147.5 / 19.7 (Phase 7) | 147.46 / 19.61 |
 | quality pp512 / tg128 | 86.3 / 16.0 (Phase 7) | 85.04 / 15.33 |
+
+### llama-bench fast: 2026-12-19 21:16, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split layer, threads 2, fa 0,1 
+
+| model                          |       size |     params | backend    | ngl | threads |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ------: | --: | --------------: | -------------------: |
+| qwen35 4B Q4_K - Medium        |   2.54 GiB |     4.21 B | Vulkan     |  99 |       2 |   0 |           pp512 |        273.34 ± 0.03 |
+| qwen35 4B Q4_K - Medium        |   2.54 GiB |     4.21 B | Vulkan     |  99 |       2 |   0 |           tg128 |         27.51 ± 0.04 |
+| qwen35 4B Q4_K - Medium        |   2.54 GiB |     4.21 B | Vulkan     |  99 |       2 |   1 |           pp512 |        267.31 ± 0.09 |
+| qwen35 4B Q4_K - Medium        |   2.54 GiB |     4.21 B | Vulkan     |  99 |       2 |   1 |           tg128 |         26.22 ± 0.02 |
+
+build: 1352b6e50 (13120)
+
+### llama-bench fast: 2026-12-19 21:17, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split tensor, threads 2, fa 1 
+
+| model                          |       size |     params | backend    | ngl | threads |     sm |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ------: | -----: | --: | --------------: | -------------------: |
+| qwen35 4B Q4_K - Medium        |   2.54 GiB |     4.21 B | Vulkan     |  99 |       2 | tensor |   1 |           pp512 |        450.18 ± 0.85 |
+| qwen35 4B Q4_K - Medium        |   2.54 GiB |     4.21 B | Vulkan     |  99 |       2 | tensor |   1 |           tg128 |         28.14 ± 0.31 |
+
+build: 1352b6e50 (13120)
+
+### llama-bench code: 2026-12-19 21:17, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split layer, threads 2, fa 0,1 
+
+| model                          |       size |     params | backend    | ngl | threads |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ------: | --: | --------------: | -------------------: |
+| qwen35 9B Q4_K - Medium        |   5.28 GiB |     8.95 B | Vulkan     |  99 |       2 |   0 |           pp512 |        147.47 ± 0.02 |
+| qwen35 9B Q4_K - Medium        |   5.28 GiB |     8.95 B | Vulkan     |  99 |       2 |   0 |           tg128 |         19.62 ± 0.02 |
+| qwen35 9B Q4_K - Medium        |   5.28 GiB |     8.95 B | Vulkan     |  99 |       2 |   1 |           pp512 |        145.69 ± 0.06 |
+| qwen35 9B Q4_K - Medium        |   5.28 GiB |     8.95 B | Vulkan     |  99 |       2 |   1 |           tg128 |         18.91 ± 0.01 |
+
+build: 1352b6e50 (13120)
+
+### llama-bench code: 2026-12-19 21:18, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split tensor, threads 2, fa 1 
+
+| model                          |       size |     params | backend    | ngl | threads |     sm |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ------: | -----: | --: | --------------: | -------------------: |
+| qwen35 9B Q4_K - Medium        |   5.28 GiB |     8.95 B | Vulkan     |  99 |       2 | tensor |   1 |           pp512 |        253.20 ± 0.14 |
+| qwen35 9B Q4_K - Medium        |   5.28 GiB |     8.95 B | Vulkan     |  99 |       2 | tensor |   1 |           tg128 |         24.23 ± 0.50 |
+
+build: 1352b6e50 (13120)
+
+### llama-bench quality: 2026-12-19 21:19, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split layer, threads 12, fa 0,1 -ncmoe 99
+
+| model                          |       size |     params | backend    | ngl |  n_cpu_moe |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ---------: | --: | --------------: | -------------------: |
+| qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         99 |   0 |           pp512 |         85.92 ± 1.10 |
+| qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         99 |   0 |           tg128 |         14.76 ± 0.34 |
+| qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         99 |   1 |           pp512 |         85.11 ± 0.27 |
+| qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         99 |   1 |           tg128 |         13.80 ± 0.22 |
+
+build: 1352b6e50 (13120)
+
+### llama-bench quality: 2026-12-19 21:21, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split tensor, threads 12, fa 1 -ncmoe 99
+
+| model                          |       size |     params | backend    | ngl |  n_cpu_moe |     sm |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ---------: | -----: | --: | --------------: | -------------------: |
+| qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         99 | tensor |   1 |           pp512 |         77.52 ± 1.34 |
+| qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         99 | tensor |   1 |           tg128 |         11.61 ± 0.25 |
+
+build: 1352b6e50 (13120)
+
+### Perplexity check fast: 2026-12-19 21:23, llama.cpp b13120
+
+Text: README.md + docs/0*.md, 12 chunks of 512 tokens, threads 2 
+
+| Split | Flash attention | PPL | Diff vs first row | Time (s) | Verdict |
+|---|---|---|---|---|---|
+| layer | 0 | 9.1248 | +0.00% | 25 | OK |
+| layer | 1 | 9.1247 | -0.00% | 25 | OK |
+| tensor | 1 | 9.1247 | -0.00% | 20 | OK |
+
+### Perplexity check code: 2026-12-19 21:25, llama.cpp b13120
+
+Text: README.md + docs/0*.md, 12 chunks of 512 tokens, threads 2 
+
+| Split | Flash attention | PPL | Diff vs first row | Time (s) | Verdict |
+|---|---|---|---|---|---|
+| layer | 0 | 7.6204 | +0.00% | 42 | OK |
+| layer | 1 | 7.6205 | +0.00% | 43 | OK |
+| tensor | 1 | 7.6205 | +0.00% | 31 | OK |
+
+### Perplexity check quality: 2026-12-19 21:29, llama.cpp b13120
+
+Text: README.md + docs/0*.md, 12 chunks of 512 tokens, threads 12 -ncmoe 99
+
+| Split | Flash attention | PPL | Diff vs first row | Time (s) | Verdict |
+|---|---|---|---|---|---|
+| layer | 0 | 6.4851 | +0.00% | 90 | OK |
+| layer | 1 | 6.4852 | +0.00% | 92 | OK |
+| tensor | 1 | 6.4955 | +0.16% | 86 | OK |

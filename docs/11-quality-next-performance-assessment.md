@@ -289,3 +289,11 @@ git add docs/benchmarks.md && git commit -m "11.2b-11.3: micro-batch and MTP dra
 **Verify:** a reading-time row per preset and a writing row pair per draft length; no memory errors. Watch both cards' VRAM on the dashboard: neither should pass about 5.8 GB.
 
 **Decide (D19):** adopt the micro-batch size with the shortest long-prompt time that loads without memory errors, for both quality tiers; adopt a draft length only if writing is 10% or more faster than draft 2.
+
+### 11.2b and 11.3 Result (2026-12-20, server)
+
+5,360-token prompt reading time: `quality` 62.6 s to **34.8 s** (micro-batch 2048); `quality-next` 63.3 s to 40.6 s (2048) and **37.9 s** (4096). `llama-bench` at 4096: 179 tok/s on a 4,096-token prompt. MTP draft length: 1 gave +2% (below the 10% bar), 3 was slower. Applied as D19; test presets removed.
+
+### 11.5 Apply (done as D19) and new notes-pipeline baseline
+
+The next step is a notes-pipeline run with D19 in place. Its time is the new baseline for 11.4 (target 588 s or less, was 1,176 s).

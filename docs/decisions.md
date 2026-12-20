@@ -237,3 +237,28 @@ What 128 GB would add: room for models of about 60 to 100 GB (for example MoE mo
 | OpenCode on Windows | Works on the Mac Pro; OpenCode does not document a Windows config path yet | When agent work on Windows files is needed |
 | Separate disk area (btrfs subvolume) for `/srv/llm/models`, outside snapshots | Chosen 2026-12-19: leave as is (option A). A far rollback removes the models (about 10 min to re-download); replaced models keep using disk space until their snapshots age out | If disk space gets tight, or after a rollback that cost a re-download |
 | Claude Code against the local models (`clients/claude-local.sh`) | Experimental; Claude Code prompts are very large for this machine | After Phase 7 shows prompt-reading speed |
+
+## D19. Larger micro-batches for prompt reading on the quality tiers; MTP draft length stays 2 (2026-12-20)
+
+**Decision:** `quality` reads prompts in micro-batches of 2048 tokens and `quality-next` in micro-batches of 4096 (llama.cpp default: 512). Threads stay at 12. MTP draft length stays at 2.
+
+**Why:** Phase 11.1 showed writing is CPU-limited. Phase 11.2 looked for CPU settings that help:
+
+| Test (5,360-token prompt, server) | Reading time | Reading speed |
+|---|---|---|
+| quality, micro-batch 512 (before) | 62.6 s | 85 tok/s |
+| quality, micro-batch 2048 | **34.8 s** | 153 tok/s |
+| quality-next, micro-batch 512 (before) | 63.3 s | 84 tok/s |
+| quality-next, micro-batch 2048 | 40.6 s | 132 tok/s |
+| quality-next, micro-batch 4096 | **37.9 s** | 141 tok/s |
+
+With the experts in RAM, the CPU goes through the expert weights once per micro-batch. A larger micro-batch means fewer passes over the same weights for one prompt. The cost is larger GPU work buffers; both sizes loaded without memory errors.
+
+**Rejected:**
+- Thread counts other than 12: writing 11.0 to 12.0 tok/s for 6 to 16 threads (12 is within noise of the best); reading the same for 8 to 24.
+- MTP draft length 1: 13.2 / 12.2 tok/s (short / long prompt) against 12.9 / 12.0 for length 2, about 2%, below the 10% bar set in advance. Length 3: 12.3 / 10.5, slower (acceptance fell to 42 to 49%).
+- Micro-batch 4096 for `quality` was not tested; 2048 already gave the larger gain on that tier.
+
+**Not changed:** writing speed (12 to 14 tok/s). Writing is one token at a time, so batch size does not affect it.
+
+**Undo:** remove the `batch-size` and `ubatch-size` lines from both presets and reinstall `models.ini`.

@@ -241,3 +241,20 @@ Then, with two tmux panes (prefix, then `v`):
 **Verify:** a reference line (copy and triad GB/s) in `docs/benchmarks.md`; `uncore_imc_0` to `uncore_imc_3` listed; the watch prints read, write and total GB/s. If no `uncore_imc` devices are listed, the kernel does not expose the counters and the comparison falls back to the reference alone.
 
 **How to read it:** bandwidth during writing at 70% or more of the reference means memory is the limit (a smaller quant is the lever). Far below means the CPU is the limit (threads and batching are the levers).
+
+### 11.1 Result (2026-12-20)
+
+| Measure | GB/s |
+|---|---|
+| Theoretical peak, 4 channels DDR3-1866 | 59.7 |
+| Measured maximum (`membw.sh ref`) | 31.0 copy, 35.2 triad |
+| Used while quality-next writes | 8 to 9.5 |
+
+**Writing is CPU-limited.** It uses 25 to 30% of the measured bandwidth. Effect on the plan:
+
+| Step | Change |
+|---|---|
+| 11.2 threads and batches | More important: the CPU is the limit, so how its cores are used is the main lever |
+| 11.3 MTP draft length | Unchanged. A CPU limit explains why MTP gains only 15%: checking several tokens at once saves memory reads, not compute |
+| 11.6 smaller quant | Lower expectation for writing speed: the CPU does similar work per weight, and 3-bit formats take more work to unpack. Still run, behind the quality gate |
+| D17 (128 GB) | Its reason 2 was wrong and has been corrected; the decision stands because 64 GB is enough |

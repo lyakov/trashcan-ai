@@ -550,3 +550,7 @@ Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
 | qn-cache2g | 5373 | 63.4 | 84 | 7 |
 | qn-cache4g | 5373 | 62.6 | 85 | 9 |
 | qn-onegpu | 5373 | 60.8 | 88 | 12 |
+
+#### Memory bandwidth while writing (Phase 11.1, 2026-12-20)
+
+Memory controller counters (`./scripts/membw.sh watch 240`) during `./scripts/bench.sh write quality-next` (13.0 and 12.5 tok/s written): total memory traffic median about 8 GB/s, maximum 9.5 GB/s (8 counters read). Compared with the reference measured on the same day (copy 31.0, triad 35.2 GB/s), writing uses about 25 to 30% of what the memory delivers. **Writing is limited by the CPU, not memory bandwidth.** (The read/write split from this first run is not valid; a script bug counted writes as reads. The total is correct. Fixed in `480a805`.)

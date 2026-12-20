@@ -53,6 +53,9 @@ def short_time(t):
     return f"{parts[0]}:{parts[1]:02d}:{parts[2]:02d}"
 
 
+HEADER_LINES = []   # title, date and length lines before the first speaker
+
+
 def parse_teams(lines):
     turns, who, t, buf = [], None, None, []
     for raw in lines:
@@ -60,6 +63,9 @@ def parse_teams(lines):
         if not line or line == "[]":
             continue
         m = TEAMS_HEADER.match(line)
+        if who is None and not (m and not re.search(r"[.?!,;]$", m.group("who"))):
+            HEADER_LINES.append(line)
+            continue
         # A header line is short and has no sentence punctuation before the time.
         if m and len(m.group("who")) <= 60 and not re.search(r"[.?!,;]$", m.group("who")):
             if who is not None:
@@ -95,7 +101,8 @@ def clean_meeting(path):
     turns = parse_vtt(lines) if any(VTT_TIME.match(l.strip()) for l in lines[:50]) else parse_teams(lines)
     if not turns:
         sys.exit("No speaker turns found. Expected Teams lines like 'Name 12:13' or a WEBVTT file.")
-    out, prev_text = [], ""
+    out = [f"# {h}" for h in HEADER_LINES[:5]]
+    prev_text = ""
     for t, who, text in turns:
         text = re.sub(r"\s+", " ", text).strip()
         if not text:

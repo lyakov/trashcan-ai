@@ -110,6 +110,7 @@ def main():
     ap.add_argument("cleaned")
     ap.add_argument("notes")
     ap.add_argument("-o", "--output")
+    ap.add_argument("--json", help="also write per-quote results as JSON to this file")
     a = ap.parse_args()
     turns = load_turns(a.cleaned)
 
@@ -119,6 +120,11 @@ def main():
             status, actual, note = check(turns, m.group("who"), m.group("loc"), m.group("quote"))
             counts[status] = counts.get(status, 0) + 1
             rows.append((status, ln, m.group("who").strip(), m.group("loc"), m.group("quote").strip(), actual, note))
+
+    if a.json:
+        import json
+        json.dump([{"status": r[0], "line": r[1], "cited": r[2], "at": r[3], "quote": r[4],
+                    "found": r[5], "detail": r[6]} for r in rows], open(a.json, "w", encoding="utf-8"), indent=1)
 
     order = {"WRONG SPEAKER": 0, "NOT FOUND": 1, "TOO SHORT": 2, "OK": 3}
     rows.sort(key=lambda r: (order[r[0]], r[1]))

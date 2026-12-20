@@ -10,22 +10,32 @@ In the Phase 9 tests, both `quality` and `quality-next` put correct words in the
 
 ## How it works
 
+**Email threads** (one model call):
+
 ```
-transcript or thread (in private/)
-   |  A. scripts/notes/clean_input.py: one line per turn, "[12:13] Role: words"
-   v
-cleaned.txt ----> model, with prompts/<mode>-evidence.txt
-   |                 every decision, action and risk ends with
-   |                 [Evidence: Role @ 12:13 "exact words"]
-   v                 |
-   C. scripts/notes/check_attribution.py  <---+
-   v
-check report: OK | WRONG SPEAKER (shows who really said it) | NOT FOUND | TOO SHORT
+thread (in private/) -> A. clean_input.py email -> model + prompts/email-summary-evidence.txt
+                     -> C. check_attribution.py -> check report
+```
+
+**Meetings** (option A, extract then write). A single call did not fit: a 30-minute transcript plus thinking plus tagged notes ran past the token limit (first run, `docs/benchmarks.md`).
+
+```
+transcript (in private/)
+  -> A. clean_input.py meeting: one line per turn, "[12:13] Role: words"
+  -> meeting_steps.py split: parts of about 1,100 words (1 line overlap)
+  -> B1. per part, prompts/meeting-extract.txt: table of decisions, actions,
+         risks and questions, each with [Evidence: Role @ time "exact words"]
+  -> C1. check_attribution.py + meeting_steps.py annotate: each item marked
+         VERIFIED, NEEDS REVIEW (who really said it) or NO EVIDENCE
+  -> B2. prompts/meeting-compose.txt: the 10-section notes, written from the
+         checked items and script-made meeting facts only (no transcript)
+  -> C2. check_attribution.py on the final notes
 ```
 
 - **A (clean)** puts the speaker next to every sentence and sorts email oldest first.
 - **B (evidence)** makes the model look up the line instead of recalling it, and makes every claim checkable.
 - **C (check)** is plain text matching, not AI, so it gives the same answer for any model. Quotes shorter than 4 words cannot prove anything and are marked TOO SHORT.
+- In meeting mode, items that fail the check are not dropped silently: the notes list them in section 11, "Needs review before distribution", with the reason.
 
 ## Rules for inputs
 
@@ -37,8 +47,8 @@ check report: OK | WRONG SPEAKER (shows who really said it) | NOT FOUND | TOO SH
 
 ```bash
 cd ~/trashcan-ai && git pull
-./scripts/notes-pipeline.sh meeting private/<transcript>.txt                 # quality and quality-next
-./scripts/notes-pipeline.sh email   private/<thread>.txt quality-next        # any tiers you name
+./scripts/notes-pipeline.sh meeting private/<transcript>.txt                 # quality-next (default)
+./scripts/notes-pipeline.sh email   private/<thread>.txt quality quality-next   # any tiers you name
 ```
 
 Supported inputs: Teams transcripts converted to text (`Name 12:13` lines), WEBVTT files, and plain-text email threads with `From:` and `Date:` or `Sent:` headers.
@@ -47,7 +57,10 @@ Supported inputs: Teams transcripts converted to text (`Name 12:13` lines), WEBV
 
 ## 10.2 Read the result
 
-Open `private/<input>-<date>/<tier>-check.md`. Problems are listed first:
+Email: open `private/<input>-<date>/<tier>-notes.md` and `<tier>-check.md`.
+Meeting: open `private/<input>-<date>/<tier>/notes.md` (section 11 lists the items to review) and `<tier>/notes-check.md`. The checked item list is in `<tier>/items-checked.md`.
+
+Check results, problems first:
 
 | Result | What to do |
 |---|---|
@@ -56,7 +69,7 @@ Open `private/<input>-<date>/<tier>-check.md`. Problems are listed first:
 | TOO SHORT | Quote too short to prove ("Yes."). Check by hand if it matters |
 | OK | Quote and speaker match the input |
 
-Claims without an evidence tag are not checked. If a notes file has few tags compared to its action items, the model ignored the rule; rerun or check those items by hand.
+Claims without an evidence tag are not checked. If a notes file has few tags compared to its action items, the model ignored the rule; rerun or check those items by hand. `fast` and `code` (thinking off) mostly ignore the rule; use `quality` or `quality-next`.
 
 ## 10.3 Commit the counts
 

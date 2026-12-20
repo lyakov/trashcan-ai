@@ -286,3 +286,12 @@ Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
 | qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         99 |   1 |    tg64 @ d4096 |         13.84 ± 0.81 |
 
 build: 1352b6e50 (13120)
+
+### Time to first token: 2026-12-19 21:45, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
+
+| Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |
+|---|---|---|---|---|
+| code | 5360 | 22.9 | 233 | 23.2 |
+| quality | 5360 | 67.3 | 79 | 14 |

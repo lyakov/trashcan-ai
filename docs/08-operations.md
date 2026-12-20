@@ -212,6 +212,20 @@ A live view of power, temperatures, fan, memory, GPUs, the loaded model and its 
 - **The dashboard never makes a model load.** It only asks llama-server about the model that is already loaded (asking about another one can load it).
 - **Model speed comes from `/slots`**, not `/metrics`: the `/metrics` token counters only move when a request finishes, and its averages reset every time they are read. The model card shows the phase (reading prompt, writing), reading progress (for example 2400 / 5360 tokens), live speeds, and the averages of the last finished request.
 
+### Additions (2026-12-20)
+
+| Where | Shows | Comes from |
+|---|---|---|
+| Model card, under the name | The preset in one line, for example "ctx 16k · layer split · experts in RAM · MTP 2 · thinking on" | `/etc/trashcan/models.ini` |
+| Model card, "Context used" | Tokens in use out of the context size, with a bar that turns amber at 80% and red at 95%. Between requests it shows the last request | `/slots` (prompt tokens plus tokens written; `n_ctx`) |
+| Model card, "KV cache" | Size of the loaded model's KV cache (plus recurrent state for hybrid models), and where it sits | llama-server log, read by the sensor helper |
+| Model card, "MTP drafts accepted" | Share of drafted tokens the model kept; only for presets with MTP | llama-server log |
+| Memory card, "Models held in RAM" | Share of each model's files in the page cache. Near 100%: a switch takes seconds; near 0%: it reads from the SSD | `fincore` (util-linux), run by the sensor helper |
+| Recent requests (new card) | The last 20 requests: prompt, from cache, written, speeds, time, context used, and **result**: done, "cut off: token limit", "cut off: context full", or "done?" (the next request started before the end was seen) | `/slots`; saved to `/var/lib/trashcan-dash/requests.json` |
+| Temperature chart | Fan in RPM on its own right axis (the Load chart no longer shows a scaled fan line) | Fan sensor |
+
+The sensor helper reads llama-server's log every 20 s and keeps only numbers (KV cache sizes, draft acceptance). The dashboard's `/slots` reading also returns the current prompt text, because llama.cpp has no option to leave it out; the dashboard uses only the counters and never stores or forwards the text.
+
 ### Update after a change to the dashboard code
 
 ```bash
@@ -246,6 +260,8 @@ sudo ufw allow from $LAN to any port 8090 proto tcp comment 'TrashCan dashboard'
 ```bash
 systemctl is-active trashcan-sensord trashcan-dash        # two lines: active
 journalctl -u trashcan-sensord -n 5 --no-pager           # expect "found 8 of 8 power keys"
+command -v fincore                                       # /usr/bin/fincore (util-linux), for "Models held in RAM"
+jq '.llm.page_cache' /run/trashcan/sensors.json          # one entry per model, after about 20 s
 jq . /run/trashcan/sensors.json                          # smc_watts with system, gpu_total, cpu_package ...
 curl -s localhost:8090/api/now | jq '.power, .models.loaded'
 trashcan-top                                             # Ctrl+C to quit

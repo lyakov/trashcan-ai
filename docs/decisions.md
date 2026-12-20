@@ -92,6 +92,8 @@ Moving experts onto the D700s made reading input slower at every step, and writi
 **First real readings (2026-12-19, quality answering):** system 260 W (peak about 290 W, idle about 150 to 170 W), GPUs 137 W (idle 107 W), CPU package 87 W by both SMC and RAPL, CPU 70 C, GPU 69 C, fan 1526 RPM, GPU busy 24 to 28%.
 **Open question (resolved by D13):** the GPUs drew about 107 W at idle with power level forced to `high`.
 **Revisit if:** the SMC power keys change or read wrong after a firmware or kernel change.
+**Update (2026-12-20):** added context use, KV cache size, MTP acceptance, preset line, models held in RAM, a log of the last 20 requests with cut-off detection, and fan RPM on its own axis. The root helper now also reads llama-server's log (numbers only) and runs `fincore`, so the web part stays unprivileged and gets no access to the system log.
+
 
 ## D13. GPU power level auto instead of high (2026-12-19)
 

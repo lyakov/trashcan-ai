@@ -38,6 +38,14 @@ def render(s):
     loaded = m.get("loaded") or ("none loaded" if m.get("reachable") else "server down")
     lines.append(f"{B}Model{X}  {T}{loaded}{X}   {m.get('phase', '-')}   writing {B}{f(m.get('gen_tps'), 1, ' tok/s')}{X}   "
                  f"last request {f(m.get('last_gen_tps'), 1)}/{f(m.get('last_prompt_tps'), 0)} tok/s   {f(eff.get('tok_per_s_per_w'), 3, ' tok/s/W')}   {f(eff.get('joules_per_token'), 1, ' J/tok')}")
+    if m.get("preset"):
+        lines.append(f"       {D}{m['preset']}{X}")
+    cu = m.get("ctx_used") if m.get("ctx_used") is not None else m.get("last_ctx_used")
+    ct = m.get("ctx_total") or m.get("last_ctx_total")
+    if ct:
+        kv = f"   KV cache {f((m.get('kv_mib') or 0) / 1024, 2, ' GiB')}" if m.get("kv_mib") else ""
+        mtp = f"   MTP accepted {f(100 * m['mtp_rate'], 0, '%')}" if m.get("mtp_rate") is not None else ""
+        lines.append(f"       context {bar(100 * (cu or 0) / ct, warm=80, hot=95)} {cu or 0}/{ct}{kv}{mtp}")
     pt, pd = m.get("prompt_total") or 0, m.get("prompt_done") or 0
     if pt and m.get("phase") == "reading prompt":
         lines.append(f"       reading prompt {bar(100 * pd / pt, warm=101, hot=101)} {pd}/{pt}  {f(m.get('prompt_tps'), 0, ' tok/s')}")
@@ -49,6 +57,9 @@ def render(s):
         lines.append("       " + "".join(blocks[min(8, int((v or 0) / 12.5))] for v in cores) + f"  {D}24 threads{X}")
     used, total = mem.get("used_gib") or 0, mem.get("total_gib") or 1
     lines.append(f"{B}RAM{X}    {bar(100 * used / total, warm=80, hot=92)} {f(used, 1)}/{f(total, 0)} GiB   cached {f(mem.get('cached_gib'), 1, ' GiB')}")
+    inram = mem.get("models_in_ram") or {}
+    if inram:
+        lines.append("       in RAM: " + "  ".join((T if v["pct"] >= 90 else A if v["pct"] >= 10 else D) + f"{k} {v['pct']}%" + X for k, v in inram.items()))
     rpm, mx = fn.get("rpm") or 0, fn.get("max_rpm") or 1900
     lines.append(f"{B}Fan{X}    {bar(100 * rpm / mx, warm=75, hot=95)} {f(fn.get('rpm'), 0)} RPM   floor {f(fn.get('floor_rpm'), 0)}")
     for i, g in enumerate(s.get("gpus", [])):
@@ -61,6 +72,15 @@ def render(s):
     lines.append("  ".join((T if v == "active" else R) + k + X for k, v in svc.items()))
     states = m.get("states", {})
     lines.append("  ".join((T if v == "loaded" else A if v == "loading" else D) + f"{k}:{v}" + X for k, v in states.items()))
+    log = (m.get("log") or [])[-3:]
+    if log:
+        lines.append("")
+        lines.append(f"{B}Recent requests{X}")
+        for e in reversed(log):
+            res = e.get("result", "")
+            col = R if res.startswith("cut") else A if res == "done?" else ""
+            lines.append(f"  {time.strftime('%H:%M', time.localtime(e['end']))}  {e['model']:<13} prompt {e['prompt']:>6}  written {e['written']:>6}  "
+                         f"{f(e.get('write_tps'), 1, ' tok/s'):>10}  {str(e.get('secs', '-')) + ' s':>7}  {col}{res}{X}")
     if not s.get("sensors_ok"):
         lines.append(f"{R}Sensor helper data missing or stale: check trashcan-sensord{X}")
     return lines

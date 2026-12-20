@@ -9,6 +9,12 @@ them to /run/trashcan/sensors.json for the dashboard (which runs unprivileged):
   - Intel RAPL energy counters (CPU package and DRAM watts)
   - GPU busy % from radeontop, if installed (amdgpu's gpu_busy_percent is not
     supported on these GCN 1.0 GPUs)
+  - every 20 s, from llama-server's log (journal): KV cache size per loaded
+    model and the Multi-Token Prediction draft acceptance; only these numbers
+    leave the log, never prompt or answer text
+  - every 20 s, how much of each model's files is held in the page cache
+    (fincore from util-linux), so the dashboard can tell a fast model switch
+    from a slow one
 
 Standard library only. Installed to /opt/trashcan/sensord.py.
 """
@@ -28,6 +34,9 @@ INTERVAL = float(os.environ.get("INTERVAL", "2"))
 OUT = os.environ.get("OUT", "/run/trashcan/sensors.json")
 SMC = os.environ.get("SMC_ROOT", "/sys/devices/platform/applesmc.768")
 RAPL = os.environ.get("RAPL_ROOT", "/sys/class/powercap")
+MODELS_INI = os.environ.get("MODELS_INI", "/etc/trashcan/models.ini")
+MODELS_DIR = os.environ.get("MODELS_DIR", "/srv/llm/models")
+LLM_INTERVAL = float(os.environ.get("LLM_INTERVAL", "20"))
 
 # SMC keys, as seen in docs/probe/telemetry-probe-2026-12-19.txt.
 SMC_KEYS = {
@@ -209,6 +218,123 @@ class GpuBusy(threading.Thread):
 
 # ---------------------------------------------------------------- main
 
+# ---------------------------------------------------------------- llama-server log and model cache
+
+SPAWN = re.compile(r"spawning server instance with name=(\S+) on port (\d+)")
+PORT = re.compile(r"^\[(\d+)\]")
+KV_TOTAL = re.compile(r"llama_(?:kv_cache|memory_recurrent)\S*: size = +([\d.]+) MiB \(")
+KV_BUF = re.compile(r"llama_(?:kv_cache|memory_recurrent)\S*: +(\S+) (?:KV|RS) buffer size = +([\d.]+) MiB")
+DRAFT = re.compile(r"draft acceptance = ([\d.]+) \( *(\d+) accepted / *(\d+) generated\)")
+
+
+def parse_llama_log(lines):
+    """Per model: KV cache MiB (total, on GPU, on CPU) from its latest load, and
+    the latest MTP draft acceptance. Lines without numbers we need are ignored."""
+    port_model, info = {}, {}
+    for line in lines:
+        m = SPAWN.search(line)
+        if m:
+            name, port = m.group(1), m.group(2)
+            port_model[port] = name
+            info[name] = {"kv_mib": 0.0, "kv_gpu_mib": 0.0, "kv_cpu_mib": 0.0,
+                          "mtp_rate": info.get(name, {}).get("mtp_rate"),
+                          "mtp_accepted": info.get(name, {}).get("mtp_accepted"),
+                          "mtp_drafted": info.get(name, {}).get("mtp_drafted")}
+            continue
+        p = PORT.match(line)
+        if not p or p.group(1) not in port_model:
+            continue
+        d = info[port_model[p.group(1)]]
+        m = KV_TOTAL.search(line)
+        if m:
+            d["kv_mib"] += float(m.group(1))
+            continue
+        m = KV_BUF.search(line)
+        if m:
+            key = "kv_cpu_mib" if m.group(1).upper().startswith("CPU") else "kv_gpu_mib"
+            d[key] += float(m.group(2))
+            continue
+        m = DRAFT.search(line)
+        if m:
+            d["mtp_rate"], d["mtp_accepted"], d["mtp_drafted"] = float(m.group(1)), int(m.group(2)), int(m.group(3))
+    for d in info.values():
+        for k in ("kv_mib", "kv_gpu_mib", "kv_cpu_mib"):
+            d[k] = round(d[k], 1)
+    return info
+
+
+def model_files():
+    """tier -> list of real model files, from models.ini plus embed.gguf."""
+    tiers, cur = {}, None
+    try:
+        for line in open(MODELS_INI):
+            line = line.strip()
+            if line.startswith("[") and line.endswith("]"):
+                cur = line[1:-1]
+            elif cur and cur != "*" and line.split("=")[0].strip() == "model":
+                tiers[cur] = line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    embed = os.path.join(MODELS_DIR, "embed.gguf")
+    if os.path.exists(embed):
+        tiers["embed"] = embed
+    out = {}
+    for tier, path in tiers.items():
+        m = re.search(r"-00001-of-(\d{5})\.gguf$", path)
+        paths = sorted(glob.glob(path[:m.start()] + f"-*-of-{m.group(1)}.gguf")) if m else [path]
+        files = sorted({os.path.realpath(x) for x in paths if os.path.exists(x)})
+        if files:
+            out[tier] = files
+    return out
+
+
+def page_cache(tier_files):
+    """tier -> {pct, gib}: share of the model's files held in RAM."""
+    files = sorted({f for fs in tier_files.values() for f in fs})
+    if not files or not shutil.which("fincore"):
+        return {}
+    try:
+        p = subprocess.run(["fincore", "--json", "--bytes", "--output", "RES,SIZE,FILE", *files],
+                           capture_output=True, text=True, timeout=30)
+        rows = json.loads(p.stdout).get("fincore", [])
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return {}
+    by_file = {r["file"]: (int(r["res"]), int(r["size"])) for r in rows}
+    out = {}
+    for tier, fs in tier_files.items():
+        res = sum(by_file.get(f, (0, 0))[0] for f in fs)
+        size = sum(by_file.get(f, (0, 0))[1] for f in fs)
+        if size:
+            out[tier] = {"pct": round(100.0 * res / size), "gib": round(size / 2**30, 1)}
+    return out
+
+
+class LlmInfo(threading.Thread):
+    """Slow readings (every LLM_INTERVAL s) so the 2 s power loop never waits."""
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.lock = threading.Lock()
+        self.data = {"models": {}, "page_cache": {}}
+
+    def run(self):
+        while True:
+            models = {}
+            try:
+                p = subprocess.run(["journalctl", "-u", "llama-server", "--since", "-24h", "-o", "cat",
+                                    "--no-pager", "-q"], capture_output=True, text=True, timeout=30)
+                models = parse_llama_log(p.stdout.splitlines())
+            except (OSError, subprocess.TimeoutExpired) as e:
+                log(f"journal read failed: {e}")
+            cache = page_cache(model_files())
+            with self.lock:
+                self.data = {"models": models, "page_cache": cache, "time": time.time()}
+            time.sleep(LLM_INTERVAL)
+
+    def get(self):
+        with self.lock:
+            return dict(self.data)
+
+
 def write_atomic(path, obj):
     tmp = path + ".tmp"
     with open(tmp, "w") as f:
@@ -226,6 +352,8 @@ def main():
     busy = GpuBusy()
     log(f"radeontop: {'GPUs ' + str(busy.buses) if busy.buses else 'not installed or no GPUs; GPU busy % unavailable'}")
     busy.start()
+    llm = LlmInfo()
+    llm.start()
 
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     errors = 0
@@ -247,6 +375,7 @@ def main():
             "rapl_watts": rapl.sample(),
             "gpu_busy": busy.get(),
             "radeontop": bool(busy.buses),
+            "llm": llm.get(),
         })
         time.sleep(INTERVAL)
 

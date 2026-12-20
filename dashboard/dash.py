@@ -14,6 +14,10 @@ Runs unprivileged. Root-only values (SMC power, RAPL, GPU busy %) come from
 Never asks llama-server about a model that is not already loaded: asking
 /metrics?model=X can make the router load X.
 
+/slots also returns the current prompt text (llama.cpp has no option to leave
+it out). The dashboard reads only the counters from it and never stores or
+forwards the text.
+
 Usage: dash.py [--port 8090] [--demo]
 """
 import argparse
@@ -39,6 +43,8 @@ SENSORS_JSON = os.environ.get("SENSORS_JSON", "/run/trashcan/sensors.json")
 STATE_DIR = os.environ.get("STATE_DIRECTORY", "/var/lib/trashcan-dash")
 API_KEY_FILE = os.environ.get("API_KEY_FILE", "/etc/trashcan/api-keys")
 LLAMA = os.environ.get("LLAMA_URL", "http://127.0.0.1:8080")
+MODELS_INI = os.environ.get("MODELS_INI", "/etc/trashcan/models.ini")
+REQUEST_LOG_KEEP = 20
 SMC = "/sys/devices/platform/applesmc.768"
 SYSTEM_SERVICES = ["trashcan-tune", "trashcan-fan", "trashcan-sensord", "llama-server", "llama-embed"]
 PORT_CHECKS = {"open-webui": 3000}
@@ -203,6 +209,42 @@ def parse_metrics(text):
     return out
 
 
+def read_presets(path=MODELS_INI):
+    """models.ini -> {tier: {key: value}} with [*] defaults applied."""
+    secs, cur = {}, None
+    for line in (read(path, "") or "").splitlines():
+        line = line.strip()
+        if not line or line.startswith(("#", ";")):
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            cur = secs.setdefault(line[1:-1], {})
+        elif cur is not None and "=" in line:
+            k, v = line.split("=", 1)
+            cur[k.strip()] = v.strip()
+    base = secs.pop("*", {})
+    return {t: {**base, **kv} for t, kv in secs.items()}
+
+
+def preset_summary(kv):
+    """One short line: what matters when reading the numbers."""
+    if not kv:
+        return None
+    parts = []
+    ctx = kv.get("ctx-size") or kv.get("c")
+    if ctx:
+        parts.append(f"ctx {int(ctx) // 1024}k" if ctx.isdigit() else f"ctx {ctx}")
+    parts.append(f"{kv.get('split-mode', 'layer')} split")
+    if "n-cpu-moe" in kv:
+        parts.append("experts in RAM")
+    fa = kv.get("flash-attn")
+    if fa and fa != "auto":
+        parts.append(f"flash attn {fa}")
+    if "draft-mtp" in kv.get("spec-type", ""):
+        parts.append(f"MTP {kv.get('spec-draft-n-max', '')}".strip())
+    parts.append("thinking off" if kv.get("reasoning-budget") == "0" else "thinking on")
+    return " · ".join(parts)
+
+
 class Models:
     """Model status from /v1/models, live progress from /slots?model=<loaded>.
 
@@ -215,7 +257,8 @@ class Models:
         self.key = read(API_KEY_FILE, "") or ""
         self.prev = None          # (time, model, {slot_id: (id_task, decoded, prompt_done)})
         self.req = {}             # slot_id -> per-request timing for averages
-        self.last = {"gen_tps": None, "prompt_tps": None, "model": None}
+        self.last = {"gen_tps": None, "prompt_tps": None, "model": None, "ctx_used": None, "ctx_total": None}
+        self.log = deque(maxlen=REQUEST_LOG_KEEP)   # finished requests, newest last
 
     def _get(self, path):
         req = urllib.request.Request(LLAMA + path, headers={"Authorization": f"Bearer {self.key}"})
@@ -235,23 +278,49 @@ class Models:
             "prompt_done": slot.get("n_prompt_tokens_processed") or 0,
             "prompt_total": slot.get("n_prompt_tokens") or 0,
             "prompt_cached": slot.get("n_prompt_tokens_cache") or 0,
+            "n_ctx": slot.get("n_ctx") or 0,
+            "n_remain": (nt or {}).get("n_remain"),
+            "n_predict": ((slot.get("params") or {}).get("n_predict")),
         }
 
+    @staticmethod
+    def end_reason(r):
+        """How a request ended: done, or cut off by the token limit or a full context."""
+        if not r.get("seen_end"):
+            return "done?"          # next request started before we saw this one end
+        used = (r.get("prompt_total") or 0) + (r.get("decoded") or 0)
+        if r.get("n_ctx") and used >= r["n_ctx"] - 1:
+            return "cut off: context full"
+        if r.get("n_remain") == 0 and (r.get("n_predict") or 0) > 0:
+            return "cut off: token limit"
+        return "done"
+
     def _finish(self, sid, model):
-        """Record averages for a request that just ended."""
+        """Record averages and a log entry for a request that just ended."""
         r = self.req.pop(sid, None)
         if not r:
             return
+        gen_tps = prompt_tps = None
         if r.get("gen_t0") and r["t_last"] > r["gen_t0"] and r["decoded"] > 1:
-            self.last["gen_tps"] = round((r["decoded"] - r["gen_d0"]) / (r["t_last"] - r["gen_t0"]), 1)
+            gen_tps = self.last["gen_tps"] = round((r["decoded"] - r["gen_d0"]) / (r["t_last"] - r["gen_t0"]), 1)
         if r.get("prompt_t1") and r["prompt_t1"] > r["t0"] and r["prompt_done"] > 0:
-            self.last["prompt_tps"] = round(r["prompt_done"] / (r["prompt_t1"] - r["t0"]), 1)
+            prompt_tps = self.last["prompt_tps"] = round(r["prompt_done"] / (r["prompt_t1"] - r["t0"]), 1)
         self.last["model"] = model
+        self.last["ctx_used"] = (r.get("prompt_total") or 0) + (r.get("decoded") or 0)
+        self.last["ctx_total"] = r.get("n_ctx")
+        self.log.append({
+            "end": round(time.time()), "model": model,
+            "prompt": r.get("prompt_total") or 0, "cached": r.get("prompt_cached") or 0,
+            "written": r.get("decoded") or 0, "read_tps": prompt_tps, "write_tps": gen_tps,
+            "secs": round((r.get("t_end") or r["t_last"]) - r["t0"]) if r.get("t_last") else None,
+            "ctx_used": self.last["ctx_used"], "ctx_total": r.get("n_ctx"),
+            "result": self.end_reason(r),
+        })
 
     def update(self, model, slots, now):
         """Pure logic, testable without a server. Returns the live fields."""
         out = {"requests": 0, "gen_tps": 0.0, "prompt_tps": 0.0, "phase": "idle",
-               "prompt_done": None, "prompt_total": None, "decoded": None}
+               "prompt_done": None, "prompt_total": None, "decoded": None, "ctx_used": None, "ctx_total": None}
         cur = {}
         prev = self.prev[2] if self.prev and self.prev[1] == model else {}
         dt = now - self.prev[0] if self.prev else 0
@@ -263,6 +332,7 @@ class Models:
             if r and (not st["busy"] or r["task"] != st["task"]):
                 if not st["busy"] and r["task"] == st["task"]:
                     r["decoded"] = max(r["decoded"], st["decoded"])
+                    r["n_remain"], r["seen_end"], r["t_end"] = st["n_remain"], True, now
                 self._finish(sid, model)
                 r = None
             if not st["busy"]:
@@ -277,6 +347,10 @@ class Models:
                 r["gen_t0"], r["gen_d0"] = now, st["decoded"]
                 r["prompt_t1"] = now
             r["t_last"], r["decoded"], r["prompt_done"] = now, st["decoded"], st["prompt_done"]
+            r.update(prompt_total=st["prompt_total"], prompt_cached=st["prompt_cached"],
+                     n_ctx=st["n_ctx"], n_remain=st["n_remain"], n_predict=st["n_predict"])
+            out["ctx_total"] = st["n_ctx"] or None
+            out["ctx_used"] = (st["prompt_total"] or 0) + st["decoded"]
             out["phase"] = "writing" if st["decoded"] > 0 else "reading prompt"
             # Cached prompt tokens are never re-read, so count them as done.
             done = min(st["prompt_total"], st["prompt_done"] + st["prompt_cached"]) if st["prompt_total"] else st["prompt_done"]
@@ -296,7 +370,8 @@ class Models:
         res = {"reachable": False, "loaded": None, "states": {}, "requests": 0, "phase": "idle",
                "gen_tps": 0.0, "prompt_tps": 0.0, "prompt_done": None, "prompt_total": None, "decoded": None,
                "last_gen_tps": self.last["gen_tps"], "last_prompt_tps": self.last["prompt_tps"],
-               "last_model": self.last["model"]}
+               "last_model": self.last["model"], "last_ctx_used": self.last["ctx_used"],
+               "last_ctx_total": self.last["ctx_total"], "log": list(self.log)}
         try:
             data = json.loads(self._get("/v1/models"))
         except Exception:
@@ -318,6 +393,7 @@ class Models:
             return res
         res.update(self.update(res["loaded"], slots, time.monotonic()))
         res["last_gen_tps"], res["last_prompt_tps"], res["last_model"] = self.last["gen_tps"], self.last["prompt_tps"], self.last["model"]
+        res["last_ctx_used"], res["last_ctx_total"], res["log"] = self.last["ctx_used"], self.last["ctx_total"], list(self.log)
         return res
 
 
@@ -355,7 +431,9 @@ class Demo:
             "time": t,
             "cpu": {"total": round(5 + 80 * load, 1), "cores": [round(min(100, 5 + 90 * load + random.uniform(-8, 8)), 0) for _ in range(24)],
                     "package_c": round(50 + 22 * load, 1), "hottest_core_c": round(47 + 25 * load, 1), "mhz": 2700 + int(800 * load)},
-            "memory": {"total_gib": 62.8, "used_gib": round(14 + 22 * load, 1), "cached_gib": 33.5},
+            "memory": {"total_gib": 62.8, "used_gib": round(7 + 2 * load, 1), "cached_gib": 54.6,
+                       "models_in_ram": {"fast": {"pct": 0, "gib": 2.6}, "code": {"pct": 35, "gib": 5.3}, "code-think": {"pct": 35, "gib": 5.3},
+                                         "quality": {"pct": 100, "gib": 20.6}, "quality-next": {"pct": 98, "gib": 33.2}, "embed": {"pct": 100, "gib": 0.1}}},
             "gpus": [
                 {"card": "card1", "temp_c": round(54 + 10 * load, 1), "vram_used_mib": int(8 + 1430 * load), "vram_total_mib": 6144,
                  "sclk_mhz": 850, "mclk_mhz": 1370, "power_level": "high", "busy_pct": round(60 * load, 1), "display": False},
@@ -368,10 +446,18 @@ class Demo:
                       "source": "smc", "age_s": 0.4},
             "efficiency": {"tok_per_s_per_w": round(gen / sys_w, 3) if gen else None, "joules_per_token": round(sys_w / gen, 1) if gen else None},
             "models": {"reachable": True, "loaded": "quality" if load > 0.05 else "code",
-                       "states": {"fast": "unloaded", "code": "unloaded" if load > 0.05 else "loaded", "code-think": "unloaded", "quality": "loaded" if load > 0.05 else "unloaded"},
+                       "states": {"fast": "unloaded", "code": "unloaded" if load > 0.05 else "loaded", "code-think": "unloaded", "quality": "loaded" if load > 0.05 else "unloaded", "quality-next": "unloaded"},
                        "requests": 1 if gen else 0, "gen_tps": gen, "prompt_tps": 0.0, "phase": "writing" if gen else "idle",
                        "prompt_done": 5360 if gen else None, "prompt_total": 5360 if gen else None, "decoded": int(40 * load) if gen else None,
-                       "last_gen_tps": 15.8, "last_prompt_tps": 85.6, "last_model": "quality"},
+                       "last_gen_tps": 15.8, "last_prompt_tps": 85.6, "last_model": "quality",
+                       "ctx_used": int(5360 + 900 * load) if gen else None, "ctx_total": 16384,
+                       "last_ctx_used": 6244, "last_ctx_total": 16384,
+                       "preset": "ctx 16k · layer split · experts in RAM · MTP 2 · thinking on",
+                       "kv_mib": 223.5, "kv_gpu_mib": 223.5, "kv_cpu_mib": 0.0, "mtp_rate": 0.59,
+                       "log": [
+                           {"end": int(t) - 900, "model": "quality-next", "prompt": 1452, "cached": 0, "written": 2111, "read_tps": 88, "write_tps": 13.1, "secs": 178, "ctx_used": 3563, "ctx_total": 16384, "result": "done"},
+                           {"end": int(t) - 600, "model": "quality-next", "prompt": 1521, "cached": 0, "written": 6000, "read_tps": 86, "write_tps": 12.6, "secs": 494, "ctx_used": 7521, "ctx_total": 16384, "result": "cut off: token limit"},
+                           {"end": int(t) - 120, "model": "quality-next", "prompt": 6244, "cached": 13, "written": 2848, "read_tps": 63, "write_tps": 15.1, "secs": 287, "ctx_used": 9092, "ctx_total": 16384, "result": "done"}]},
             "services": {s: "active" for s in SYSTEM_SERVICES + list(PORT_CHECKS)},
             "sensors_ok": True, "radeontop": True, "demo": True,
         }
@@ -392,7 +478,9 @@ class Collector(threading.Thread):
         self._svc_t = 0
         self._hist_t = 0
         self._hist_acc = []
+        self._presets, self._presets_t = {}, 0
         self.hist_file = os.path.join(STATE_DIR, "history.json")
+        self.log_file = os.path.join(STATE_DIR, "requests.json")
         self.load_history()
 
     # history persistence
@@ -409,6 +497,11 @@ class Collector(threading.Thread):
             self.history.extend(p for p in pts if p.get("t", 0) >= cutoff)
         except (OSError, ValueError):
             pass
+        try:
+            with open(self.log_file) as f:
+                self.models.log.extend(json.load(f)[-REQUEST_LOG_KEEP:])
+        except (OSError, ValueError, TypeError):
+            pass
 
     def save_history(self):
         if self.demo:
@@ -421,6 +514,9 @@ class Collector(threading.Thread):
             with open(tmp, "w") as f:
                 json.dump(pts, f, separators=(",", ":"))
             os.replace(tmp, self.hist_file)
+            with open(self.log_file + ".tmp", "w") as f:
+                json.dump(list(self.models.log), f)
+            os.replace(self.log_file + ".tmp", self.log_file)
         except OSError as e:
             print(f"trashcan-dash: could not save history: {e}", flush=True)
 
@@ -449,6 +545,22 @@ class Collector(threading.Thread):
         cpu = self.cpu.sample()
         cpu.update({"package_c": pkg, "hottest_core_c": hottest, "mhz": cpu_mhz()})
         models = self.models.sample()
+        if now - self._presets_t > 60:
+            self._presets, self._presets_t = read_presets(), now
+        llm = sens.get("llm") or {}
+        per_model = llm.get("models") or {}
+        cache = llm.get("page_cache") or {}
+        loaded = models.get("loaded")
+        lm = per_model.get(loaded) or {}
+        models["preset"] = preset_summary(self._presets.get(loaded)) if loaded else None
+        models["kv_mib"] = lm.get("kv_mib") or None
+        models["kv_gpu_mib"] = lm.get("kv_gpu_mib")
+        models["kv_cpu_mib"] = lm.get("kv_cpu_mib")
+        mtp_on = "draft-mtp" in (self._presets.get(loaded) or {}).get("spec-type", "")
+        models["mtp_rate"] = lm.get("mtp_rate") if mtp_on else None
+        if not models.get("ctx_total") and loaded:
+            ctx = (self._presets.get(loaded) or {}).get("ctx-size")
+            models["ctx_total"] = int(ctx) if ctx and ctx.isdigit() else None
         if now - self._svc_t > 10:
             self._svc, self._svc_t = services(), now
         system_w = smc_w.get("system") if fresh else None
@@ -456,7 +568,7 @@ class Collector(threading.Thread):
         return {
             "time": now,
             "cpu": cpu,
-            "memory": memory(),
+            "memory": dict(memory(), models_in_ram=cache),
             "gpus": gpus(sens.get("gpu_busy", {}) if fresh else {}),
             "fan": fan(),
             "power": {
@@ -562,6 +674,13 @@ svg{width:100%;height:150px;display:block}
 .range button{background:var(--panel);color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:4px 10px;margin-left:4px;cursor:pointer;font:inherit}
 .range button.sel{color:var(--text);border-color:var(--teal)}
 .note{color:var(--dim);font-size:12px;margin-top:6px}
+.sub{color:var(--dim);font-size:12px;margin:-2px 0 6px}
+table.log{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+table.log th{color:var(--dim);font-weight:600;text-align:right;padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.log td{text-align:right;padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.log th:nth-child(-n+2),table.log td:nth-child(-n+2),table.log th:last-child,table.log td:last-child{text-align:left}
+.cut{color:var(--red)}.maybe{color:var(--amber)}
+.hide{display:none}
 </style></head><body>
 <header><h1>TrashCan <span>AI</span></h1><div id="status">connecting...</div>
 <div class="range" style="margin-left:auto">History:<button data-m="60" class="sel">1 h</button><button data-m="360">6 h</button><button data-m="1440">24 h</button></div></header>
@@ -571,10 +690,13 @@ svg{width:100%;height:150px;display:block}
   <div class="row"><span>CPU package</span><span id="cpuw">-</span></div>
   <div class="row"><span>Memory</span><span id="memw">-</span></div>
   <div class="row"><span>RAPL pkg / DRAM</span><span id="rapl">-</span></div></div>
- <div class="card"><h2>Model</h2><div class="big" id="model">-</div>
+ <div class="card"><h2>Model</h2><div class="big" id="model">-</div><div class="sub" id="preset"></div>
   <div class="row"><span>Now</span><span id="phase">-</span></div>
   <div class="row"><span>Writing now</span><span id="gen">-</span></div>
   <div class="row"><span>Reading prompt</span><span id="prompt">-</span></div><div class="bar" id="pbar"><i></i></div>
+  <div class="row"><span>Context used</span><span id="ctx">-</span></div><div class="bar" id="ctxbar"><i></i></div>
+  <div class="row"><span>KV cache</span><span id="kv">-</span></div>
+  <div class="row" id="mtprow"><span>MTP drafts accepted</span><span id="mtp">-</span></div>
   <div class="row"><span>Last request write / read</span><span id="avg">-</span></div>
   <div class="row"><span>tok/s per W</span><span id="eff">-</span></div>
   <div class="row"><span>Joules per token</span><span id="jpt">-</span></div></div>
@@ -584,15 +706,19 @@ svg{width:100%;height:150px;display:block}
   <div class="cores" id="cores"></div></div>
  <div class="card"><h2>Memory and cooling</h2>
   <div class="row"><span>RAM used</span><span id="mem">-</span></div><div class="bar" id="membar"><i></i></div>
-  <div class="row"><span>Cached in RAM</span><span id="cached">-</span></div>
+  <div class="row"><span>Cached in RAM (freed when needed)</span><span id="cached">-</span></div>
+  <div class="note" style="margin-top:2px">Models held in RAM (a full one switches in seconds):</div><div id="inram"></div>
   <div class="row"><span>Fan / floor / max</span><span id="fan">-</span></div><div class="bar" id="fanbar"><i></i></div></div>
  <div class="card" id="gpucards"><h2>GPUs</h2><div id="gpus"></div></div>
  <div class="card"><h2>Services</h2><div id="svcs"></div><div id="tiers" style="margin-top:8px"></div><div class="note" id="sens"></div></div>
+ <div class="card wide"><h2>Recent requests</h2><div style="overflow-x:auto"><table class="log"><thead><tr>
+  <th>Ended</th><th>Model</th><th>Prompt</th><th>From cache</th><th>Written</th><th>Read tok/s</th><th>Write tok/s</th><th>Time</th><th>Context used</th><th>Result</th></tr></thead>
+  <tbody id="log"><tr><td colspan="10" class="off">No requests yet.</td></tr></tbody></table></div></div>
  <div class="card wide"><div class="charts">
   <div class="chart"><h3>Power, W <em style="color:var(--teal)">system</em><em style="color:var(--amber)">GPUs</em><em style="color:var(--blue)">CPU</em></h3><svg id="c_power"></svg></div>
-  <div class="chart"><h3>Temperature, C <em style="color:var(--amber)">CPU package</em><em style="color:var(--red)">hottest GPU</em></h3><svg id="c_temp"></svg></div>
+  <div class="chart"><h3>Temperature, C <em style="color:var(--amber)">CPU package</em><em style="color:var(--red)">hottest GPU</em><em style="color:var(--teal)">fan, RPM (right axis)</em></h3><svg id="c_temp"></svg></div>
   <div class="chart"><h3>Writing speed, tok/s <em style="color:var(--teal)">generation</em></h3><svg id="c_tps"></svg></div>
-  <div class="chart"><h3>Load <em style="color:var(--blue)">CPU %</em><em style="color:var(--amber)">GPU %</em><em style="color:var(--teal)">fan RPM / 19</em></h3><svg id="c_load"></svg></div>
+  <div class="chart"><h3>Load, % <em style="color:var(--blue)">CPU</em><em style="color:var(--amber)">GPU</em></h3><svg id="c_load"></svg></div>
  </div></div>
 </main>
 <script>
@@ -615,6 +741,12 @@ function render(s){
  $("gen").textContent=f(m.gen_tps,1," tok/s")+(m.decoded?` (${m.decoded} written)`:"");
  const pt=m.prompt_total||0,pd=m.prompt_done||0;
  $("prompt").textContent=!pt?"-":(m.phase==="writing"?`done, ${pt} tokens`+(m.prompt_cached?` (${m.prompt_cached} from cache)`:""):`${pd} / ${pt} (${Math.round(100*pd/pt)}%), ${f(m.prompt_tps,0)} tok/s`);bar($("pbar"),pt?100*pd/pt:0,101,101);
+ $("preset").textContent=m.preset||"";
+ const cu=m.ctx_used??m.last_ctx_used,ct=m.ctx_total??m.last_ctx_total;
+ $("ctx").textContent=ct?`${cu??0} / ${ct} tokens (${Math.round(100*(cu||0)/ct)}%)`+(m.ctx_used==null&&cu?" last request":""):"-";
+ bar($("ctxbar"),ct?100*(cu||0)/ct:0,80,95);
+ $("kv").textContent=m.kv_mib?`${f(m.kv_mib/1024,2)} GiB`+(m.kv_cpu_mib>0?` (${f(m.kv_gpu_mib,0)} MiB GPUs, ${f(m.kv_cpu_mib,0)} MiB RAM)`:" on GPUs"):"-";
+ $("mtprow").className="row"+(m.mtp_rate==null?" hide":"");$("mtp").textContent=m.mtp_rate==null?"-":f(100*m.mtp_rate,0,"%");
  $("avg").textContent=f(m.last_gen_tps,1)+" / "+f(m.last_prompt_tps,0)+" tok/s";
  $("eff").textContent=f(s.efficiency?.tok_per_s_per_w,3);$("jpt").textContent=f(s.efficiency?.joules_per_token,1," J");
  $("cpu").innerHTML=f(c.total,0)+'<span class="unit">%</span>';
@@ -622,6 +754,10 @@ function render(s){
  $("cores").innerHTML=(c.cores||[]).map(v=>`<i title="${v}%"><b style="height:${v}%"></b></i>`).join("");
  $("mem").textContent=f(mem.used_gib,1)+" / "+f(mem.total_gib,0)+" GiB";bar($("membar"),100*mem.used_gib/mem.total_gib,80,92);
  $("cached").textContent=f(mem.cached_gib,1," GiB");
+ const ir=mem.models_in_ram||{};$("inram").innerHTML=Object.keys(ir).length?Object.entries(ir).map(([k,v])=>`<span class="pill ${v.pct>=90?"on":v.pct>=10?"load":"off"}" title="${v.gib} GiB of files">${k} ${v.pct}%</span>`).join(""):'<span class="off">n/a (needs fincore)</span>';
+ const lg=(m.log||[]).slice().reverse();
+ $("log").innerHTML=lg.length?lg.map(x=>{const cls=x.result.startsWith("cut")?"cut":x.result==="done?"?"maybe":"";const cp=x.ctx_total?Math.round(100*x.ctx_used/x.ctx_total)+"%":"-";
+  return `<tr><td>${new Date(x.end*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</td><td>${x.model}</td><td>${x.prompt}</td><td>${x.cached||0}</td><td>${x.written}</td><td>${f(x.read_tps,0)}</td><td>${f(x.write_tps,1)}</td><td>${x.secs==null?"-":x.secs+" s"}</td><td>${cp}</td><td class="${cls}">${x.result}</td></tr>`}).join(""):'<tr><td colspan="10" class="off">No requests yet.</td></tr>';
  $("fan").textContent=f(fn.rpm,0)+" / "+f(fn.floor_rpm,0)+" / "+f(fn.max_rpm,0)+" RPM";bar($("fanbar"),100*fn.rpm/(fn.max_rpm||1900),75,95);
  $("gpus").innerHTML=(s.gpus||[]).map((g,i)=>`<div class="row"><span>GPU ${i}${g.display?" (monitor)":""}</span><span>${f(g.temp_c,0," C")}</span></div>
    <div class="row"><span>VRAM</span><span>${g.vram_used_mib} / ${g.vram_total_mib} MiB</span></div>
@@ -631,23 +767,24 @@ function render(s){
  $("tiers").innerHTML=Object.entries(m.states||{}).map(([k,v])=>pill(k,v)).join("");
  $("sens").textContent=s.sensors_ok?(s.radeontop?"":"GPU busy % needs radeontop."):"Sensor helper data missing or stale: check trashcan-sensord.";
 }
-function chart(svg,pts,series,ymax){
- const W=svg.clientWidth||600,H=150,pad=28,n=pts.length;svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+function chart(svg,pts,series,ymax,rmax){
+ const W=svg.clientWidth||600,H=150,pad=28,rp=rmax?38:6,n=pts.length;svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
  if(n<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" fill="#8d99a8" text-anchor="middle">collecting history...</text>`;return}
- let max=ymax||0;if(!ymax){for(const s of series)for(const p of pts){const v=s.get(p);if(v!=null&&v>max)max=v}max=Math.ceil((max*1.1||1)/10)*10}
- const t0=pts[0].t,t1=pts[n-1].t,x=t=>pad+(W-pad-6)*(t-t0)/Math.max(1,t1-t0),y=v=>H-18-(H-26)*v/max;
- let g="";for(let i=0;i<=4;i++){const v=max*i/4,yy=y(v);g+=`<line x1="${pad}" x2="${W-6}" y1="${yy}" y2="${yy}" stroke="#232c38"/><text x="${pad-4}" y="${yy+4}" fill="#8d99a8" font-size="10" text-anchor="end">${Math.round(v)}</text>`}
+ let max=ymax||0;if(!ymax){for(const s of series)if(!s.right)for(const p of pts){const v=s.get(p);if(v!=null&&v>max)max=v}max=Math.ceil((max*1.1||1)/10)*10}
+ const t0=pts[0].t,t1=pts[n-1].t,x=t=>pad+(W-pad-rp)*(t-t0)/Math.max(1,t1-t0),y=v=>H-18-(H-26)*v/max,yr=v=>H-18-(H-26)*v/rmax;
+ let g="";for(let i=0;i<=4;i++){const v=max*i/4,yy=y(v);g+=`<line x1="${pad}" x2="${W-rp}" y1="${yy}" y2="${yy}" stroke="#232c38"/><text x="${pad-4}" y="${yy+4}" fill="#8d99a8" font-size="10" text-anchor="end">${Math.round(v)}</text>`;
+  if(rmax)g+=`<text x="${W-rp+4}" y="${yy+4}" fill="#3ad1b8" font-size="10">${Math.round(rmax*i/4)}</text>`}
  const lab=t=>new Date(t*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
- g+=`<text x="${pad}" y="${H-3}" fill="#8d99a8" font-size="10">${lab(t0)}</text><text x="${W-6}" y="${H-3}" fill="#8d99a8" font-size="10" text-anchor="end">${lab(t1)}</text>`;
- for(const s of series){let d="",pen=false;for(const p of pts){const v=s.get(p);if(v==null){pen=false;continue}d+=(pen?"L":"M")+x(p.t).toFixed(1)+" "+y(v).toFixed(1);pen=true}
+ g+=`<text x="${pad}" y="${H-3}" fill="#8d99a8" font-size="10">${lab(t0)}</text><text x="${W-rp}" y="${H-3}" fill="#8d99a8" font-size="10" text-anchor="end">${lab(t1)}</text>`;
+ for(const s of series){const yy=s.right?yr:y;let d="",pen=false;for(const p of pts){const v=s.get(p);if(v==null){pen=false;continue}d+=(pen?"L":"M")+x(p.t).toFixed(1)+" "+yy(v).toFixed(1);pen=true}
   g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="1.6" stroke-linejoin="round"/>`}
  svg.innerHTML=g}
 async function hist(){
  try{const pts=await (await fetch("api/history?minutes="+minutes)).json();
   chart($("c_power"),pts,[{get:p=>p.sys_w,color:"#3ad1b8"},{get:p=>p.gpu_w,color:"#f2a541"},{get:p=>p.cpu_w,color:"#6aa8ff"}]);
-  chart($("c_temp"),pts,[{get:p=>p.cpu_c,color:"#f2a541"},{get:p=>p.gpu_c,color:"#ff6b6b"}],100);
+  chart($("c_temp"),pts,[{get:p=>p.cpu_c,color:"#f2a541"},{get:p=>p.gpu_c,color:"#ff6b6b"},{get:p=>p.fan,color:"#3ad1b8",right:true}],100,2000);
   chart($("c_tps"),pts,[{get:p=>p.gen_tps,color:"#3ad1b8"}]);
-  chart($("c_load"),pts,[{get:p=>p.cpu_pct,color:"#6aa8ff"},{get:p=>p.gpu_pct,color:"#f2a541"},{get:p=>p.fan==null?null:p.fan/19,color:"#3ad1b8"}],100);
+  chart($("c_load"),pts,[{get:p=>p.cpu_pct,color:"#6aa8ff"},{get:p=>p.gpu_pct,color:"#f2a541"}],100);
  }catch(e){}}
 document.querySelectorAll(".range button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".range button").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");minutes=+b.dataset.m;hist()});
 tick();hist();setInterval(tick,2000);setInterval(hist,15000);window.onresize=hist;

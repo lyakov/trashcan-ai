@@ -142,6 +142,7 @@ Answer comparison (`scripts/compare-answers.sh`, 5 questions, `docs/compare/answ
 **Why a trial, not a swap:** 5 questions is a small sample, and `quality` serves RAG and the hardest work. Qwen4's llama.cpp support is marked experimental (`qwen4exp`), so a future upgrade may change or break it. It also uses about 33 GB of RAM against 21 GB.
 **Verified (2026-12-20):** `bench.sh ttft quality-next`, 5,373-token prompt: 59.6 s (90 tok/s), against 62.2 s for `quality`. Writing after a long prompt: 10.4 tok/s against 14.3, so long RAG answers are where `quality` may still win.
 **Trial evidence (2026-12-20):** summarization test on a sanitized email thread (`scripts/summarize-test.sh`, scores in `docs/benchmarks.md`): quality-next 5.5 / 6 in 98 s, quality 4 / 6 in 182 s.
+PMO meeting notes test on a sanitized 30-minute transcript: quality-next more complete and more accurate (2 errors against 4), but took 949 s against 533 s, because it writes slower on long input and writes more.
 **Promote when:** a week of normal use (Open WebUI, RAG, OpenCode) shows no worse answers, plus a passing `./scripts/bench.sh ttft quality-next` and a RAG check. Promotion: point the `quality` links at the Qwen4 files, remove the `quality-next` preset, record D16.
 **Undo:** remove the `[quality-next]` preset, install `models.ini`, restart `llama-server`, delete the model folder (ask first, rule 2).
 

@@ -467,3 +467,14 @@ Takeaways: `fast` and `code` (thinking off) are quick but turned a weekday into 
 |---|---|---|---|---|
 | quality | 533 | 6270 | 13.9 | 20114 |
 | quality-next | 949 | 8439 | 9.7 | 16294 |
+
+#### PMO meeting notes test scores (2026-12-20, scored by Claude; input and answers kept private)
+
+Input: a sanitized 30-minute work meeting transcript (about 3,300 words; roles instead of names; no agency, system or vendor names). Instruction: condensed 10-section PMO notes format. Scored against the transcript: 6 discussion topics, 3 core decisions, about 10 real action items, and accuracy (who said what, no invented dates or numbers).
+
+| Tier | Seconds | Tokens written | Topics | Decisions | Action items (correct owner) | Accuracy errors | Verdict |
+|---|---|---|---|---|---|---|---|
+| quality | 533 | 6,270 | 6 / 6 | 3 / 3 | 6 of 7 listed; 4 real items missing | 4: two statements put in the wrong speaker's mouth, one wrong action owner with an invented due date, one record range given as fact without an inference mark | Usable draft, needs checking |
+| quality-next | 949 | 8,439 | 6 / 6 | 3 / 3 (plus 4 smaller ones) | 14 of 16 listed; 2 honestly marked "Not specified"; nothing real missing | 2: two statements put in the wrong speaker's mouth | More complete and accurate; long and slower |
+
+Takeaway: on long input `quality-next` wrote 35% more and at 9.7 tok/s, so it took 1.8 times as long as `quality`, the reverse of the short-input tests. It handled the traps better: no calendar dates invented for weekdays, the uncertain record count kept as an estimate, missing owners marked as such.

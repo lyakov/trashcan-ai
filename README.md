@@ -4,7 +4,7 @@
 
 A 2013 Mac Pro ("trash can", MacPro6,1) repurposed as a local LLM machine running Omarchy Linux, with llama.cpp on both FirePro D700 GPUs through Vulkan.
 
-**Use:** desktop and LAN model server, powered on when needed. Workloads: best-possible answer quality, document Q&A (RAG), coding help.
+**Use:** desktop and LAN model server, powered on when needed. Workloads: best-possible answer quality, document Q&A (RAG), coding help, and summaries and meeting notes from transcripts and email threads.
 **Clients:** Open WebUI in the browser, a command-line helper, and agent tools. Day-to-day access is from a Windows PC (PowerShell over SSH, browser).
 **Status (2026-12-20):** Setup complete, in normal use. Firmware 481.0.0.0.0, Omarchy 4.6.1, kernel 7.3.8-4-omarchy, llama.cpp b13120.
 
@@ -14,9 +14,11 @@ A 2013 Mac Pro ("trash can", MacPro6,1) repurposed as a local LLM machine runnin
 | `code` | Qwen3.5-9B, thinking off, tensor split | 253 tok/s | 24.2 tok/s | Code, agent loops (OpenCode) |
 | `code-think` | Qwen3.5-9B, thinking on | same | same | Harder coding problems |
 | `quality` | Qwen3.6-35B-A3B, thinking on, experts in RAM | 86 tok/s | 14.8 tok/s | Facts, document Q&A, best answers |
-| `quality-next` | Qwen4-35B-A3B, thinking on, experts in RAM (trial, D15) | 89 tok/s | 12.0 tok/s | Same as `quality`; thinks less, so answers arrive sooner |
+| `quality-next` | Qwen4-35B-A3B, thinking on, experts in RAM, MTP (trial, D15, D16) | 89 tok/s | 13.0 tok/s | Same as `quality`; thinks less, so answers arrive sooner. Best results in the notes pipeline |
 
-A 5,360-token prompt takes about 23 s to read on `code` and 62 s on `quality`. Live telemetry: http://trashcan:8090 (Phase 8.8). Peak 66 C under benchmark load. Phase-by-phase history is in `docs/hardware.md`.
+A 5,360-token prompt takes about 23 s to read on `code` and 62 s on `quality`. Live telemetry: http://trashcan:8090 (Phase 8.8), including context use, MTP acceptance, which models are held in RAM, and a log of recent requests that flags any answer cut off by a limit. Peak 66 C under benchmark load. Phase-by-phase history is in `docs/hardware.md`.
+
+**Notes pipeline (Phase 10):** `scripts/notes-pipeline.sh` turns a transcript or email thread into a summary or 10-section PMO notes where every decision, action and risk carries a quote, and a script (not a model) checks that each quote was said by the person it is attributed to. On a sanitized 30-minute meeting, `quality-next` produced 42 items and 72 quotes, all correct. Inputs stay in a git-ignored `private/` folder.
 
 ---
 
@@ -39,16 +41,19 @@ A 5,360-token prompt takes about 23 s to read on `code` and 62 s on `quality`. L
                               | OpenAI / Anthropic-compatible API
 +-----------------------------v-------------------------------+
 |  llama-server router :8080 (1 model loaded at a time)       |
-|    fast (Qwen3.5-4B) | code / code-think (Qwen3.5-9B) |     |
-|    quality (Qwen3.6-35B-A3B, experts in RAM)                 |
+|    fast (Qwen3.5-4B) | code / code-think (Qwen3.5-9B):      |
+|      tensor split, both GPUs on every layer (D14)           |
+|    quality (Qwen3.6-35B-A3B) | quality-next (Qwen4, MTP):   |
+|      layer split, experts in RAM (D11, D16)                 |
 |  llama-server embed :8081 (nomic-embed, CPU) for RAG        |
 +-------------+----------------------------+------------------+
 | Vulkan/RADV |                            | CPU path         |
-| D700 #0 6GB | <---- layer split ---->    | 12C/24T, THP,    |
+| D700 #0 6GB | <-- tensor / layer -->     | 12C/24T, THP,    |
 | (+ display) |              D700 #1 6GB   | 64 GB DDR3       |
 +-------------+----------------------------+------------------+
 |  Omarchy (Arch + Hyprland), kernel 6.19+ (amdgpu), Mesa     |
-|  systemd: trashcan-tune, llama-server, llama-embed          |
+|  systemd: trashcan-tune, -fan, -sensord, -dash,             |
+|           llama-server, llama-embed                         |
 +-------------------------------------------------------------+
 |  Mac Pro 6,1, LUKS-encrypted SSD                            |
 +-------------------------------------------------------------+
@@ -80,18 +85,20 @@ Also: [Decisions and deferred items](docs/decisions.md), [Benchmarks](docs/bench
 docs/       The guide (one file per phase), decisions, benchmarks, hardware record
 config/     Files installed onto the machine: router presets, systemd units,
             SSH server settings, tuning script, fallback modprobe options, pinned llama.cpp version
-scripts/    verify-gpu.sh, build-llama.sh, install-llama.sh,
-            download-models.sh, bench.sh, ask, probe-telemetry.sh
+scripts/    verify-gpu.sh, build-llama.sh, install-llama.sh, download-models.sh,
+            bench.sh (llama-bench, ttft, write), ppl-check.sh, compare-answers.sh,
+            summarize-test.sh, notes-pipeline.sh, notes/ (clean, check, meeting steps), ask
+prompts/    Prompts for the notes pipeline (email summary, meeting extract and compose)
 dashboard/  Telemetry dashboard: sensord.py (root helper), dash.py (web, port 8090), trashcan-top
 clients/    Open WebUI quadlet and settings, OpenCode example, local Claude Code wrapper,
             Windows files (SSH config template, ask.ps1)
 ```
 
-Not in git: model files, API keys, Open WebUI data.
+Not in git: model files, API keys, Open WebUI data, and `private/` (sanitized work text and model outputs).
 
 ## Deferred
 
-Qwen4-35B-A3B, the Mac Pro Omarchy plugin, a YouTube source still to review, remote access from outside the home. Details in [docs/decisions.md](docs/decisions.md).
+The Mac Pro Omarchy plugin, remote access from outside the home, OpenCode on Windows. Open: promote or remove `quality-next` after its trial week (D15). Details in [docs/decisions.md](docs/decisions.md).
 
 ## License
 

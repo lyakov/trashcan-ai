@@ -16,6 +16,19 @@ REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 source "$HOME/.config/trashcan/env"
 command -v jq >/dev/null || { echo "Missing jq" >&2; exit 1; }
 
+# Wait up to 60 s for the server (it may have just been started).
+for i in $(seq 1 30); do
+  code="$(curl -s -o /dev/null -w '%{http_code}' "$TRASHCAN_HOST/health" -H "Authorization: Bearer $TRASHCAN_API_KEY" || true)"
+  [ "$code" = "200" ] && break
+  [ "$i" = 1 ] && echo "Waiting for llama-server at $TRASHCAN_HOST ..."
+  sleep 2
+done
+if [ "$code" != "200" ]; then
+  echo "llama-server is not answering at $TRASHCAN_HOST (last HTTP code: ${code:-none})." >&2
+  echo "Check: systemctl status llama-server; journalctl -u llama-server -n 40" >&2
+  exit 1
+fi
+
 models=("$@")
 [ ${#models[@]} -eq 0 ] && models=(quality try-gemma try-maple)
 
@@ -74,6 +87,10 @@ for q in 1 2 3 4 5; do
     gen="$(printf '%s' "$resp" | jq -r '.timings.predicted_n // "?"' 2>/dev/null || echo '?')"
     tps="$(printf '%s' "$resp" | jq -r '(.timings.predicted_per_second // 0)*10|floor/10' 2>/dev/null || echo '?')"
     note=""
+    if [ -z "$answer" ] && [ -z "$resp" ]; then
+      echo "   No response at all. Is llama-server still running? Stopping." >&2
+      exit 1
+    fi
     if [ -z "$answer" ]; then
       answer="(no answer) $(printf '%s' "$resp" | head -c 400)"
       note="no answer"

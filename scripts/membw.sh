@@ -85,16 +85,18 @@ watch)
   for d in "${imcs[@]}"; do
     ev+=(-e "$d/event=0x04,umask=0x03/" -e "$d/event=0x04,umask=0x0c/")
   done
-  echo "== Memory controller counters: ${#imcs[@]} channels, ${secs} s (start the workload now if it is not running)"
+  echo "== Memory controller counters: ${#imcs[@]} counters, ${secs} s (start the workload now if it is not running)"
   sudo perf stat -a -x, -I 1000 "${ev[@]}" -- sleep "$secs" 2>&1 >/dev/null | python3 -I -c '
-import sys, statistics
+import re, sys, statistics
 rd, wr = {}, {}
 for line in sys.stdin:
     f = line.strip().split(",")
     if len(f) < 4 or not f[1].replace(".", "").isdigit():
         continue
     t, n, ev = round(float(f[0])), float(f[1]), f[3]
-    (wr if "0x0c" in ev else rd)[t] = (wr if "0x0c" in ev else rd).get(t, 0) + n * 64 / 1e9
+    # perf may print the event as umask=0x0c or umask=0xc
+    d = wr if re.search(r"umask=0x0?c\b", ev) else rd
+    d[t] = d.get(t, 0) + n * 64 / 1e9
 if not rd:
     sys.exit("No counter values read (perf may need root, or the events are not supported).")
 tot = [rd.get(t, 0) + wr.get(t, 0) for t in sorted(rd)]

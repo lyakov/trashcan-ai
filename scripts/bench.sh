@@ -3,8 +3,9 @@
 #
 # Usage:
 #   ./scripts/bench.sh all | fast | code | quality   # llama-bench (stop llama-server first)
-#   ./scripts/bench.sh try-qwen4 | try-gemma | try-maple   # Phase 9 trial models
-#   ./scripts/bench.sh ttft                          # time to first token via the running server
+#   ./scripts/bench.sh quality-next                  # Qwen4 trial tier (D15)
+#   ./scripts/bench.sh ttft [tier ...]               # time to first token via the running server
+#                                                    # (default tiers: code quality)
 #
 # Options (environment variables):
 #   SM=layer      split mode: layer (default) or tensor. Tensor needs FA=1.
@@ -41,7 +42,7 @@ run_bench() {
   local tier="$1" threads extra=()
   [ -e "$MODELS/$tier.gguf" ] || { echo "Missing $MODELS/$tier.gguf" >&2; return 1; }
   case "$tier" in
-    quality|try-qwen4|try-gemma)   # MoE: experts in RAM, CPU does real work
+    quality|quality-next)   # MoE: experts in RAM, CPU does real work
       threads="${THREADS:-12}"
       [ "$NGL" != 0 ] && extra=(-ncmoe "$NCMOE") ;;
     *)
@@ -63,6 +64,8 @@ run_bench() {
 }
 
 run_ttft() {
+  local tiers=("$@")
+  [ ${#tiers[@]} -eq 0 ] && tiers=(code quality)
   # shellcheck disable=SC1090
   source "$HOME/.config/trashcan/env"
   command -v jq >/dev/null || { echo "Missing jq" >&2; exit 1; }
@@ -87,10 +90,10 @@ run_ttft() {
   header "Time to first token" "~4k-token prompt, non-streaming, via $TRASHCAN_HOST"
   echo "| Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |" >> "$OUT"
   echo "|---|---|---|---|---|" >> "$OUT"
-  for tier in code quality; do
+  for tier in "${tiers[@]}"; do
     case "$tier" in
-      code)    echo "== TTFT: $tier (about 30 s; longer if the model has to load)" ;;
-      quality) echo "== TTFT: $tier (up to 3 min if it has to load 21 GB, about 45 s if loaded). Please wait, do not press Ctrl+C" ;;
+      quality*) echo "== TTFT: $tier (up to 3 min if a large model has to load, about 60 s if loaded). Please wait, do not press Ctrl+C" ;;
+      *)        echo "== TTFT: $tier (about 30 s; longer if the model has to load)" ;;
     esac
     local t0=$SECONDS
     # cache_prompt:false and a unique first line make the server read the whole
@@ -112,9 +115,9 @@ run_ttft() {
 
 case "${1:-}" in
   all)                 for t in fast code quality; do run_bench "$t"; done ;;
-  fast|code|quality|try-qwen4|try-gemma|try-maple) run_bench "$1" ;;
-  ttft)                run_ttft ;;
-  *) echo "Usage: $0 all|fast|code|quality|try-qwen4|try-gemma|try-maple|ttft" >&2; exit 1 ;;
+  fast|code|quality|quality-next) run_bench "$1" ;;
+  ttft)                shift; run_ttft "$@" ;;
+  *) echo "Usage: $0 all|fast|code|quality|quality-next|ttft [tier ...]" >&2; exit 1 ;;
 esac
 
 echo

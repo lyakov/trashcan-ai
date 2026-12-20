@@ -6,16 +6,17 @@ A 2013 Mac Pro ("trash can", MacPro6,1) repurposed as a local LLM machine runnin
 
 **Use:** desktop and LAN model server, powered on when needed. Workloads: best-possible answer quality, document Q&A (RAG), coding help.
 **Clients:** Open WebUI in the browser, a command-line helper, and agent tools. Day-to-day access is from a Windows PC (PowerShell over SSH, browser).
-**Status (2026-12-19):** Setup complete, in normal use. Firmware 481.0.0.0.0, Omarchy 4.6.1, kernel 7.3.8-4-omarchy, llama.cpp b13120.
+**Status (2026-12-20):** Setup complete, in normal use. Firmware 481.0.0.0.0, Omarchy 4.6.1, kernel 7.3.8-4-omarchy, llama.cpp b13120.
 
 | Tier | Model | Reading input | Writing | Use for |
 |---|---|---|---|---|
-| `fast` | Qwen3.5-4B, thinking off | 273 tok/s | 27.6 tok/s | Titles, summaries, rewording. Not facts |
-| `code` | Qwen3.5-9B, thinking off | 147 tok/s | 19.7 tok/s | Code, agent loops (OpenCode) |
+| `fast` | Qwen3.5-4B, thinking off, tensor split | 450 tok/s | 28.1 tok/s | Titles, summaries, rewording. Not facts |
+| `code` | Qwen3.5-9B, thinking off, tensor split | 253 tok/s | 24.2 tok/s | Code, agent loops (OpenCode) |
 | `code-think` | Qwen3.5-9B, thinking on | same | same | Harder coding problems |
-| `quality` | Qwen3.6-35B-A3B, thinking on, experts in RAM | 86 tok/s | 16.0 tok/s | Facts, document Q&A, best answers |
+| `quality` | Qwen3.6-35B-A3B, thinking on, experts in RAM | 86 tok/s | 14.8 tok/s | Facts, document Q&A, best answers |
+| `quality-next` | Qwen4-35B-A3B, thinking on, experts in RAM (trial, D15) | 89 tok/s | 12.0 tok/s | Same as `quality`; thinks less, so answers arrive sooner |
 
-A 5,360-token prompt takes about 30 s to read on `code` and 60 s on `quality`. Live telemetry: http://trashcan:8090 (Phase 8.8). Peak 66 C under benchmark load. Phase-by-phase history is in `docs/hardware.md`.
+A 5,360-token prompt takes about 23 s to read on `code` and 62 s on `quality`. Live telemetry: http://trashcan:8090 (Phase 8.8). Peak 66 C under benchmark load. Phase-by-phase history is in `docs/hardware.md`.
 
 ---
 

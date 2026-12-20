@@ -126,13 +126,30 @@ Tensor split lets both GPUs work on every layer at once: reading +65% (fast) and
 **Source:** idea from TrashCanAI Part 2 (D500s). Our gains on the D700s are larger for reading.
 **Undo:** revert this commit, install `models.ini` again, restart `llama-server`.
 
+## D15. Qwen4-35B-A3B on trial as `quality-next`; Gemma 4 and Maple dropped (2026-12-20)
+
+**Decision:** Add Qwen4-35B-A3B (UD-Q4_K_M, 35 GB in 2 parts) as a fifth tier, `quality-next`, next to `quality`. Use both for about a week, then either promote Qwen4 to `quality` or remove it. Gemma 4 26B-A4B and Maple Preview 20B were tried and are removed.
+**Why:** Phase 9 speed tests (llama-bench pp512 / tg128, hybrid with experts in RAM unless noted):
+
+| Model | Reading / writing | Correctness check |
+|---|---|---|
+| quality (Qwen3.6-35B-A3B) | 86 / 14.8 | OK |
+| Qwen4-35B-A3B | 89 / 12.0 (CPU only 80 / 9.0) | OK |
+| Gemma 4 26B-A4B | 90 / 12.4 (CPU only 80 / 12.0) | CHECK (2.8% between flash attention off and on) |
+| Maple Preview 20B, on GPUs | 346 / 42.7 layer split; 539 / 32.1 tensor split | OK |
+
+Answer comparison (`scripts/compare-answers.sh`, 5 questions, `docs/compare/answers-2026-12-19-2249.md`): Qwen4 gave the best code and facts answers, solved the puzzle, and followed the JSON format. It thinks about 9 times less than `quality`, so its 5 answers took 303 s against 902 s, even though it writes about 20% slower. Gemma's answers were sound (so its CHECK flag is not a sign of wrong results) but no better than `quality`, and slower. Maple was 10 times faster than `quality` but made real mistakes: a failing test in its code, a wrong sum in the puzzle, and a wrong statement in the summary.
+**Why a trial, not a swap:** 5 questions is a small sample, and `quality` serves RAG and the hardest work. Qwen4's llama.cpp support is marked experimental (`qwen4exp`), so a future upgrade may change or break it. It also uses about 33 GB of RAM against 21 GB.
+**Promote when:** a week of normal use (Open WebUI, RAG, OpenCode) shows no worse answers, plus a passing `./scripts/bench.sh ttft quality-next` and a RAG check. Promotion: point the `quality` links at the Qwen4 files, remove the `quality-next` preset, record D16.
+**Undo:** remove the `[quality-next]` preset, install `models.ini`, restart `llama-server`, delete the model folder (ask first, rule 2).
+
 ---
 
 ## Deferred items
 
 | Item | Why deferred | Trigger to revisit |
 |---|---|---|
-| Qwen4-35B-A3B (released 2026-12-04) | Too new; llama.cpp and Vulkan support on GCN 1.0 unproven. Same size class as the `quality` tier | Picked up 2026-12-19 in Phase 9 (our llama.cpp b13120 supports it as `qwen4exp`) |
+| Qwen4-35B-A3B (released 2026-12-04) | Too new; llama.cpp and Vulkan support on GCN 1.0 unproven. Same size class as the `quality` tier | On trial as `quality-next` since 2026-12-20 (D15) |
 | Mac Pro Omarchy plugin (nomdelasociete/omarchy-mac-pro-2013) | Runs a root helper, very low adoption, not needed for the core goal | If display or Wi-Fi problems show up on the desktop side |
 | YouTube source (video ID IDbTaNZjEfA) | Could not be read by the research tools | Covered 2026-12-19: transcripts of both devwithzachary videos (Part 1 and Part 2) were read for Phase 9 |
 | Remote access from outside the home (for example Tailscale) | Not needed now | If the machine needs to be used away from home |

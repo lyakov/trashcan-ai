@@ -146,6 +146,20 @@ PMO meeting notes test on a sanitized 30-minute transcript: quality-next more co
 **Promote when:** a week of normal use (Open WebUI, RAG, OpenCode) shows no worse answers, plus a passing `./scripts/bench.sh ttft quality-next` and a RAG check. Promotion: point the `quality` links at the Qwen4 files, remove the `quality-next` preset, record D16.
 **Undo:** remove the `[quality-next]` preset, install `models.ini`, restart `llama-server`, delete the model folder (ask first, rule 2).
 
+## D16. Multi-Token Prediction on for quality-next; n-gram table pinned to the SSD (2026-12-20)
+
+**Decision:** `quality-next` (Qwen4-35B-A3B) runs with `spec-type = draft-mtp`, `spec-draft-n-max = 2` and `lazy-mode = on`. The test preset `quality-next-mtp` is removed.
+**Why:** Qwen4 has a small Multi-Token Prediction head inside its GGUF. It drafts the next tokens and the main model checks them in one pass, so output is unchanged and only speed differs. `./scripts/bench.sh write` (700 tokens written):
+
+| Prompt | Without MTP | With MTP | Drafts accepted |
+|---|---|---|---|
+| Short | 11.3 tok/s | 13.0 tok/s | 59% (378 of 641) |
+| About 4,000 tokens | 10.4 tok/s | 12.0 tok/s | 56% (370 of 656) |
+
+About 15% faster on both, no memory errors. The gain is smaller than the 1.3x Unsloth reports on GPUs that hold the whole model, because our experts are in DDR3 and each drafted token can route to different experts. `lazy-mode = on` keeps the 11.5 GB n-gram ("engram") table on the SSD and reads its rows on demand; llama.cpp's "auto" default already did this for tensors over 4 GiB, so this only makes it explicit.
+**Not tested:** draft length 1 (higher acceptance, fewer tokens per step). Unsloth found 2 best on their hardware.
+**Undo:** remove the three lines from `[quality-next]`, install `models.ini`, restart `llama-server`.
+
 ---
 
 ## Deferred items

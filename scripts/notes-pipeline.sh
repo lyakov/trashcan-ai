@@ -17,6 +17,11 @@
 #   MAX_TOKENS=N   answer budget per call, thinking included
 #                  (default: email 8192, meeting extract 6000, meeting compose 10000)
 #   PART_WORDS=N   words per meeting part (default 1100)
+#   THINK_EXTRACT=N  thinking cap per meeting part (default 1500 tokens)
+#   THINK_COMPOSE=N  thinking cap for the final meeting notes (default 2500 tokens)
+#   THINK_EMAIL=N    thinking cap for email (default -1 = no cap)
+# When a cap is reached the server ends the thinking and the model writes its
+# answer. Without caps, thinking used the whole budget on meeting parts.
 
 set -euo pipefail
 
@@ -49,12 +54,12 @@ for i in $(seq 1 30); do
 done
 [ "$code" = "200" ] || { echo "llama-server is not answering at $TRASHCAN_HOST" >&2; exit 1; }
 
-# call_model <tier> <prompt file> <text file> <max tokens> <output file>
+# call_model <tier> <prompt file> <text file> <max tokens> <output file> <thinking cap or -1>
 # Prints "<tokens written> <finish reason>" and writes the answer to the output file.
 call_model() {
   local resp
-  resp="$(jq -n --arg m "$1" --rawfile p "$2" --rawfile x "$3" --argjson mt "$4" \
-      '{model:$m, max_tokens:$mt, messages:[{role:"user", content:($p + "\n\n--- TEXT START ---\n" + $x + "--- TEXT END ---")}]}' \
+  resp="$(jq -n --arg m "$1" --rawfile p "$2" --rawfile x "$3" --argjson mt "$4" --argjson rb "${6:--1}" \
+      '{model:$m, max_tokens:$mt, reasoning_budget_tokens:$rb, messages:[{role:"user", content:($p + "\n\n--- TEXT START ---\n" + $x + "--- TEXT END ---")}]}' \
     | curl -sS --max-time 2400 "$TRASHCAN_HOST/v1/chat/completions" \
         -H "Authorization: Bearer $TRASHCAN_API_KEY" -H "Content-Type: application/json" -d @- || true)"
   [ -n "$resp" ] || { echo "   No response. Is llama-server running? Stopping." >&2; exit 1; }
@@ -73,7 +78,7 @@ if [ "$mode" = email ]; then
   for t in "${tiers[@]}"; do
     echo "== $t (may take several minutes; do not press Ctrl+C)"
     t0=$SECONDS
-    read -r gen finish < <(call_model "$t" "$REPO_DIR/prompts/email-summary-evidence.txt" "$dir/cleaned.txt" "${MAX_TOKENS:-8192}" "$dir/$t-notes.md")
+    read -r gen finish < <(call_model "$t" "$REPO_DIR/prompts/email-summary-evidence.txt" "$dir/cleaned.txt" "${MAX_TOKENS:-8192}" "$dir/$t-notes.md" "${THINK_EMAIL:--1}")
     wall=$(( SECONDS - t0 ))
     echo "   ${wall} s, ${gen} tokens, finish: $finish"
     [ "$finish" = "length" ] && echo "   WARNING: answer cut off at the token limit"
@@ -93,7 +98,7 @@ else
     for p in "$dir"/parts/part-*.txt; do
       name="$(basename "$p" .txt)"
       echo "== $t: extract $name (a few minutes; do not press Ctrl+C)"
-      read -r gen finish < <(call_model "$t" "$REPO_DIR/prompts/meeting-extract.txt" "$p" "${MAX_TOKENS:-6000}" "$dir/$t/$name-items.md")
+      read -r gen finish < <(call_model "$t" "$REPO_DIR/prompts/meeting-extract.txt" "$p" "${MAX_TOKENS:-6000}" "$dir/$t/$name-items.md" "${THINK_EXTRACT:-1500}")
       gen_total=$(( gen_total + gen ))
       echo "   ${gen} tokens, finish: $finish"
       [ "$finish" = "length" ] && echo "   WARNING: $name cut off at the token limit; some items may be missing"
@@ -109,7 +114,7 @@ else
     # B2. Compose from checked items only
     { cat "$dir/facts.txt"; echo; echo "Items:"; cat "$dir/$t/items-checked.md"; } > "$dir/$t/compose-input.txt"
     echo "== $t: write notes from checked items (several minutes; do not press Ctrl+C)"
-    read -r gen finish < <(call_model "$t" "$REPO_DIR/prompts/meeting-compose.txt" "$dir/$t/compose-input.txt" "${MAX_TOKENS:-10000}" "$dir/$t/notes.md")
+    read -r gen finish < <(call_model "$t" "$REPO_DIR/prompts/meeting-compose.txt" "$dir/$t/compose-input.txt" "${MAX_TOKENS:-10000}" "$dir/$t/notes.md" "${THINK_COMPOSE:-2500}")
     gen_total=$(( gen_total + gen ))
     echo "   ${gen} tokens, finish: $finish"
     [ "$finish" = "length" ] && echo "   WARNING: notes cut off at the token limit"
@@ -134,5 +139,7 @@ fi
 
 echo
 echo "Private results: ${dir#$REPO_DIR/}/"
+echo "${dir#$REPO_DIR/}" > "$REPO_DIR/private/LAST_RUN"
 [ "$mode" = meeting ] && echo "  Read <tier>/notes.md (section 11 lists items to review) and <tier>/notes-check.md."
+echo "  The folder name is also in private/LAST_RUN."
 exit 0

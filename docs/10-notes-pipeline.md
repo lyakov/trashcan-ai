@@ -51,6 +51,8 @@ cd ~/trashcan-ai && git pull
 ./scripts/notes-pipeline.sh email   private/<thread>.txt quality quality-next   # any tiers you name
 ```
 
+Thinking is capped per call (1,500 tokens per meeting part, 2,500 for the final notes; change with `THINK_EXTRACT` and `THINK_COMPOSE`). Without the cap, both models spent the whole answer budget thinking and were cut off before writing the item table (first meeting-mode run, `docs/benchmarks.md`).
+
 Supported inputs: Teams transcripts converted to text (`Name 12:13` lines), WEBVTT files, and plain-text email threads with `From:` and `Date:` or `Sent:` headers.
 
 **Verify:** each tier prints its time and a result table. The run ends with `Private results: private/<input>-<date>/`.

@@ -8,7 +8,7 @@ Source: macOS System Information reports, 2026-12-08 (before and after the firmw
 |---|---|---|
 | Model | Mac Pro (Late 2013), MacPro6,1 | |
 | CPU | 12-Core Intel Xeon E5 (E5-2697 v2), 2.7 GHz, 1 package, Hyper-Threading on | Ivy Bridge-EP: AVX, F16C; no AVX2/FMA. 30 MB L3 |
-| RAM | 64 GB: 4 x 16 GB DDR3-1866 ECC (Samsung M393B2G70DB0-CMA), all status ok, ECC enabled | Four modules = quad-channel memory |
+| RAM | 64 GB: 4 x 16 GB DDR3-1866 ECC (Samsung M393B2G70DB0-CMA), all status ok, ECC enabled | Four modules = quad-channel memory. **Do not upgrade to 128 GB:** on the 12-core, 32 GB modules run at 800 MHz and would cut writing speed on `quality` tiers by about half (decision D17) |
 | GPU, Slot-1 | AMD FirePro D700, 6 GB, PCI ID 1002:6798, PCIe 3.0 x16, VBIOS 113-C3861XA-028 | No display attached |
 | GPU, Slot-2 | AMD FirePro D700, 6 GB, PCI ID 1002:6798, PCIe 3.0 x16, VBIOS 113-C3861XB-028 | Drives the monitor (Dell P2217H, 1920 x 1080) |
 | Storage | APPLE SSD SM1024G, 1 TB, firmware BXZ83A0Q, SMART Verified, TRIM supported | Apple SSD controller, AHCI 1.30, PCIe x4. Not NVMe |

@@ -145,7 +145,7 @@ Answer comparison (`scripts/compare-answers.sh`, 5 questions, `docs/compare/answ
 **Verified (2026-12-20):** `bench.sh ttft quality-next`, 5,373-token prompt: 59.6 s (90 tok/s), against 62.2 s for `quality`. Writing after a long prompt: 10.4 tok/s against 14.3, so long RAG answers are where `quality` may still win.
 **Trial evidence (2026-12-20):** summarization test on a sanitized email thread (`scripts/summarize-test.sh`, scores in `docs/benchmarks.md`): quality-next 5.5 / 6 in 98 s, quality 4 / 6 in 182 s.
 PMO meeting notes test on a sanitized 30-minute transcript: quality-next more complete and more accurate (2 errors against 4), but took 949 s against 533 s, because it writes slower on long input and writes more.
-**Promote when:** a week of normal use (Open WebUI, RAG, OpenCode) shows no worse answers, plus a passing `./scripts/bench.sh ttft quality-next` and a RAG check. Promotion: point the `quality` links at the Qwen4 files, remove the `quality-next` preset, record D16.
+**Promote when:** a week of normal use (Open WebUI, RAG, OpenCode) shows no worse answers, plus a passing `./scripts/bench.sh ttft quality-next` and a RAG check. Promotion: point the `quality` links at the Qwen4 files, remove the `quality-next` preset, record the result as a new decision (D18 or the next free number).
 **Undo:** remove the `[quality-next]` preset, install `models.ini`, restart `llama-server`, delete the model folder (ask first, rule 2).
 
 ## D16. Multi-Token Prediction on for quality-next; n-gram table pinned to the SSD (2026-12-20)
@@ -161,6 +161,47 @@ PMO meeting notes test on a sanitized 30-minute transcript: quality-next more co
 About 15% faster on both, no memory errors. The gain is smaller than the 1.3x Unsloth reports on GPUs that hold the whole model, because our experts are in DDR3 and each drafted token can route to different experts. `lazy-mode = on` keeps the 11.5 GB n-gram ("engram") table on the SSD and reads its rows on demand; llama.cpp's "auto" default already did this for tensors over 4 GiB, so this only makes it explicit.
 **Not tested:** draft length 1 (higher acceptance, fewer tokens per step). Unsloth found 2 best on their hardware.
 **Undo:** remove the three lines from `[quality-next]`, install `models.ini`, restart `llama-server`.
+
+## D17. Keep 64 GB of RAM at 1866 MHz; do not upgrade to 128 GB (2026-12-20)
+
+**Decision:** Keep the current 4 x 16 GB DDR3-1866 ECC. Do not install 4 x 32 GB (128 GB), and do not buy a second Mac Pro 6,1 with 128 GB (offered for about $600) for speed.
+
+**Why, in one sentence:** on this 12-core Mac Pro, 128 GB makes the memory run less than half as fast, and memory speed is what limits the two best model tiers, while 64 GB is already enough for every model we use.
+
+**1. 128 GB is slower on a 12-core Mac Pro.** The only way to reach 128 GB is four 32 GB modules. With those, the memory controller lowers the memory clock. OWC's product note for its 128 GB kit: 32 GB modules run at 1066 MHz with the 4-, 6- and 8-core CPUs and at **800 MHz with the 12-core (E5-2697 v2)**, which is our CPU ([OWC 128 GB kit note](https://www.macupgrades.co.uk/store/products/1134); same wording on the [Avid forum, quoting OWC](https://duc.avid.com/showthread.php?t=407617)). The same note says 32 GB modules are only recommended if you need more than 64 GB. Apple's own maximum is 64 GB at 1866 MHz ([Apple, HT6054](https://support.apple.com/en-gb/HT6054)).
+
+| | Today: 4 x 16 GB | 128 GB: 4 x 32 GB |
+|---|---|---|
+| Memory speed | 1866 MT/s | 800 MT/s |
+| Theoretical bandwidth (4 channels x 8 bytes) | about 60 GB/s | about 26 GB/s (-57%) |
+
+**2. Memory speed is what limits our best tiers.** `quality` and `quality-next` keep their expert weights in RAM (D11). To write each token, the CPU has to read the active experts from RAM, so writing speed follows memory bandwidth. MTP (D16) gave only +15% here, not the 1.3x seen on GPU-only systems, for the same reason: the bottleneck is reading RAM. `fast` and `code` run fully on the GPUs and do not depend on system RAM speed.
+
+**3. 64 GB is already enough.** On 2026-12-20 the dashboard showed 7 to 9 GiB of RAM in use by programs and about 55 GiB holding model files in the page cache: `quality` (21 GB) and `quality-next` (35 GB) were both held in RAM at once, at 100% and 73 to 98%, so switching between them takes seconds, not minutes. Page cache is not a shortage: Linux frees it the moment a program needs the memory. Nothing we run today is short of RAM.
+
+**Estimated effect of 128 GB at 800 MHz** (worked out from memory bandwidth, not measured; the direction is certain, the size is an estimate):
+
+| Tier | Today | With 128 GB | Change |
+|---|---|---|---|
+| `quality` writing | 14.8 tok/s | about 8 tok/s | about -45% |
+| `quality-next` writing (with MTP) | 13.0 tok/s | about 7 tok/s | about -45% |
+| `quality` / `quality-next` reading prompts | 86 / 89 tok/s | about 60 to 75 tok/s | about -15 to -30% (partly limited by compute) |
+| `fast`, `code` | unchanged | unchanged | runs on the GPUs |
+| Model switching | seconds | seconds | no gain: both large models already fit |
+| A 30-minute meeting in the notes pipeline (`quality-next`) | about 20 min | about 30 to 35 min | slower |
+
+What 128 GB would add: room for models of about 60 to 100 GB (for example MoE models well above 100B parameters). They would run, but at an estimated 3 to 6 tok/s at 800 MHz, which is too slow for our daily use.
+
+**Options considered:**
+
+| Option | Cost | Result | Verdict |
+|---|---|---|---|
+| A. Keep 64 GB at 1866 MHz | $0 | Fastest for every model in use | **Chosen** |
+| B. Buy a 128 GB kit for this machine | Used kits were listed around $90 to $110 (eBay, 2026-12-20) | About half the writing speed on the best tiers; only useful to try much larger models | Not now. If larger models are ever wanted, this is the cheap way to test, keeping the 16 GB modules to swap back |
+| C. Buy a second Mac Pro 6,1 with 128 GB (about $600) | $600 plus about 70 W idle power | Same 800 MHz limit for its own large models. Real value only as a second server (two models at once, no switching) or for spare parts. Joining the two machines to run one model over 1 Gb Ethernet is possible in llama.cpp but slow | Not for speed. Reconsider only if waiting for one model at a time becomes a real bottleneck |
+
+**Revisit if:** we want a model that does not fit in 64 GB together with the operating system, or one model at a time becomes the main source of waiting. In either case, measure first: install a 128 GB kit, run `./scripts/bench.sh quality` and `./scripts/bench.sh write quality-next`, and compare with the numbers above before deciding.
+**Undo:** nothing was changed.
 
 ---
 

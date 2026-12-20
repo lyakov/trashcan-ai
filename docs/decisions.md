@@ -112,7 +112,7 @@ The machine spends most of its running time waiting between questions, so 82 W s
 
 ## D14. Tensor split for fast and code; quality stays on layer split (2026-12-19)
 
-**Decision:** `fast`, `code` and `code-think` use `split-mode = tensor` with `flash-attn = on`. `quality` keeps `split-mode = layer`. Flash attention is set `off` for layer split, instead of llama.cpp's "auto".
+**Decision:** `fast`, `code` and `code-think` use `split-mode = tensor` with `flash-attn = on`. `quality` keeps `split-mode = layer`, with flash attention left on llama.cpp's "auto" (not set in the presets).
 **Why:** Phase 9 tests (llama-bench pp512 / tg128, b13120, power level auto):
 
 | Tier | Layer, FA off | Layer, FA on | Tensor, FA on |
@@ -121,8 +121,8 @@ The machine spends most of its running time waiting between questions, so 82 W s
 | code | 147 / 19.6 | 146 / 18.9 | **253 / 24.2** |
 | quality | **86 / 14.8** | 85 / 13.8 | 78 / 11.6 |
 
-Tensor split lets both GPUs work on every layer at once: reading +65% (fast) and +72% (code), writing +24% on code. For `quality` most work is on the CPU (experts in RAM), and splitting the small GPU part adds traffic between the cards, so it is slower. Flash attention alone was 1 to 7% slower on every tier. A perplexity check (`scripts/ppl-check.sh`) gave the same score as the baseline for every setup (within 0.16%), so the faster setups compute correctly on GCN 1.0.
-**Verified (2026-12-19, `bench.sh ttft`, 5,360-token prompt):** code 28.1 s to 22.9 s (reading 190 to 233 tok/s, writing 17.9 to 22.8). quality 62.6 s to 68.3 s (85 to 78 tok/s). Flash attention does not explain the quality change: at depth 4096, off 77.4 / 14.3 and on 76.7 / 13.8. The 62.6 s figure was measured before D13 (GPU power level high), so the likely cause is D13; see the check below. No memory errors with tensor split and 32k context. llama.cpp logs `llama_params_fit is not implemented for SPLIT_MODE_TENSOR`: it skips its automatic fit-to-VRAM step, so a tensor-split model that does not fit fails to load instead of getting a smaller context.
+Tensor split lets both GPUs work on every layer at once: reading +65% (fast) and +72% (code), writing +24% on code. For `quality` most work is on the CPU (experts in RAM), and splitting the small GPU part adds traffic between the cards, so it is slower. In llama-bench, flash attention alone was 1 to 7% slower on every tier, so D14 first set it to "off" for layer split. That was wrong for the server: see Verified. A perplexity check (`scripts/ppl-check.sh`) gave the same score as the baseline for every setup (within 0.16%), so the faster setups compute correctly on GCN 1.0.
+**Verified (2026-12-19, `bench.sh ttft`, 5,360-token prompt):** code 28.1 s to 22.9 s (reading 190 to 233 tok/s, writing 17.9 to 22.8). quality 62.6 s to 68.3 s (85 to 78 tok/s). Flash attention does not explain the quality change: at depth 4096, off 77.4 / 14.3 and on 76.7 / 13.8. A run with the GPUs on power level "high" gave 67.3 s, so D13 is not the cause either. With `flash-attn = auto` again, quality took 62.2 s (86 tok/s), the same as Phase 7. In the server, "auto" also turns on other internal speed-ups (such as a fused KV-cache read) that llama-bench does not show. Lesson: judge flash attention with `bench.sh ttft`, not only with llama-bench. No memory errors with tensor split and 32k context. llama.cpp logs `llama_params_fit is not implemented for SPLIT_MODE_TENSOR`: it skips its automatic fit-to-VRAM step, so a tensor-split model that does not fit fails to load instead of getting a smaller context.
 **Source:** idea from TrashCanAI Part 2 (D500s). Our gains on the D700s are larger for reading.
 **Undo:** revert this commit, install `models.ini` again, restart `llama-server`.
 

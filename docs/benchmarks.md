@@ -570,3 +570,43 @@ Settings: short prompt and ~4k-token prompt, up to 700 tokens written, via http:
 ### Memory bandwidth reference (2026-12-20 18:01)
 
 STREAM-style test, 12 threads, 4 x 16 GB DDR3-1866: copy 31.0 GB/s, triad 35.2 GB/s (theoretical peak about 59.7 GB/s).
+
+### llama-bench quality-next: 2026-12-20 18:04, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split layer, threads 6,8,10,12,16, fa 0, p 0, n 128 -ncmoe 99
+
+| model                          |       size |     params | backend    | ngl |  n_cpu_moe | threads |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ---------: | ------: | --: | --------------: | -------------------: |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |       6 |   0 |           tg128 |         10.98 ± 0.04 |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |       8 |   0 |           tg128 |         11.68 ± 0.01 |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |      10 |   0 |           tg128 |         12.02 ± 0.04 |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |      12 |   0 |           tg128 |         11.94 ± 0.19 |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |      16 |   0 |           tg128 |         11.44 ± 0.04 |
+
+build: 1352b6e50 (13120)
+
+### llama-bench quality-next: 2026-12-20 18:07, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split layer, threads 12, fa 0, p 2048, n 0 -ncmoe 99 -b 2048 -ub 256,512,1024,2048
+
+| model                          |       size |     params | backend    | ngl |  n_cpu_moe | n_ubatch |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ---------: | -------: | --: | --------------: | -------------------: |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |      256 |   0 |          pp2048 |         68.26 ± 0.32 |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |      512 |   0 |          pp2048 |         92.08 ± 0.85 |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |     1024 |   0 |          pp2048 |        125.98 ± 1.06 |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |     2048 |   0 |          pp2048 |        157.44 ± 1.07 |
+
+build: 1352b6e50 (13120)
+
+### llama-bench quality-next: 2026-12-20 18:12, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split layer, threads 8,12,16,24, fa 0, p 2048, n 0 -ncmoe 99 -ub 512
+
+| model                          |       size |     params | backend    | ngl |  n_cpu_moe | threads |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ---------: | ------: | --: | --------------: | -------------------: |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |       8 |   0 |          pp2048 |         94.93 ± 0.28 |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |      12 |   0 |          pp2048 |         93.33 ± 1.35 |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |      16 |   0 |          pp2048 |         92.90 ± 0.99 |
+| qwen4exp 35B.A3B Q4_K - Medium |  32.76 GiB |    56.38 B | Vulkan     |  99 |         99 |      24 |   0 |          pp2048 |         94.92 ± 0.45 |
+
+build: 1352b6e50 (13120)

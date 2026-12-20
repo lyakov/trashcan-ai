@@ -218,13 +218,12 @@ A live view of power, temperatures, fan, memory, GPUs, the loaded model and its 
 |---|---|---|
 | Model card, under the name | The preset in one line, for example "ctx 16k · layer split · experts in RAM · MTP 2 · thinking on" | `/etc/trashcan/models.ini` |
 | Model card, "Context used" | Tokens in use out of the context size, with a bar that turns amber at 80% and red at 95%. Between requests it shows the last request | `/slots` (prompt tokens plus tokens written; `n_ctx`) |
-| Model card, "KV cache" | Size of the loaded model's KV cache (plus recurrent state for hybrid models), and where it sits | llama-server log, read by the sensor helper |
 | Model card, "MTP drafts accepted" | Share of drafted tokens the model kept; only for presets with MTP | llama-server log |
 | Memory card, "Models held in RAM" | Share of each model's files in the page cache. Near 100%: a switch takes seconds; near 0%: it reads from the SSD | `fincore` (util-linux), run by the sensor helper |
 | Recent requests (new card) | The last 20 requests with exact final counts: prompt, from cache, written, read and write speed, server time, context used, and **result**: done, "cut off: token limit" or "cut off: context full". Appears up to 20 s after a request ends | The end-of-request lines in llama-server's log (read by the sensor helper); the limits come from `/slots` while the request runs |
 | Temperature chart | Fan in RPM on its own right axis (the Load chart no longer shows a scaled fan line) | Fan sensor |
 
-The sensor helper reads llama-server's log every 20 s and keeps only numbers (KV cache sizes, draft acceptance, per-request token counts and times). The first version of the request log sampled `/slots` every 2 s and missed the end of requests sent back to back (shown as "done?"); the log lines are exact. The dashboard's `/slots` reading also returns the current prompt text, because llama.cpp has no option to leave it out; the dashboard uses only the counters and never stores or forwards the text.
+The sensor helper reads llama-server's log every 20 s and keeps only numbers (draft acceptance, per-request token counts and times). A KV cache size row was planned but dropped: at the server's normal log level llama.cpp does not log the KV cache size (checked 2026-12-20), and turning up the log detail for one number was not worth the noise. The first version of the request log sampled `/slots` every 2 s and missed the end of requests sent back to back (shown as "done?"); the log lines are exact. The dashboard's `/slots` reading also returns the current prompt text, because llama.cpp has no option to leave it out; the dashboard uses only the counters and never stores or forwards the text.
 
 ### Update after a change to the dashboard code
 

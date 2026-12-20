@@ -724,7 +724,6 @@ table.log th:nth-child(-n+2),table.log td:nth-child(-n+2),table.log th:last-chil
   <div class="row"><span>Writing now</span><span id="gen">-</span></div>
   <div class="row"><span>Reading prompt</span><span id="prompt">-</span></div><div class="bar" id="pbar"><i></i></div>
   <div class="row"><span>Context used</span><span id="ctx">-</span></div><div class="bar" id="ctxbar"><i></i></div>
-  <div class="row"><span>KV cache</span><span id="kv">-</span></div>
   <div class="row" id="mtprow"><span>MTP drafts accepted</span><span id="mtp">-</span></div>
   <div class="row"><span>Last request write / read</span><span id="avg">-</span></div>
   <div class="row"><span>tok/s per W</span><span id="eff">-</span></div>
@@ -774,7 +773,6 @@ function render(s){
  const cu=m.ctx_used??m.last_ctx_used,ct=m.ctx_total??m.last_ctx_total;
  $("ctx").textContent=ct?`${cu??0} / ${ct} tokens (${Math.round(100*(cu||0)/ct)}%)`+(m.ctx_used==null&&cu?" last request":""):"-";
  bar($("ctxbar"),ct?100*(cu||0)/ct:0,80,95);
- $("kv").textContent=m.kv_mib?`${f(m.kv_mib/1024,2)} GiB`+(m.kv_cpu_mib>0?` (${f(m.kv_gpu_mib,0)} MiB GPUs, ${f(m.kv_cpu_mib,0)} MiB RAM)`:" on GPUs"):"-";
  $("mtprow").className="row"+(m.mtp_rate==null?" hide":"");$("mtp").textContent=m.mtp_rate==null?"-":f(100*m.mtp_rate,0,"%");
  $("avg").textContent=f(m.last_gen_tps,1)+" / "+f(m.last_prompt_tps,0)+" tok/s";
  $("eff").textContent=f(s.efficiency?.tok_per_s_per_w,3);$("jpt").textContent=f(s.efficiency?.joules_per_token,1," J");

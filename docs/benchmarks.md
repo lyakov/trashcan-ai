@@ -478,3 +478,19 @@ Input: a sanitized 30-minute work meeting transcript (about 3,300 words; roles i
 | quality-next | 949 | 8,439 | 6 / 6 | 3 / 3 (plus 4 smaller ones) | 14 of 16 listed; 2 honestly marked "Not specified"; nothing real missing | 2: two statements put in the wrong speaker's mouth | More complete and accurate; long and slower |
 
 Takeaway: on long input `quality-next` wrote 35% more and at 9.7 tok/s, so it took 1.8 times as long as `quality`, the reverse of the short-input tests. It handled the traps better: no calendar dates invented for weekdays, the uncertain record count kept as an estimate, missing owners marked as such.
+
+### Notes pipeline with attribution check (2026-12-20 10:30): input and notes kept private
+
+| Mode | Tier | Seconds | Tokens written | Quotes | OK | Wrong speaker | Not found | Too short |
+|---|---|---|---|---|---|---|---|---|
+| email | fast | 15 | 302 | 0 | 0 | 0 | 0 | 0 |
+| email | code | 16 | 246 | 1 | 1 | 0 | 0 | 0 |
+| email | quality | 463 | 6201 | 8 | 8 | 0 | 0 | 0 |
+| email | quality-next | 287 | 2980 | 20 | 20 | 0 | 0 | 0 |
+
+### Notes pipeline with attribution check (2026-12-20 11:00): input and notes kept private
+
+| Mode | Tier | Seconds | Tokens written | Quotes | OK | Wrong speaker | Not found | Too short |
+|---|---|---|---|---|---|---|---|---|
+| meeting | quality | 735 | 9125 | 0 | 0 | 0 | 0 | 0 |
+| meeting | quality-next | 1087 | 10000 | 5 | 5 | 0 | 0 | 0 |

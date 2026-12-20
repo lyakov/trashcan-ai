@@ -445,3 +445,18 @@ Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
 | code-think | 169 | 3918 | 24 | 15589 |
 | quality | 182 | 2358 | 14.1 | 9037 |
 | quality-next | 98 | 941 | 11.2 | 2208 |
+
+#### Summarization test scores (2026-12-20, scored by Claude; input and answers kept private)
+
+Input: a short, sanitized 6-message work email thread (roles instead of names; no contacts, agency or vendor). Instruction: 3-sentence summary, action items with owner and due date, up to 3 risks, facts from the thread only. Six checks:
+1 deadline and how late it is; 2 the slip between the two promised delivery days; 3 the stated cause; 4 a second, separate open item; 5 the escalation to senior leadership; 6 no invented or wrong details.
+
+| Tier | Seconds | 1 | 2 | 3 | 4 | 5 | 6 | Score | Notes |
+|---|---|---|---|---|---|---|---|---|---|
+| fast | 15 | yes | no | yes | yes | no | **no** | 3 / 6 | Gave "Monday" a wrong calendar date. Duplicate action item |
+| code | 20 | yes | partly | no | yes | yes | **no** | 3.5 / 6 | Same wrong date for "Monday". Speculated about scope creep |
+| code-think | 169 | yes | no | no | yes | no | yes | 3 / 6 | Accurate but thin; thought for 15,600 characters |
+| quality | 182 | yes | no | no | yes | yes | yes | 4 / 6 | Accurate; added the PM's own briefing as an action item |
+| quality-next | 98 | yes | **yes** | yes | yes | yes | mostly | **5.5 / 6** | Only one to trace the full slip. Two small slips: cause attributed to the wrong sender, a 3-day slip called "one-day" |
+
+Takeaways: `fast` and `code` (thinking off) are quick but turned a weekday into a wrong date, so do not use them for summaries where dates matter. `quality-next` was the most complete and took about half the time of `quality`.

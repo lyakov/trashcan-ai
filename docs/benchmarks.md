@@ -645,3 +645,12 @@ Settings: short prompt and ~4k-token prompt, up to 700 tokens written, via http:
 | qn-ub2048-d1 | long | 700 | 12.2 | 405 | 293 | 72% |
 | qn-ub2048-d3 | short | 700 | 12.3 | 839 | 418 | 49% |
 | qn-ub2048-d3 | long | 700 | 10.5 | 920 | 392 | 42% |
+
+### Time to first token: 2026-12-20 18:50, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
+
+| Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |
+|---|---|---|---|---|
+| quality | 5360 | 35 | 153 | 13.7 |
+| quality-next | 5373 | 37.8 | 142 | 13.8 |

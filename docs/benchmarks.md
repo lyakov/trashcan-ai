@@ -304,3 +304,93 @@ Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
 |---|---|---|---|---|
 | code | 5360 | 22.9 | 233 | 23.3 |
 | quality | 5360 | 62.2 | 86 | 14.3 |
+
+### llama-bench try-maple: 2026-12-19 22:22, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split layer, threads 2, fa 0,1 
+
+| model                          |       size |     params | backend    | ngl | threads |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ------: | --: | --------------: | -------------------: |
+| maple 20B TQ1_0 - 1.69 bpw ternary |   4.64 GiB |    20.21 B | Vulkan     |  99 |       2 |   0 |           pp512 |        345.77 ± 2.53 |
+| maple 20B TQ1_0 - 1.69 bpw ternary |   4.64 GiB |    20.21 B | Vulkan     |  99 |       2 |   0 |           tg128 |         42.70 ± 0.18 |
+| maple 20B TQ1_0 - 1.69 bpw ternary |   4.64 GiB |    20.21 B | Vulkan     |  99 |       2 |   1 |           pp512 |        336.05 ± 9.69 |
+| maple 20B TQ1_0 - 1.69 bpw ternary |   4.64 GiB |    20.21 B | Vulkan     |  99 |       2 |   1 |           tg128 |         38.26 ± 0.15 |
+
+build: 1352b6e50 (13120)
+
+### llama-bench try-maple: 2026-12-19 22:23, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split tensor, threads 2, fa 1 
+
+| model                          |       size |     params | backend    | ngl | threads |     sm |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ------: | -----: | --: | --------------: | -------------------: |
+| maple 20B TQ1_0 - 1.69 bpw ternary |   4.64 GiB |    20.21 B | Vulkan     |  99 |       2 | tensor |   1 |           pp512 |        538.85 ± 3.25 |
+| maple 20B TQ1_0 - 1.69 bpw ternary |   4.64 GiB |    20.21 B | Vulkan     |  99 |       2 | tensor |   1 |           tg128 |         32.08 ± 0.16 |
+
+build: 1352b6e50 (13120)
+
+### llama-bench try-gemma: 2026-12-19 22:23, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split layer, threads 12, fa 0,1 -ncmoe 99
+
+| model                          |       size |     params | backend    | ngl |  n_cpu_moe |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ---------: | --: | --------------: | -------------------: |
+| gemma4 26B.A4B Q4_K - Medium   |  15.77 GiB |    25.23 B | Vulkan     |  99 |         99 |   0 |           pp512 |         89.69 ± 1.70 |
+| gemma4 26B.A4B Q4_K - Medium   |  15.77 GiB |    25.23 B | Vulkan     |  99 |         99 |   0 |           tg128 |         12.41 ± 0.45 |
+| gemma4 26B.A4B Q4_K - Medium   |  15.77 GiB |    25.23 B | Vulkan     |  99 |         99 |   1 |           pp512 |         86.24 ± 0.46 |
+| gemma4 26B.A4B Q4_K - Medium   |  15.77 GiB |    25.23 B | Vulkan     |  99 |         99 |   1 |           tg128 |          9.94 ± 0.14 |
+
+build: 1352b6e50 (13120)
+
+### llama-bench try-gemma: 2026-12-19 22:25, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 0, split layer, threads 12, fa 0 
+
+| model                          |       size |     params | backend    | ngl |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | --: | --------------: | -------------------: |
+| gemma4 26B.A4B Q4_K - Medium   |  15.77 GiB |    25.23 B | Vulkan     |   0 |   0 |           pp512 |         79.71 ± 1.75 |
+| gemma4 26B.A4B Q4_K - Medium   |  15.77 GiB |    25.23 B | Vulkan     |   0 |   0 |           tg128 |         12.00 ± 0.02 |
+
+build: 1352b6e50 (13120)
+
+### llama-bench try-qwen4: 2026-12-19 22:26, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 99, split layer, threads 12, fa 0,1 -ncmoe 99
+
+| model                          |       size |     params | backend    | ngl |  n_cpu_moe |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ---------: | --: | --------------: | -------------------: |
+
+### llama-bench try-qwen4: 2026-12-19 22:26, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ngl 0, split layer, threads 12, fa 0 
+
+| model                          |       size |     params | backend    | ngl |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | --: | --------------: | -------------------: |
+
+### Perplexity check try-maple: 2026-12-19 22:27, llama.cpp b13120
+
+Text: README.md + docs/0*.md, 12 chunks of 512 tokens, threads 2 
+
+| Split | Flash attention | PPL | Diff vs first row | Time (s) | Verdict |
+|---|---|---|---|---|---|
+| layer | 0 | 42.3045 | +0.00% | 21 | OK |
+| layer | 1 | 42.4378 | +0.32% | 22 | OK |
+| tensor | 1 | 42.3941 | +0.21% | 17 | OK |
+
+### Perplexity check try-gemma: 2026-12-19 22:30, llama.cpp b13120
+
+Text: README.md + docs/0*.md, 12 chunks of 512 tokens, threads 12 -ncmoe 99
+
+| Split | Flash attention | PPL | Diff vs first row | Time (s) | Verdict |
+|---|---|---|---|---|---|
+| layer | 0 | 308.0244 | +0.00% | 81 | OK |
+| layer | 1 | 299.2991 | -2.83% | 85 | CHECK |
+
+### Perplexity check try-qwen4: 2026-12-19 22:30, llama.cpp b13120
+
+Text: README.md + docs/0*.md, 12 chunks of 512 tokens, threads 12 -ncmoe 99
+
+| Split | Flash attention | PPL | Diff vs first row | Time (s) | Verdict |
+|---|---|---|---|---|---|
+| layer | 0 | failed | n/a | 0 | WRONG |
+| layer | 1 | failed | n/a | 0 | WRONG |

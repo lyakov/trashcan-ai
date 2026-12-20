@@ -74,6 +74,7 @@ count() { sed -n "s/^| $2 | \([0-9]*\) |$/\1/p" "$1" | head -1; }
 python3 -I "$N/clean_input.py" "$mode" "$input" -o "$dir/cleaned.txt"
 
 rows=""
+stages=""   # per-stage timing rows (numbers only), Phase 11.1
 if [ "$mode" = email ]; then
   for t in "${tiers[@]}"; do
     echo "== $t (may take several minutes; do not press Ctrl+C)"
@@ -98,9 +99,11 @@ else
     for p in "$dir"/parts/part-*.txt; do
       name="$(basename "$p" .txt)"
       echo "== $t: extract $name (a few minutes; do not press Ctrl+C)"
+      s0=$SECONDS
       read -r gen finish < <(call_model "$t" "$REPO_DIR/prompts/meeting-extract.txt" "$p" "${MAX_TOKENS:-6000}" "$dir/$t/$name-items.md" "${THINK_EXTRACT:-1500}")
       gen_total=$(( gen_total + gen ))
-      echo "   ${gen} tokens, finish: $finish"
+      echo "   ${gen} tokens, $(( SECONDS - s0 )) s, finish: $finish"
+      stages+="| $t | extract $name | $(( SECONDS - s0 )) | $gen | $finish |"$'\n'
       [ "$finish" = "length" ] && echo "   WARNING: $name cut off at the token limit; some items may be missing"
     done
     # C1. Check and mark items
@@ -114,9 +117,11 @@ else
     # B2. Compose from checked items only
     { cat "$dir/facts.txt"; echo; echo "Items:"; cat "$dir/$t/items-checked.md"; } > "$dir/$t/compose-input.txt"
     echo "== $t: write notes from checked items (several minutes; do not press Ctrl+C)"
+    s0=$SECONDS
     read -r gen finish < <(call_model "$t" "$REPO_DIR/prompts/meeting-compose.txt" "$dir/$t/compose-input.txt" "${MAX_TOKENS:-10000}" "$dir/$t/notes.md" "${THINK_COMPOSE:-2500}")
     gen_total=$(( gen_total + gen ))
-    echo "   ${gen} tokens, finish: $finish"
+    echo "   ${gen} tokens, $(( SECONDS - s0 )) s, finish: $finish"
+    stages+="| $t | write notes | $(( SECONDS - s0 )) | $gen | $finish |"$'\n'
     [ "$finish" = "length" ] && echo "   WARNING: notes cut off at the token limit"
     # C2. Check the final notes
     python3 -I "$N/check_attribution.py" "$dir/cleaned.txt" "$dir/$t/notes.md" -o "$dir/$t/notes-check.md" | sed -n '3,8p' || true
@@ -135,6 +140,14 @@ fi
   echo "| Mode | Tier | Seconds | Tokens written | Items extracted | Items verified | Items needing review | Quotes in final text | OK | Wrong speaker | Not found |"
   echo "|---|---|---|---|---|---|---|---|---|---|---|"
   printf '%s' "$rows"
+  if [ -n "$stages" ]; then
+    echo
+    echo "Stage timings (model calls only; cleaning, splitting and checks take under a second):"
+    echo
+    echo "| Tier | Stage | Seconds | Tokens written | Finish |"
+    echo "|---|---|---|---|---|"
+    printf '%s' "$stages"
+  fi
 } | tee -a "$REPO_DIR/docs/benchmarks.md"
 
 echo

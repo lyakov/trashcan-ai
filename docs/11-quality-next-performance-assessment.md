@@ -2,7 +2,7 @@
 title: "TrashCan AI | quality-next performance assessment"
 date: 2026-12-20
 model: Qwen4-35B-A3B
-status: Proposed Phase 11
+status: Phase 11, plan agreed 2026-12-20 (see "Agreed plan" at the end)
 repository: https://github.com/lyakov/trashcan-ai
 ---
 
@@ -187,3 +187,57 @@ Defer a 128 GB memory upgrade, a second identical Mac Pro and an SSD replacement
 - [Meeting notes pipeline](https://github.com/lyakov/trashcan-ai/blob/main/scripts/notes-pipeline.sh)
 - [Attribution checks and limitations](https://github.com/lyakov/trashcan-ai/blob/main/docs/10-notes-pipeline.md)
 - [llama.cpp MoE cache documentation](https://github.com/ggml-org/llama.cpp/blob/master/docs/moe-cache.md)
+
+## Agreed plan (2026-12-20)
+
+Reviewed against the repository's results and the llama.cpp b13120 source. The proposal above is kept as written; this section records what was agreed and why.
+
+**Targets.** The formal target is **checked meeting notes in half the time (588 s or less) with the same accuracy**. 2x raw reading and 2x raw writing are stretch goals that are measured but not expected: writing is bound by the CPU reading experts from DDR3 with AVX only (no AVX2 or FMA), MTP is already on (D16), and every GPU offload variant was slower (D11, D18). Expected gains from tuning: about +10 to 25% writing and +10 to 30% reading. These are estimates; the steps below measure them.
+
+| Proposal item | Position | Reason |
+|---|---|---|
+| 11.1 Repeatable baseline | Agreed, scaled | 3 runs to screen, 5 runs for finalists |
+| 11.2 Threads and batches | Agreed, first tuning test | Threads were never screened on this machine; batch sizes untested. llama-bench varies `-t`, `-b`, `-ub` with comma lists; it has no separate prompt-thread setting, so that is checked on the server afterwards |
+| 11.3 MTP draft length | Agreed for 1, 2 and 3 | Unsloth found 3 and 4 slower than 2; 5 not worth the time |
+| 11.4 Expert quantization | Agreed, one variant behind a quality gate | Answer quality is the first priority. One smaller quant (Q4_K_S, or Q3_K_XL) must pass the notes pipeline and the 5-question comparison. Expert-only requantizing needs the full-precision source (over 40 GB): deferred |
+| 11.5 Static expert placement | Not done | Already tested twice: experts on these GPUs are slower (D11 fixed layers; D18 cache, -20 to -40%) |
+| 11.6 CPU build comparison | Not needed | `build-llama.sh` already uses `GGML_NATIVE=ON` (D2, verified); OpenMP is on by default |
+| 11.7 Prefix reuse | Agreed as a usage rule plus one check | Prompt caching is already on; switching models clears it (one model loaded at a time) |
+| 11.8 Line IDs and Python-built tables | Agreed, the main lever | Fewer tokens written in both steps; speaker attribution correct by construction. The risk moves to "cited the wrong line", so each item is still checked against its line |
+| 11.9 Validation | Agreed | |
+| 4. Spending | Agreed | Same as D17 |
+
+### Steps
+
+| Step | What | Run by | Changes the system |
+|---|---|---|---|
+| 11.1 | Per-stage timing in the notes pipeline; memory bandwidth reference and live counters (`scripts/membw.sh`) | Claude builds, you run about 10 minutes | Only if `perf` must be installed (snapshot first) |
+| 11.2 | llama-bench screening: threads 6/8/10/12/16 (writing); batch and micro-batch (reading); best two confirmed on the server | You, about 1 hour | No |
+| 11.3 | MTP draft length 1, 2, 3 | You, about 20 minutes | Test presets |
+| 11.4 | Notes pipeline v2: line IDs, Python-built tables, model writes only the narrative; before and after on the same sanitized meeting | Claude builds, you run about 30 minutes | No |
+| 11.5 | Apply the winners as D19; combined validation | Both | Presets (snapshot first) |
+| 11.6 | One smaller quant behind the quality gate | You download 20 to 30 GB | Model files |
+
+The quality-next promotion decision moves to D20.
+
+### 11.1 Measure first
+
+```bash
+cd ~/trashcan-ai && git pull
+sudo systemctl stop llama-server
+./scripts/membw.sh ref                         # reference: the most this memory delivers
+sudo systemctl start llama-server
+command -v perf || { omarchy snapshot create && sudo pacman -S perf; }
+ls /sys/bus/event_source/devices | grep uncore_imc
+```
+
+Then, with two tmux panes (prefix, then `v`):
+
+```bash
+./scripts/bench.sh write quality-next          # pane 1
+./scripts/membw.sh watch 240                   # pane 2, start right after pane 1
+```
+
+**Verify:** a reference line (copy and triad GB/s) in `docs/benchmarks.md`; `uncore_imc_0` to `uncore_imc_3` listed; the watch prints read, write and total GB/s. If no `uncore_imc` devices are listed, the kernel does not expose the counters and the comparison falls back to the reference alone.
+
+**How to read it:** bandwidth during writing at 70% or more of the reference means memory is the limit (a smaller quant is the lever). Far below means the CPU is the limit (threads and batching are the levers).

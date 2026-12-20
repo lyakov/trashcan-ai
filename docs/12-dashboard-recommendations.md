@@ -1,6 +1,6 @@
 # TrashCan AI dashboard improvement recommendations
 
-**Proposed Phase 12 · December 20, 2026 · Design proposal**
+**Phase 12 · December 20, 2026 · Design proposal; trimmed plan agreed (see "Agreed plan" at the end)**
 
 Start with persistent request history, side-by-side benchmark comparisons and rules for identifying likely bottlenecks. These three features will help determine which changes improve `quality-next` on the 2013 Mac Pro. The proposed dashboard should measure its own overhead as well.
 
@@ -203,3 +203,31 @@ Keep the privileged sensor helper isolated from the network and run the web serv
 - [Architectural decisions](https://github.com/lyakov/trashcan-ai/blob/main/docs/decisions.md)
 - [Notes pipeline](https://github.com/lyakov/trashcan-ai/blob/main/scripts/notes-pipeline.sh)
 - [Evidence verification](https://github.com/lyakov/trashcan-ai/blob/main/docs/10-notes-pipeline.md)
+
+## Agreed plan (2026-12-20)
+
+The proposal above is kept as written. For a single-user machine about a third of it is worth building now; the rest is deferred until a question needs it.
+
+| Recommendation | Position | Reason |
+|---|---|---|
+| Persistent request history | Agreed, minimal | One SQLite table of request rows, 90 days, outside git; searchable with `sqlite3` |
+| Benchmark comparison | Agreed, simplified | `bench.sh` also saves each result as one line of data; a page section compares two configurations |
+| Memory bandwidth | Agreed, script first | `scripts/membw.sh` (Phase 11.1). Added to the dashboard only if the counters work |
+| Energy per request | Agreed | Wh per request from the power samples already collected |
+| Freshness per source, time to token limit | Agreed | Small and clear |
+| Overhead test | Agreed | Dashboard on vs off, alternating runs |
+| Pipeline stage monitoring | Agreed as data, not a view | Stage timings are in the pipeline output (Phase 11.1) |
+| Six views, bottleneck rules, alerts engine | Deferred | Large build for one user; revisit if a check is repeated by hand often |
+| Split page into static files | Not done | The single file is deliberate (one file to install); revisit only with several views |
+| 30-day and 1-year chart retention | Deferred | No current question needs it |
+| CSV, JSON, Markdown exports | Deferred | SQLite plus `sqlite3 -csv` covers it |
+| New color palette | Not done | Visual change without new information |
+
+| Step | What |
+|---|---|
+| 12.1 | Request history in SQLite (90 days), energy per request, freshness per source, time to token limit |
+| 12.2 | Benchmark results saved as data; side-by-side comparison section |
+| 12.3 | Memory bandwidth on the dashboard, only if Phase 11.1 shows the counters work |
+| 12.4 | Overhead test (dashboard on vs off) |
+
+Privacy rules stay: no prompt or answer text is stored; the web part stays unprivileged; the root helper keeps no network.

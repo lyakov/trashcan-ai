@@ -13,7 +13,11 @@
 #   FA=0          flash attention: 0 (default), 1, or 0,1 to run both
 #   NCMOE=N       expert layers kept on CPU for MoE tiers (default 99 = all)
 #   NGL=N         layers on the GPUs (default 99; 0 = CPU only)
-#   THREADS=N     override thread count
+#   THREADS=N     override thread count; a comma list tests several (THREADS=8,10,12)
+#   BATCH=N       llama-bench -b (logical batch); comma list allowed
+#   UBATCH=N      llama-bench -ub (micro-batch); comma list allowed
+#   PROMPT=512    prompt tokens for the reading test (0 = skip reading)
+#   GEN=128       tokens for the writing test (0 = skip writing)
 #   REPS=N        repetitions (default 3)
 
 set -euo pipefail
@@ -58,10 +62,12 @@ run_bench() {
     echo "llama-server is running and holds VRAM. Stop it first: sudo systemctl stop llama-server" >&2
     exit 1
   fi
+  [ -n "${BATCH:-}" ] && extra+=(-b "$BATCH")
+  [ -n "${UBATCH:-}" ] && extra+=(-ub "$UBATCH")
   echo "== llama-bench: $tier (ngl $NGL, split $SM, threads $threads, fa $FA ${extra[*]:-})"
-  header "llama-bench $tier" "ngl $NGL, split $SM, threads $threads, fa $FA ${extra[*]:-}"
+  header "llama-bench $tier" "ngl $NGL, split $SM, threads $threads, fa $FA, p ${PROMPT:-512}, n ${GEN:-128} ${extra[*]:-}"
   "$BENCH" -m "$(readlink -f "$MODELS/$tier.gguf")" -ngl "$NGL" -sm "$SM" -t "$threads" -fa "$FA" \
-    -p 512 -n 128 -r "$REPS" "${extra[@]}" -o md | tee -a "$OUT"
+    -p "${PROMPT:-512}" -n "${GEN:-128}" -r "$REPS" "${extra[@]}" -o md | tee -a "$OUT"
 }
 
 run_ttft() {

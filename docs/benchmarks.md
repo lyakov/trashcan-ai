@@ -460,3 +460,10 @@ Input: a short, sanitized 6-message work email thread (roles instead of names; n
 | quality-next | 98 | yes | **yes** | yes | yes | yes | mostly | **5.5 / 6** | Only one to trace the full slip. Two small slips: cause attributed to the wrong sender, a 3-day slip called "one-day" |
 
 Takeaways: `fast` and `code` (thinking off) are quick but turned a weekday into a wrong date, so do not use them for summaries where dates matter. `quality-next` was the most complete and took about half the time of `quality`.
+
+### Summarization test (2026-12-20 09:52): input kept private, see D16 or the session notes for scores
+
+| Tier | Seconds | Tokens written | tok/s | Thinking (characters) |
+|---|---|---|---|---|
+| quality | 533 | 6270 | 13.9 | 20114 |
+| quality-next | 949 | 8439 | 9.7 | 16294 |

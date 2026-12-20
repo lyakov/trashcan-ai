@@ -269,3 +269,20 @@ Text: README.md + docs/0*.md, 12 chunks of 512 tokens, threads 12 -ncmoe 99
 | layer | 0 | 6.4851 | +0.00% | 90 | OK |
 | layer | 1 | 6.4852 | +0.00% | 92 | OK |
 | tensor | 1 | 6.4955 | +0.16% | 86 | OK |
+
+### Time to first token: 2026-12-19 21:34, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
+
+| Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |
+|---|---|---|---|---|
+| code | 5360 | 22.9 | 233 | 22.8 |
+| quality | 5360 | 68.3 | 78 | 14.5 |
+| model                          |       size |     params | backend    | ngl |  n_cpu_moe |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ---------: | --: | --------------: | -------------------: |
+| qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         99 |   0 |   pp512 @ d4096 |         77.41 ± 0.58 |
+| qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         99 |   0 |    tg64 @ d4096 |         14.29 ± 0.05 |
+| qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         99 |   1 |   pp512 @ d4096 |         76.66 ± 0.97 |
+| qwen35moe 35B.A3B Q4_K - Medium |  20.60 GiB |    34.66 B | Vulkan     |  99 |         99 |   1 |    tg64 @ d4096 |         13.84 ± 0.81 |
+
+build: 1352b6e50 (13120)

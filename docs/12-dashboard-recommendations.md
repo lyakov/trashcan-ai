@@ -231,3 +231,14 @@ The proposal above is kept as written. For a single-user machine about a third o
 | 12.4 | Overhead test (dashboard on vs off) |
 
 Privacy rules stay: no prompt or answer text is stored; the web part stays unprivileged; the root helper keeps no network.
+
+### 12.1 Built (2026-12-20)
+
+- `dashboard/storage.py`: SQLite table `requests` in `/var/lib/trashcan-dash/history.sqlite`, one row per finished request, unique on (model, task, end) so repeats and restarts never add duplicates; rows older than 90 days removed hourly. Columns are numbers and labels only (model, tokens, speeds, seconds, context, result, Wh, average W).
+- Energy per request: the dashboard keeps 3 hours of 2 s power samples in memory and integrates them over the request's server time. Empty when samples cover less than 80% of the request, so a gap never shows as a low number. Counts the whole machine, idle share included.
+- Page: Energy column in Recent requests, "Last 7 days by model" table (requests, tokens, median write speed, Wh, Wh per 1,000 tokens, cut-offs), data age per source in the Services card (sensors over 10 s, request log over 90 s, model server over 10 s shown in amber), "Time to limit at current speed" while writing. `trashcan-top` shows Wh per request.
+- API: `/api/requests?days=7&model=X`, `/api/summary?days=7`.
+- Tested without the Mac Pro: energy sums, gap handling, duplicates across repeated reads and a restart, 90-day cleanup, time-to-limit arithmetic, and the demo page.
+- Not built: labelling benchmark requests as tests (the dashboard has no reliable way to tell them apart; deferred).
+
+Install: the update steps in docs/08-operations.md 8.8 (now include `storage.py`).

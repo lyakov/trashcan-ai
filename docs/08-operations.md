@@ -203,7 +203,7 @@ A live view of power, temperatures, fan, memory, GPUs, the loaded model and its 
 | Part | File | Runs as | Does |
 |---|---|---|---|
 | Sensor helper | `dashboard/sensord.py` -> `/opt/trashcan/` | root, **no network** | Every 2 s reads Apple SMC power, RAPL and `radeontop` GPU busy %, writes `/run/trashcan/sensors.json` |
-| Dashboard | `dashboard/dash.py` -> `/opt/trashcan/` | throwaway unprivileged account (`DynamicUser`), port 8090 | Adds CPU, memory, GPU, fan, services and model data; keeps 24 h history in `/var/lib/trashcan-dash`; serves the page and `/api/now`, `/api/history` |
+| Dashboard | `dashboard/dash.py` -> `/opt/trashcan/` | throwaway unprivileged account (`DynamicUser`), port 8090 | Adds CPU, memory, GPU, fan, services and model data; keeps 24 h of charts and 90 days of finished requests (SQLite, `storage.py`, Phase 12.1) in `/var/lib/trashcan-dash`; serves the page and `/api/now`, `/api/history`, `/api/requests`, `/api/summary` |
 | Terminal view | `dashboard/trashcan-top` -> `/usr/local/bin/` | you | Same numbers in SSH, refreshed every 2 s |
 
 **Good to know:**
@@ -229,12 +229,27 @@ The sensor helper reads llama-server's log every 20 s and keeps only numbers (dr
 
 ```bash
 cd ~/trashcan-ai && git pull
-sudo install -m 0755 dashboard/sensord.py dashboard/dash.py /opt/trashcan/
+sudo install -m 0755 dashboard/sensord.py dashboard/dash.py dashboard/storage.py /opt/trashcan/
 sudo install -m 0755 dashboard/trashcan-top /usr/local/bin/trashcan-top
 sudo systemctl restart trashcan-sensord trashcan-dash
 ```
 
-History is kept across the restart (saved to `/var/lib/trashcan-dash` every 5 minutes and on stop).
+History is kept across the restart (charts saved to `/var/lib/trashcan-dash` every 5 minutes and on stop; finished requests are written to SQLite as they arrive, and a request seen again after a restart is not stored twice).
+
+### Request history (Phase 12.1)
+
+Every finished request is stored for 90 days: model, token counts, speeds, server time, context used, how it ended, and the energy the whole machine used during it (from the 2 s SMC power samples; empty when samples are missing, for example for requests from before the dashboard started). No prompt or answer text is stored.
+
+```bash
+sudo pacman -S --needed sqlite        # the sqlite3 command, to read the file
+sudo sqlite3 -header -column /var/lib/trashcan-dash/history.sqlite \
+  "select datetime(end,'unixepoch','localtime') ended, model, written, write_tps, secs, round(wh,1) wh, result
+   from requests order by end desc limit 20"
+sudo sqlite3 -csv -header /var/lib/trashcan-dash/history.sqlite "select * from requests" > ~/requests.csv
+curl -s 'localhost:8090/api/summary?days=7' | jq '.models'
+```
+
+The page also shows the energy per request, a 7-day summary per model, how old each data source is (sensors, request log, model server; amber when stale), and, while a model writes, the time to its token limit or a full context at the request's speed so far. The model may finish earlier.
 - The page works without internet and has no login. The firewall keeps it inside your home network; it shows no secrets.
 
 ### Install
@@ -245,7 +260,7 @@ omarchy snapshot create
 python3 --version                      # any 3.10 or newer
 sudo pacman -S --needed radeontop
 sudo install -d -m 0755 /opt/trashcan
-sudo install -m 0755 dashboard/sensord.py dashboard/dash.py /opt/trashcan/
+sudo install -m 0755 dashboard/sensord.py dashboard/dash.py dashboard/storage.py /opt/trashcan/
 sudo install -m 0755 dashboard/trashcan-top /usr/local/bin/trashcan-top
 sudo install -m 0644 config/systemd/trashcan-sensord.service config/systemd/trashcan-dash.service /etc/systemd/system/
 sudo systemctl daemon-reload

@@ -94,6 +94,7 @@ Moving experts onto the D700s made reading input slower at every step, and writi
 **Revisit if:** the SMC power keys change or read wrong after a firmware or kernel change.
 **Update (2026-12-20):** added context use, MTP acceptance, preset line, models held in RAM, a log of the last 20 requests with cut-off detection, and fan RPM on its own axis. The request log uses the exact end-of-request lines from llama-server's log. A KV cache size row was dropped because llama.cpp does not log it at the normal level. The root helper now also reads llama-server's log (numbers only) and runs `fincore`, so the web part stays unprivileged and gets no access to the system log.
 
+**Update (2026-12-20, Phase 12.1):** finished requests are now kept 90 days in SQLite under the dashboard's own state directory, with energy per request; numbers only, no text. The web part stays unprivileged.
 
 ## D13. GPU power level auto instead of high (2026-12-19)
 

@@ -79,7 +79,7 @@ def render(s):
             res = e.get("result", "")
             col = R if res.startswith("cut") else A if res == "done?" else ""
             lines.append(f"  {time.strftime('%H:%M', time.localtime(e['end']))}  {e['model']:<13} prompt {e['prompt']:>6}  written {e['written']:>6}  "
-                         f"{f(e.get('write_tps'), 1, ' tok/s'):>10}  {str(e.get('secs', '-')) + ' s':>7}  {col}{res}{X}")
+                         f"{f(e.get('write_tps'), 1, ' tok/s'):>10}  {str(e.get('secs', '-')) + ' s':>7}  {f(e.get('wh'), 1, ' Wh'):>8}  {col}{res}{X}")
     if not s.get("sensors_ok"):
         lines.append(f"{R}Sensor helper data missing or stale: check trashcan-sensord{X}")
     return lines

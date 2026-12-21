@@ -7,6 +7,11 @@ of history (one point every 10 s, saved to disk), and serves:
   /              web page
   /api/now       current values (JSON)
   /api/history   ?minutes=60  history (JSON, at most ~720 points)
+  /api/requests  ?days=7&model=X  stored requests (JSON, numbers only, newest first)
+  /api/summary   ?days=7      per model: requests, tokens, median speed, energy
+
+Finished requests are stored for 90 days in SQLite (storage.py, Phase 12.1),
+with the energy each one used (from the 2 s power samples).
 
 Runs unprivileged. Root-only values (SMC power, RAPL, GPU busy %) come from
 /run/trashcan/sensors.json, written by sensord.py.
@@ -34,6 +39,9 @@ import threading
 import time
 import urllib.request
 from collections import deque
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import storage  # noqa: E402
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 SAMPLE_S = 2
@@ -45,6 +53,8 @@ API_KEY_FILE = os.environ.get("API_KEY_FILE", "/etc/trashcan/api-keys")
 LLAMA = os.environ.get("LLAMA_URL", "http://127.0.0.1:8080")
 MODELS_INI = os.environ.get("MODELS_INI", "/etc/trashcan/models.ini")
 REQUEST_LOG_KEEP = 20
+POWER_KEEP_S = 3 * 3600     # 2 s power samples kept in memory for energy per request
+STALE_S = {"sensors": 10, "request_log": 90, "model_server": 10}
 SMC = "/sys/devices/platform/applesmc.768"
 SYSTEM_SERVICES = ["trashcan-tune", "trashcan-fan", "trashcan-sensord", "llama-server", "llama-embed"]
 PORT_CHECKS = {"open-webui": 3000}
@@ -279,6 +289,7 @@ class Models:
         self.last = {"gen_tps": None, "prompt_tps": None, "model": None, "ctx_used": None, "ctx_total": None}
         self.log = deque(maxlen=REQUEST_LOG_KEEP)   # finished requests seen by sampling (fallback)
         self.limits = {}          # (model, task) -> (n_predict, n_ctx, time seen), for cut-off labels
+        self.seen = None          # last time the model server answered
 
     def _get(self, path):
         req = urllib.request.Request(LLAMA + path, headers={"Authorization": f"Bearer {self.key}"})
@@ -337,10 +348,31 @@ class Models:
             "result": self.end_reason(r),
         })
 
+    @staticmethod
+    def time_to_limit(r, st, now):
+        """Seconds until the token limit or a full context at this request's
+        writing speed so far. Only an estimate: the model may stop earlier."""
+        out = {"limit_eta_s": None, "limit_kind": None}
+        if not st["decoded"] or r.get("gen_t0") is None or now - r["gen_t0"] < 4:
+            return out
+        tps = (st["decoded"] - r["gen_d0"]) / (now - r["gen_t0"])
+        if tps <= 0:
+            return out
+        left = []
+        if st["n_predict"] and st["n_predict"] > 0:
+            left.append((max(0, st["n_predict"] - st["decoded"]), "token limit"))
+        if st["n_ctx"]:
+            left.append((max(0, st["n_ctx"] - (st["prompt_total"] or 0) - st["decoded"]), "context full"))
+        if left:
+            n, kind = min(left)
+            out["limit_eta_s"], out["limit_kind"] = round(n / tps), kind
+        return out
+
     def update(self, model, slots, now):
         """Pure logic, testable without a server. Returns the live fields."""
         out = {"requests": 0, "gen_tps": 0.0, "prompt_tps": 0.0, "phase": "idle",
-               "prompt_done": None, "prompt_total": None, "decoded": None, "ctx_used": None, "ctx_total": None}
+               "prompt_done": None, "prompt_total": None, "decoded": None, "ctx_used": None, "ctx_total": None,
+               "limit_eta_s": None, "limit_kind": None}
         cur = {}
         prev = self.prev[2] if self.prev and self.prev[1] == model else {}
         dt = now - self.prev[0] if self.prev else 0
@@ -379,6 +411,7 @@ class Models:
                 done = st["prompt_total"]          # writing has started: reading is complete
             out["prompt_done"], out["prompt_total"], out["decoded"] = done, st["prompt_total"], st["decoded"]
             out["prompt_cached"] = st["prompt_cached"]
+            out.update(self.time_to_limit(r, st, now))
         for sid in list(self.req):
             if sid not in cur:
                 self._finish(sid, model)
@@ -400,6 +433,7 @@ class Models:
         except Exception:
             return res
         res["reachable"] = True
+        self.seen = time.time()
         for m in data.get("data", []):
             state = (m.get("status") or {}).get("value", "unknown")
             res["states"][m["id"]] = state
@@ -475,14 +509,16 @@ class Demo:
                        "last_gen_tps": 15.8, "last_prompt_tps": 85.6, "last_model": "quality",
                        "ctx_used": int(5360 + 900 * load) if gen else None, "ctx_total": 16384,
                        "last_ctx_used": 6244, "last_ctx_total": 16384,
+                       "limit_eta_s": int(300 * (1 - load)) if gen else None, "limit_kind": "token limit" if gen else None,
                        "preset": "ctx 16k · layer split · experts in RAM · MTP 2 · thinking on",
                        "kv_mib": 223.5, "kv_gpu_mib": 223.5, "kv_cpu_mib": 0.0, "mtp_rate": 0.59,
                        "log": [
-                           {"end": int(t) - 900, "model": "quality-next", "prompt": 1452, "cached": 0, "written": 2111, "read_tps": 88, "write_tps": 13.1, "secs": 178, "ctx_used": 3563, "ctx_total": 16384, "result": "done"},
-                           {"end": int(t) - 600, "model": "quality-next", "prompt": 1521, "cached": 0, "written": 6000, "read_tps": 86, "write_tps": 12.6, "secs": 494, "ctx_used": 7521, "ctx_total": 16384, "result": "cut off: token limit"},
-                           {"end": int(t) - 120, "model": "quality-next", "prompt": 6244, "cached": 13, "written": 2848, "read_tps": 63, "write_tps": 15.1, "secs": 287, "ctx_used": 9092, "ctx_total": 16384, "result": "done"}]},
+                           {"end": int(t) - 900, "model": "quality-next", "prompt": 1452, "cached": 0, "written": 2111, "read_tps": 88, "write_tps": 13.1, "secs": 178, "ctx_used": 3563, "ctx_total": 16384, "result": "done", "wh": 12.9, "avg_w": 261},
+                           {"end": int(t) - 600, "model": "quality-next", "prompt": 1521, "cached": 0, "written": 6000, "read_tps": 86, "write_tps": 12.6, "secs": 494, "ctx_used": 7521, "ctx_total": 16384, "result": "cut off: token limit", "wh": 37.1, "avg_w": 270},
+                           {"end": int(t) - 120, "model": "quality-next", "prompt": 6244, "cached": 13, "written": 2848, "read_tps": 63, "write_tps": 15.1, "secs": 287, "ctx_used": 9092, "ctx_total": 16384, "result": "done", "wh": None, "avg_w": None}]},
             "services": {s: "active" for s in SYSTEM_SERVICES + list(PORT_CHECKS)},
             "sensors_ok": True, "radeontop": True, "demo": True,
+            "freshness": {"sensors": 0.4, "request_log": 12.0, "model_server": 1.1},
         }
 
 
@@ -503,7 +539,14 @@ class Collector(threading.Thread):
         self._hist_acc = []
         self._presets, self._presets_t = {}, 0
         self.hist_file = os.path.join(STATE_DIR, "history.json")
-        self.log_file = os.path.join(STATE_DIR, "requests.json")
+        self.power = deque()      # (unix time, system watts) every 2 s, for energy per request
+        self.store = None
+        try:
+            if not demo:
+                os.makedirs(STATE_DIR, exist_ok=True)
+            self.store = storage.Store(":memory:" if demo else os.path.join(STATE_DIR, "history.sqlite"))
+        except (OSError, Exception) as e:   # the live page must work without the database
+            print(f"trashcan-dash: request history disabled: {e}", flush=True)
         self.load_history()
 
     # history persistence
@@ -512,6 +555,16 @@ class Collector(threading.Thread):
             now = time.time()
             for i in range(int(HISTORY_KEEP_S / HISTORY_EVERY_S), 0, -1):
                 self.history.append(self.point(self.demo.now(now - i * HISTORY_EVERY_S)))
+            if self.store:
+                demo_rows = []
+                for d in range(30):
+                    for j, (m, w, tps) in enumerate((("quality-next", 1800, 13.0), ("code", 600, 24.0), ("fast", 300, 28.0))):
+                        demo_rows.append({"end": now - d * 86400 - j * 600, "model": m, "task": d * 10 + j, "prompt": 1500,
+                                          "cached": 0, "written": w + random.randint(-200, 200), "read_tps": 140,
+                                          "write_tps": round(tps + random.uniform(-1, 1), 1), "secs": int(w / tps),
+                                          "ctx_used": 1500 + w, "ctx_total": 32768, "result": "done",
+                                          "wh": round(270 * w / tps / 3600, 2), "avg_w": 270})
+                self.store.add(demo_rows)
             return
         try:
             with open(self.hist_file) as f:
@@ -520,11 +573,8 @@ class Collector(threading.Thread):
             self.history.extend(p for p in pts if p.get("t", 0) >= cutoff)
         except (OSError, ValueError):
             pass
-        try:
-            with open(self.log_file) as f:
-                self.models.log.extend(json.load(f)[-REQUEST_LOG_KEEP:])
-        except (OSError, ValueError, TypeError):
-            pass
+        if self.store:
+            self.models.log.extend(self.store.recent(REQUEST_LOG_KEEP))
 
     def save_history(self):
         if self.demo:
@@ -537,9 +587,6 @@ class Collector(threading.Thread):
             with open(tmp, "w") as f:
                 json.dump(pts, f, separators=(",", ":"))
             os.replace(tmp, self.hist_file)
-            with open(self.log_file + ".tmp", "w") as f:
-                json.dump(list(self.models.log), f)
-            os.replace(self.log_file + ".tmp", self.log_file)
         except OSError as e:
             print(f"trashcan-dash: could not save history: {e}", flush=True)
 
@@ -578,7 +625,7 @@ class Collector(threading.Thread):
         models["preset"] = preset_summary(self._presets.get(loaded)) if loaded else None
         finished = llm.get("requests") or []
         if finished:
-            models["log"] = label_requests(finished, self.models.limits, self._presets)
+            models["log"] = self.record(label_requests(finished, self.models.limits, self._presets))
             last = models["log"][-1]
             models["last_gen_tps"], models["last_prompt_tps"], models["last_model"] = last["write_tps"], last["read_tps"], last["model"]
             models["last_ctx_used"], models["last_ctx_total"] = last["ctx_used"], last["ctx_total"]
@@ -593,6 +640,14 @@ class Collector(threading.Thread):
         if now - self._svc_t > 10:
             self._svc, self._svc_t = services(), now
         system_w = smc_w.get("system") if fresh else None
+        if system_w is not None:
+            self.power.append((now, system_w))
+        while self.power and self.power[0][0] < now - POWER_KEEP_S:
+            self.power.popleft()
+        llm_t = llm.get("time")
+        freshness = {"sensors": sens.get("age_s"),
+                     "request_log": round(now - llm_t, 1) if llm_t else None,
+                     "model_server": round(now - self.models.seen, 1) if self.models.seen else None}
         gen = models.get("gen_tps") or 0
         return {
             "time": now,
@@ -617,8 +672,26 @@ class Collector(threading.Thread):
             "services": self._svc,
             "sensors_ok": fresh,
             "radeontop": bool(sens.get("radeontop")),
+            "freshness": freshness,
             "demo": False,
         }
+
+    def record(self, rows):
+        """Add energy to newly seen requests and store them; return rows for the page.
+        A request seen again keeps the energy stored the first time."""
+        if not self.store:
+            return rows
+        samples = list(self.power)
+        new = []
+        for r in rows:
+            if self.store.known(r["model"], r["task"], r["end"]):
+                continue
+            start = r["end"] - (r.get("secs") or 0)
+            r["wh"], r["avg_w"] = storage.energy(samples, start, r["end"]) if r.get("secs") else (None, None)
+            new.append(r)
+        if new:
+            self.store.add(new)
+        return self.store.recent(REQUEST_LOG_KEEP)
 
     def run(self):
         last_save = time.time()
@@ -708,6 +781,7 @@ table.log{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;
 table.log th{color:var(--dim);font-weight:600;text-align:right;padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 table.log td{text-align:right;padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 table.log th:nth-child(-n+2),table.log td:nth-child(-n+2),table.log th:last-child,table.log td:last-child{text-align:left}
+.stale{color:var(--amber)}
 .cut{color:var(--red)}.maybe{color:var(--amber)}
 .hide{display:none}
 </style></head><body>
@@ -724,6 +798,7 @@ table.log th:nth-child(-n+2),table.log td:nth-child(-n+2),table.log th:last-chil
   <div class="row"><span>Writing now</span><span id="gen">-</span></div>
   <div class="row"><span>Reading prompt</span><span id="prompt">-</span></div><div class="bar" id="pbar"><i></i></div>
   <div class="row"><span>Context used</span><span id="ctx">-</span></div><div class="bar" id="ctxbar"><i></i></div>
+  <div class="row" id="etarow"><span>Time to limit at current speed</span><span id="eta">-</span></div>
   <div class="row" id="mtprow"><span>MTP drafts accepted</span><span id="mtp">-</span></div>
   <div class="row"><span>Last request write / read</span><span id="avg">-</span></div>
   <div class="row"><span>tok/s per W</span><span id="eff">-</span></div>
@@ -738,10 +813,14 @@ table.log th:nth-child(-n+2),table.log td:nth-child(-n+2),table.log th:last-chil
   <div class="note" style="margin-top:2px">Models held in RAM (a full one switches in seconds):</div><div id="inram"></div>
   <div class="row"><span>Fan / floor / max</span><span id="fan">-</span></div><div class="bar" id="fanbar"><i></i></div></div>
  <div class="card" id="gpucards"><h2>GPUs</h2><div id="gpus"></div></div>
- <div class="card"><h2>Services</h2><div id="svcs"></div><div id="tiers" style="margin-top:8px"></div><div class="note" id="sens"></div></div>
+ <div class="card"><h2>Services</h2><div id="svcs"></div><div id="tiers" style="margin-top:8px"></div><div class="note" id="sens"></div><div class="note" id="fresh"></div></div>
  <div class="card wide"><h2>Recent requests</h2><div style="overflow-x:auto"><table class="log"><thead><tr>
-  <th>Ended</th><th>Model</th><th>Prompt</th><th>From cache</th><th>Written</th><th>Read tok/s</th><th>Write tok/s</th><th>Time</th><th>Context used</th><th>Result</th></tr></thead>
-  <tbody id="log"><tr><td colspan="10" class="off">No requests yet.</td></tr></tbody></table></div></div>
+  <th>Ended</th><th>Model</th><th>Prompt</th><th>From cache</th><th>Written</th><th>Read tok/s</th><th>Write tok/s</th><th>Time</th><th>Context used</th><th>Energy</th><th>Result</th></tr></thead>
+  <tbody id="log"><tr><td colspan="11" class="off">No requests yet.</td></tr></tbody></table></div>
+  <div class="note">Energy: whole machine during the request (SMC estimate); "-" when power samples are missing.</div></div>
+ <div class="card wide"><h2>Last 7 days by model</h2><div style="overflow-x:auto"><table class="log"><thead><tr>
+  <th>Model</th><th>Requests</th><th>Tokens written</th><th>Median write tok/s</th><th>Energy</th><th>Wh per 1k tokens</th><th>Cut off</th></tr></thead>
+  <tbody id="sum"><tr><td colspan="7" class="off">-</td></tr></tbody></table></div><div class="note" id="sumnote"></div></div>
  <div class="card wide"><div class="charts">
   <div class="chart"><h3>Power, W <em style="color:var(--teal)">system</em><em style="color:var(--amber)">GPUs</em><em style="color:var(--blue)">CPU</em></h3><svg id="c_power"></svg></div>
   <div class="chart"><h3>Temperature, C <em style="color:var(--amber)">CPU package</em><em style="color:var(--red)">hottest GPU</em><em style="color:var(--teal)">fan, RPM (right axis)</em></h3><svg id="c_temp"></svg></div>
@@ -773,6 +852,8 @@ function render(s){
  const cu=m.ctx_used??m.last_ctx_used,ct=m.ctx_total??m.last_ctx_total;
  $("ctx").textContent=ct?`${cu??0} / ${ct} tokens (${Math.round(100*(cu||0)/ct)}%)`+(m.ctx_used==null&&cu?" last request":""):"-";
  bar($("ctxbar"),ct?100*(cu||0)/ct:0,80,95);
+ const eta=m.limit_eta_s;$("etarow").className="row"+(eta==null?" hide":"");
+ $("eta").textContent=eta==null?"-":(eta>=60?Math.floor(eta/60)+" min "+String(eta%60).padStart(2,"0")+" s":eta+" s")+" ("+m.limit_kind+")";
  $("mtprow").className="row"+(m.mtp_rate==null?" hide":"");$("mtp").textContent=m.mtp_rate==null?"-":f(100*m.mtp_rate,0,"%");
  $("avg").textContent=f(m.last_gen_tps,1)+" / "+f(m.last_prompt_tps,0)+" tok/s";
  $("eff").textContent=f(s.efficiency?.tok_per_s_per_w,3);$("jpt").textContent=f(s.efficiency?.joules_per_token,1," J");
@@ -784,7 +865,7 @@ function render(s){
  const ir=mem.models_in_ram||{};$("inram").innerHTML=Object.keys(ir).length?Object.entries(ir).map(([k,v])=>`<span class="pill ${v.pct>=90?"on":v.pct>=10?"load":"off"}" title="${v.gib} GiB of files">${k} ${v.pct}%</span>`).join(""):'<span class="off">n/a (needs fincore)</span>';
  const lg=(m.log||[]).slice().reverse();
  $("log").innerHTML=lg.length?lg.map(x=>{const cls=x.result.startsWith("cut")?"cut":x.result==="done?"?"maybe":"";const cp=x.ctx_total?Math.round(100*x.ctx_used/x.ctx_total)+"%":"-";
-  return `<tr><td>${new Date(x.end*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</td><td>${x.model}</td><td>${x.prompt}</td><td>${x.cached||0}</td><td>${x.written}</td><td>${f(x.read_tps,0)}</td><td>${f(x.write_tps,1)}</td><td>${x.secs==null?"-":x.secs+" s"}</td><td>${cp}</td><td class="${cls}">${x.result}</td></tr>`}).join(""):'<tr><td colspan="10" class="off">No requests yet.</td></tr>';
+  return `<tr><td>${new Date(x.end*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</td><td>${x.model}</td><td>${x.prompt}</td><td>${x.cached||0}</td><td>${x.written}</td><td>${f(x.read_tps,0)}</td><td>${f(x.write_tps,1)}</td><td>${x.secs==null?"-":x.secs+" s"}</td><td>${cp}</td><td>${x.wh==null?"-":f(x.wh,1," Wh")}</td><td class="${cls}">${x.result}</td></tr>`}).join(""):'<tr><td colspan="11" class="off">No requests yet.</td></tr>';
  $("fan").textContent=f(fn.rpm,0)+" / "+f(fn.floor_rpm,0)+" / "+f(fn.max_rpm,0)+" RPM";bar($("fanbar"),100*fn.rpm/(fn.max_rpm||1900),75,95);
  $("gpus").innerHTML=(s.gpus||[]).map((g,i)=>`<div class="row"><span>GPU ${i}${g.display?" (monitor)":""}</span><span>${f(g.temp_c,0," C")}</span></div>
    <div class="row"><span>VRAM</span><span>${g.vram_used_mib} / ${g.vram_total_mib} MiB</span></div>
@@ -792,6 +873,8 @@ function render(s){
    <div class="row"><span>Busy / clock</span><span>${g.busy_pct==null?"n/a":f(g.busy_pct,0,"%")} / ${f(g.sclk_mhz,0," MHz")}</span></div>`).join('<div style="height:6px"></div>');
  $("svcs").innerHTML=Object.entries(s.services||{}).map(([k,v])=>pill(k,v)).join("");
  $("tiers").innerHTML=Object.entries(m.states||{}).map(([k,v])=>pill(k,v)).join("");
+ const fr=s.freshness||{},lim={sensors:10,request_log:90,model_server:10},nm={sensors:"sensors",request_log:"request log",model_server:"model server"};
+ $("fresh").innerHTML="Data age: "+Object.keys(nm).map(k=>{const a=fr[k];return a==null?`${nm[k]} n/a`:`<span class="${a>lim[k]?"stale":""}">${nm[k]} ${a<60?Math.round(a)+" s":Math.round(a/60)+" min"}</span>`}).join(" · ");
  $("sens").textContent=s.sensors_ok?(s.radeontop?"":"GPU busy % needs radeontop."):"Sensor helper data missing or stale: check trashcan-sensord.";
 }
 function chart(svg,pts,series,ymax,rmax){
@@ -806,6 +889,12 @@ function chart(svg,pts,series,ymax,rmax){
  for(const s of series){const yy=s.right?yr:y;let d="",pen=false;for(const p of pts){const v=s.get(p);if(v==null){pen=false;continue}d+=(pen?"L":"M")+x(p.t).toFixed(1)+" "+yy(v).toFixed(1);pen=true}
   g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="1.6" stroke-linejoin="round"/>`}
  svg.innerHTML=g}
+async function summary(){
+ try{const r=await fetch("api/summary?days=7");if(!r.ok){$("sumnote").textContent="Request history not available.";return}
+  const d=await r.json();
+  $("sum").innerHTML=d.models.length?d.models.map(x=>`<tr><td>${x.model}</td><td>${x.requests}</td><td>${x.written}</td><td>${f(x.median_write_tps,1)}</td><td>${f(x.wh,0," Wh")}</td><td>${f(x.wh_per_1k,2)}</td><td>${x.cut_off}</td></tr>`).join(""):'<tr><td colspan="7" class="off">No requests in the last 7 days.</td></tr>';
+  $("sumnote").textContent=`Stored: ${d.stored} requests`+(d.since?` since ${new Date(d.since*1000).toLocaleDateString()}`:"")+", kept 90 days. Energy totals count only requests with power samples.";
+ }catch(e){}}
 async function hist(){
  try{const pts=await (await fetch("api/history?minutes="+minutes)).json();
   chart($("c_power"),pts,[{get:p=>p.sys_w,color:"#3ad1b8"},{get:p=>p.gpu_w,color:"#f2a541"},{get:p=>p.cpu_w,color:"#6aa8ff"}]);
@@ -814,7 +903,7 @@ async function hist(){
   chart($("c_load"),pts,[{get:p=>p.cpu_pct,color:"#6aa8ff"},{get:p=>p.gpu_pct,color:"#f2a541"}],100);
  }catch(e){}}
 document.querySelectorAll(".range button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".range button").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");minutes=+b.dataset.m;hist()});
-tick();hist();setInterval(tick,2000);setInterval(hist,15000);window.onresize=hist;
+tick();hist();summary();setInterval(tick,2000);setInterval(hist,15000);setInterval(summary,60000);window.onresize=hist;
 </script></body></html>"""
 
 
@@ -846,6 +935,15 @@ def make_handler(col):
                     if k == "minutes" and v.isdigit():
                         minutes = max(1, min(1440, int(v)))
                 return self.send(200, json.dumps(col.history_since(minutes)), "application/json")
+            if path in ("/api/requests", "/api/summary"):
+                q = dict(kv.partition("=")[::2] for kv in query.split("&") if kv)
+                days = max(1, min(storage.KEEP_DAYS, int(q["days"]))) if q.get("days", "").isdigit() else 7
+                if not col.store:
+                    return self.send(503, json.dumps({"error": "request history not available"}), "application/json")
+                if path == "/api/summary":
+                    return self.send(200, json.dumps(col.store.summary(days)), "application/json")
+                model = q.get("model") if (q.get("model") or "").replace("-", "").isalnum() else None
+                return self.send(200, json.dumps(col.store.query(days, model)), "application/json")
             return self.send(404, "not found", "text/plain")
     return H
 

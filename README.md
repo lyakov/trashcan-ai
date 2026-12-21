@@ -18,7 +18,7 @@ A 2013 Mac Pro ("trash can", MacPro6,1) repurposed as a local LLM machine runnin
 
 A 5,360-token prompt takes about 23 s to read on `code` and 35 s on `quality` (63 s before D19), 38 s on `quality-next`. Live telemetry: http://trashcan:8090 (Phase 8.8), including context use, MTP acceptance, which models are held in RAM, and a log of recent requests that flags any answer cut off by a limit. Peak 66 C under benchmark load. Phase-by-phase history is in `docs/hardware.md`.
 
-**Notes pipeline (Phase 10):** `scripts/notes-pipeline.sh` turns a transcript or email thread into a summary or 10-section PMO notes where every decision, action and risk carries a quote, and a script (not a model) checks that each quote was said by the person it is attributed to. On a sanitized 30-minute meeting, `quality-next` produced 42 items and 72 quotes, all correct. Inputs stay in a git-ignored `private/` folder.
+**Notes pipeline (Phase 10):** `scripts/notes-pipeline.sh` turns a transcript or email thread into a summary or 10-section PMO notes where every decision, action and risk carries a quote, and a script (not a model) checks that each quote was said by the person it is attributed to. On a sanitized 30-minute meeting, `quality-next` writes checked notes in about 10 minutes (20 minutes before Phase 11), with 98 to 100% of items verified and no quote given to the wrong speaker. Inputs stay in a git-ignored `private/` folder.
 
 ---
 

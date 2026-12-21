@@ -262,3 +262,5 @@ With the experts in RAM, the CPU goes through the expert weights once per micro-
 **Not changed:** writing speed (12 to 14 tok/s). Writing is one token at a time, so batch size does not affect it.
 
 **Undo:** remove the `batch-size` and `ubatch-size` lines from both presets and reinstall `models.ini`.
+
+**Update (2026-12-20, Phase 11.4):** the notes pipeline also changed. The model writes line IDs and short phrases instead of full quotes, the script builds all tables, and thinking caps are 800 per meeting part and 1,000 for the narrative (were 1,500 and 2,500). Meeting notes on `quality-next`: 1,176 s to about 600 s, with every item still checked against the transcript. Details in `docs/11-quality-next-performance-assessment.md`.

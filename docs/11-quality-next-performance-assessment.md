@@ -338,3 +338,12 @@ git add docs/benchmarks.md && git commit -m "11.4 C: thinking caps 800/1000, two
 ```
 
 Same quality gate. Adopt the lower caps as the new defaults only if the gate holds and the item count stays within the range of the earlier runs (42 to 51).
+
+**11.4 C Result (adopted):** 612 s and 590 s. Target of 588 s met within run-to-run variation (1,176 s to about 600 s). 54 of 55 and 49 of 49 items verified, 0 wrong speaker, owner content check passed. Default caps changed to 800 (per part) and 1,000 (narrative) in `scripts/notes-pipeline.sh`.
+
+| Step | Run time | Tokens written | Items verified |
+|---|---|---|---|
+| Phase 10 pipeline | 1,176 s | 15,070 | 42 of 42 |
+| After D19 (micro-batches) | 1,087 s | 14,776 | 49 of 50 |
+| v2: line IDs, script-built tables | 824 to 911 s | 11,385 to 12,117 | 100% |
+| v2 plus lower thinking caps | **590 to 612 s** | 8,248 to 8,640 | 98 to 100% |

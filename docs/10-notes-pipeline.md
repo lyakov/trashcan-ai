@@ -2,7 +2,7 @@
 
 **Goal:** make summaries and PMO notes from transcripts and email threads say correctly **who** said or committed to what, and catch any line where they don't.
 **Done by:** you, on the Mac Pro, with the scripts below. No system changes.
-**Time:** setup 5 minutes; each run takes as long as the model needs (minutes for email, up to about 15 minutes for a 30-minute meeting).
+**Time:** setup 5 minutes; each run takes as long as the model needs (minutes for email, about 10 minutes for a 30-minute meeting on `quality-next`).
 
 ## Why
 
@@ -60,7 +60,7 @@ cd ~/trashcan-ai && git pull
 ./scripts/notes-pipeline.sh email   private/<thread>.txt quality quality-next   # any tiers you name
 ```
 
-Thinking is capped per call (1,500 tokens per meeting part, 2,500 for the narrative sections; change with `THINK_EXTRACT` and `THINK_COMPOSE`). Without the cap, both models spent the whole answer budget thinking and were cut off before writing the item table (first meeting-mode run, `docs/benchmarks.md`).
+Thinking is capped per call (800 tokens per meeting part, 1,000 for the narrative sections, since Phase 11.4; change with `THINK_EXTRACT` and `THINK_COMPOSE`). Without the cap, both models spent the whole answer budget thinking and were cut off before writing the item table (first meeting-mode run, `docs/benchmarks.md`).
 
 Supported inputs: Teams transcripts converted to text (`Name 12:13` lines), WEBVTT files, and plain-text email threads with `From:` and `Date:` or `Sent:` headers.
 

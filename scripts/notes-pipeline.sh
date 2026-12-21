@@ -21,8 +21,8 @@
 #   MAX_TOKENS=N   answer budget per call, thinking included
 #                  (default: email 8192, meeting extract 6000, meeting narrative 6000)
 #   PART_WORDS=N   words per meeting part (default 1100)
-#   THINK_EXTRACT=N  thinking cap per meeting part (default 1500 tokens)
-#   THINK_COMPOSE=N  thinking cap for the narrative sections (default 2500 tokens)
+#   THINK_EXTRACT=N  thinking cap per meeting part (default 800 tokens, Phase 11.4)
+#   THINK_COMPOSE=N  thinking cap for the narrative sections (default 1000 tokens, Phase 11.4)
 #   THINK_EMAIL=N    thinking cap for email (default -1 = no cap)
 # When a cap is reached the server ends the thinking and the model writes its
 # answer. Without caps, thinking used the whole budget on meeting parts.
@@ -104,7 +104,7 @@ else
       name="$(basename "$p" .txt)"
       echo "== $t: extract $name (a few minutes; do not press Ctrl+C)"
       s0=$SECONDS
-      read -r gen finish < <(call_model "$t" "$REPO_DIR/prompts/meeting-extract.txt" "$p" "${MAX_TOKENS:-6000}" "$dir/$t/$name-items.md" "${THINK_EXTRACT:-1500}")
+      read -r gen finish < <(call_model "$t" "$REPO_DIR/prompts/meeting-extract.txt" "$p" "${MAX_TOKENS:-6000}" "$dir/$t/$name-items.md" "${THINK_EXTRACT:-800}")
       gen_total=$(( gen_total + gen ))
       echo "   ${gen} tokens, $(( SECONDS - s0 )) s, finish: $finish"
       stages+="| $t | extract $name | $(( SECONDS - s0 )) | $gen | $finish |"$'\n'
@@ -117,7 +117,7 @@ else
     python3 -I "$N/meeting_steps.py" narrative-input "$dir/facts.txt" "$dir/$t/items.json" -o "$dir/$t/narrative-input.txt"
     echo "== $t: write narrative sections (a few minutes; do not press Ctrl+C)"
     s0=$SECONDS
-    read -r gen finish < <(call_model "$t" "$REPO_DIR/prompts/meeting-compose.txt" "$dir/$t/narrative-input.txt" "${MAX_TOKENS:-6000}" "$dir/$t/narrative.md" "${THINK_COMPOSE:-2500}")
+    read -r gen finish < <(call_model "$t" "$REPO_DIR/prompts/meeting-compose.txt" "$dir/$t/narrative-input.txt" "${MAX_TOKENS:-6000}" "$dir/$t/narrative.md" "${THINK_COMPOSE:-1000}")
     gen_total=$(( gen_total + gen ))
     echo "   ${gen} tokens, $(( SECONDS - s0 )) s, finish: $finish"
     stages+="| $t | write narrative | $(( SECONDS - s0 )) | $gen | $finish |"$'\n'

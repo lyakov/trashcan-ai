@@ -733,3 +733,5 @@ Stage timings (model calls only; cleaning, splitting and checks take under a sec
 | quality-next | extract part-02 | 138 | 2013 | stop |
 | quality-next | extract part-03 | 132 | 1980 | stop |
 | quality-next | write narrative | 231 | 3008 | stop |
+
+Reading (Claude, 2026-12-20, step C, thinking caps 800 / 1,000): 612 s and 590 s (v2 with the old caps: 824 to 911 s; first checked pipeline: 1,176 s). The 588 s target is met within run-to-run variation: half the time of the 1,176 s baseline. Accuracy held: 54 of 55 and 49 of 49 items verified (98% and 100%), all final quotes OK, 0 wrong speaker. Item counts (55, 49) are at or above the earlier range of 42 to 51, so lower caps did not drop items; the owner checked the newest notes and found them OK. Adopted as the new defaults.

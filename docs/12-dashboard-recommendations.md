@@ -1,6 +1,34 @@
 # TrashCan AI dashboard improvement recommendations
 
-**Phase 12 · December 20, 2026 · Design proposal; trimmed plan agreed (see "Agreed plan" at the end)**
+**Phase 12 · December 21, 2026 · In progress**
+
+## December 21 review
+
+**Verify benchmark comparisons on the Mac Pro before adding more views.** Follow the four steps in the [agreed plan](#agreed-plan-2026-12-20). The longer design below is retained as a record of options.
+
+| Step | Evidence in the repository | Next action |
+|---|---|---|
+| 12.1 Request history and energy | Verified on the Mac Pro. First start stored 28 requests without duplicates. New requests showed 0.4–7.3 Wh. | Keep missing historical energy blank. Separate prompt-heavy requests when comparing Wh per 1,000 generated tokens. |
+| 12.2 Benchmark comparison | Recorder and comparison view built. The [data file](benchmarks.jsonl) contains 122 imported rows. Tests documented off the Mac Pro. | Verify a fresh server result and a meeting result on the target machine. |
+| 12.3 Bandwidth | Phase 11 successfully measured 8–9.5 GB/s during writing. | Keep the script available on demand. Add live collection only if it answers a recurring question and passes the overhead test. |
+| 12.4 Monitoring overhead | No paired on/off result documented. | Measure before expanding telemetry. |
+
+### Highest priority checks
+
+1. **Verify the recording path.** Follow [section 8.8](08-operations.md) to prepare the shared directory. Record a fresh benchmark, confirm that the repository and shared JSONL copies agree, and verify that the dashboard refreshes without restart. Check the installed preset, build, units, counts and settings against the source. Confirm that a repeated page refresh adds no duplicate rows.
+2. **Correct imported metadata.** The [recorder](../scripts/bench_record.py) falls back to the pinned build and the importing host’s kernel when historical headings omit them. For example, the 22:35 meeting row lists kernel `6.18.44-fc-v3140` although the [original heading](benchmarks.md) specifies none. Store unknown fields as null, label them unknown and repair only affected imported fields. Preserve measured values and any later native records.
+3. **Guard comparisons.** The [comparison table](../dashboard/dash.py) filters by test and optionally tier, then defaults to the oldest matching tier row. Require an explicit baseline for historical rows with missing settings. Show a warning for mismatched prompt lengths, cache state, output limits, build or workload. Suppress speed ratios for incompatible units, failed runs or zero denominators. Display both speedup and time saved, since 1.67× speed means about 40% less time.
+4. **Keep stage and quality evidence together.** Add a non-sensitive run ID, extraction and narrative seconds, review count, truncation status and verification counts to future meeting records. The [Phase 11 review](11-quality-next-performance-assessment.md) reports a 601-second median against a 588-second target. Show both individual runs and sample size. Avoid storing names, source text, file paths or prompts.
+
+### Proposed overhead test
+
+Compare identical warmed requests with monitoring fully off and fully on, including the sensor helper and one open dashboard in the on condition. Keep llama-server running. Alternate order across at least five pairs and collect timings from the benchmark client in both conditions. Keep prompt reuse, preset, output length and thermal conditions comparable. Restore the original service state afterward.
+
+Report paired percentage changes separately for reading and writing, plus the range. Aim for less than 1% slowdown in each phase. If noise masks a 1% effect, increase repetitions or mark the result inconclusive. If slowdown is repeatable, isolate the sensor helper, database writes and browser polling before adding counters.
+
+**Keep deferred** the six-view redesign, alert engine, long-term chart storage and frontend split. The current single-user design can answer the immediate performance questions with smaller changes.
+
+## Original proposal · December 20
 
 Start with persistent request history, side-by-side benchmark comparisons and rules for identifying likely bottlenecks. These three features will help determine which changes improve `quality-next` on the 2013 Mac Pro. The proposed dashboard should measure its own overhead as well.
 

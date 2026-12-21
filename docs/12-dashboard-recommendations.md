@@ -280,3 +280,14 @@ Install: the update steps in docs/08-operations.md 8.8 (now include `storage.py`
 - Dashboard: "Benchmark comparison" section: pick a test and model, pick a base row; each row shows speed against the base (1.71x means 71% faster; for seconds, base time divided by this time) and which settings changed. Reads `/srv/trashcan-bench/benchmarks.jsonl` (the dashboard cannot read home folders), only when the file changes.
 - Recent requests: read speed shows "-" when fewer than 100 prompt tokens were read (the rest came from cache), because a speed over a handful of tokens means nothing.
 - Tested without the Mac Pro: recording from a llama-bench table, server responses (reading, writing with MTP, a broken response) and a pipeline run; the import; the comparison page with the imported data.
+
+### 12.2 safeguards and 12.4 tool (2026-12-21)
+
+From the December 21 review, built and tested off the Mac Pro:
+
+- **Imported metadata:** a result imported from `benchmarks.md` keeps build and kernel only when its heading states them; otherwise they are empty (shown as unknown), never filled in from the computer doing the import. The 122 rows were imported again (no native records existed yet). The 9 meeting rows now have no build or kernel.
+- **Comparison guards:** the default base is the oldest usable row of the newest model that has recorded settings; when no row has settings, the page asks you to pick one. Each row lists in amber what differs from the base besides settings (llama.cpp build, kernel, prompt length or input length over 10%, a different meeting, prompt cache). Failed or cut-off runs, and units that are not speeds, get no ratio. Speed shows as "1.67x · 40% less time", with seconds saved for timed runs.
+- **Meeting records:** run ID, input fingerprint, words, parts, extract and narrative seconds, cut-offs, cache setting, group label (see the Phase 11 repeatability session).
+- **12.4:** `scripts/overhead-test.sh [tier] [pairs]` runs the paired off/on test described above (alternating order, stand-in for one open page, services restored on exit, verdict under 1%, over 1% or inconclusive against the run-to-run spread). Results go to `benchmarks.md` and `.jsonl`. Tested with stand-in services and a stand-in server.
+
+Tonight's commands are in the Phase 11 doc, "Repeatability session".

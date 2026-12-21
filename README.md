@@ -2,7 +2,7 @@
 
 ![TrashCan AI: local LLMs on a 2013 Mac Pro](docs/assets/social-preview.png)
 
-**[User manual](docs/user-manual.md)** · **[Administrator manual](docs/administrator-manual.md)** · [Omarchy tmux reference](docs/administrator-manual.md#appendix-a-tmux-command-reference-for-omarchy-linux)
+**[User manual](docs/user-manual.md)** · **[Administrator manual](docs/administrator-manual.md)** · [Omarchy tmux reference](docs/tmux-reference.md)
 
 A 2013 Mac Pro ("trash can", MacPro6,1) repurposed as a local LLM machine running Omarchy Linux, with llama.cpp on both FirePro D700 GPUs through Vulkan.
 

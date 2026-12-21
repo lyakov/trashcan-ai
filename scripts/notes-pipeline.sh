@@ -24,6 +24,11 @@
 #   THINK_EXTRACT=N  thinking cap per meeting part (default 800 tokens, Phase 11.4)
 #   THINK_COMPOSE=N  thinking cap for the narrative sections (default 1000 tokens, Phase 11.4)
 #   THINK_EMAIL=N    thinking cap for email (default -1 = no cap)
+#   CACHE_PROMPT=0   read every prompt fresh. The server keeps recent prompts in
+#                    RAM, so a second run on the same meeting reads its parts almost
+#                    for free. Use 0 for timing tests; normal use keeps the default 1.
+#   RUN_GROUP=name   label a set of runs (for example repeat-1221) so
+#                    "bench_record.py stats --group name" can report median and range
 # When a cap is reached the server ends the thinking and the model writes its
 # answer. Without caps, thinking used the whole budget on meeting parts.
 
@@ -49,6 +54,11 @@ tiers=("$@")
 stamp="$(date '+%Y-%m-%d-%H%M')"
 dir="$REPO_DIR/private/$(basename "$input" .txt)-$stamp"
 mkdir -p "$dir"
+CACHE_PROMPT="${CACHE_PROMPT:-1}"
+case "$CACHE_PROMPT" in 0|1) ;; *) echo "CACHE_PROMPT must be 0 or 1" >&2; exit 1 ;; esac
+# Run record (no names, paths or text): a run ID, and a short fingerprint of the
+# input so runs on the same meeting can be grouped without saying which meeting.
+run_id="$(date '+%Y%m%d-%H%M%S')-$(head -c 2 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 
 for i in $(seq 1 30); do
   code="$(curl -s -o /dev/null -w '%{http_code}' "$TRASHCAN_HOST/health" -H "Authorization: Bearer $TRASHCAN_API_KEY" || true)"
@@ -63,7 +73,8 @@ done
 call_model() {
   local resp
   resp="$(jq -n --arg m "$1" --rawfile p "$2" --rawfile x "$3" --argjson mt "$4" --argjson rb "${6:--1}" \
-      '{model:$m, max_tokens:$mt, reasoning_budget_tokens:$rb, messages:[{role:"user", content:($p + "\n\n--- TEXT START ---\n" + $x + "--- TEXT END ---")}]}' \
+      --argjson cp "$([ "$CACHE_PROMPT" = 1 ] && echo true || echo false)" \
+      '{model:$m, max_tokens:$mt, reasoning_budget_tokens:$rb, cache_prompt:$cp, messages:[{role:"user", content:($p + "\n\n--- TEXT START ---\n" + $x + "--- TEXT END ---")}]}' \
     | curl -sS --max-time 2400 "$TRASHCAN_HOST/v1/chat/completions" \
         -H "Authorization: Bearer $TRASHCAN_API_KEY" -H "Content-Type: application/json" -d @- || true)"
   [ -n "$resp" ] || { echo "   No response. Is llama-server running? Stopping." >&2; exit 1; }
@@ -76,6 +87,9 @@ count() { sed -n "s/^| $2 | \([0-9]*\) |$/\1/p" "$1" | head -1; }
 
 # A. Clean
 python3 -I "$N/clean_input.py" "$mode" "$input" -o "$dir/cleaned.txt"
+input_id="$(sha256sum "$dir/cleaned.txt" | cut -c1-10)"
+input_words="$(wc -w < "$dir/cleaned.txt")"
+echo "Run $run_id, input $input_id ($input_words words), prompt cache: $([ "$CACHE_PROMPT" = 1 ] && echo on || echo off)"
 
 rows=""
 stages=""   # per-stage timing rows (numbers only), Phase 11.1
@@ -97,7 +111,7 @@ else
   python3 -I "$N/meeting_steps.py" facts "$dir/cleaned.txt" > "$dir/facts.txt"
   echo "Transcript split into $parts parts."
   for t in "${tiers[@]}"; do
-    t0=$SECONDS; gen_total=0
+    t0=$SECONDS; gen_total=0; truncated=0
     mkdir -p "$dir/$t"
     # B1. Extract per part
     for p in "$dir"/parts/part-*.txt; do
@@ -108,8 +122,9 @@ else
       gen_total=$(( gen_total + gen ))
       echo "   ${gen} tokens, $(( SECONDS - s0 )) s, finish: $finish"
       stages+="| $t | extract $name | $(( SECONDS - s0 )) | $gen | $finish |"$'\n'
-      [ "$finish" = "length" ] && echo "   WARNING: $name cut off at the token limit; some items may be missing"
+      [ "$finish" = "length" ] && { echo "   WARNING: $name cut off at the token limit; some items may be missing"; truncated=$(( truncated + 1 )); }
     done
+    extract_secs=$(( SECONDS - t0 ))
     # C1. Check every item: the phrase must be in the cited line (Phase 11.4)
     read -r n_items verified review noev merged corrected < <(python3 -I "$N/meeting_steps.py" collect "$dir/cleaned.txt" "$dir/$t"/part-*-items.md -o "$dir/$t/items.json")
     echo "   $n_items items: VERIFIED=$verified NEEDS REVIEW=$review NO EVIDENCE=$noev (exact duplicates dropped: $merged, line IDs corrected: $corrected)"
@@ -119,9 +134,10 @@ else
     s0=$SECONDS
     read -r gen finish < <(call_model "$t" "$REPO_DIR/prompts/meeting-compose.txt" "$dir/$t/narrative-input.txt" "${MAX_TOKENS:-6000}" "$dir/$t/narrative.md" "${THINK_COMPOSE:-1000}")
     gen_total=$(( gen_total + gen ))
-    echo "   ${gen} tokens, $(( SECONDS - s0 )) s, finish: $finish"
-    stages+="| $t | write narrative | $(( SECONDS - s0 )) | $gen | $finish |"$'\n'
-    [ "$finish" = "length" ] && echo "   WARNING: narrative cut off at the token limit"
+    narrative_secs=$(( SECONDS - s0 ))
+    echo "   ${gen} tokens, ${narrative_secs} s, finish: $finish"
+    stages+="| $t | write narrative | ${narrative_secs} | $gen | $finish |"$'\n'
+    [ "$finish" = "length" ] && { echo "   WARNING: narrative cut off at the token limit"; truncated=$(( truncated + 1 )); }
     echo "   $(python3 -I "$N/meeting_steps.py" assemble "$dir/facts.txt" "$dir/$t/items.json" "$dir/$t/narrative.md" -o "$dir/$t/notes.md")"
     # C2. Check the final notes
     python3 -I "$N/check_attribution.py" "$dir/cleaned.txt" "$dir/$t/notes.md" -o "$dir/$t/notes-check.md" | sed -n '3,8p' || true
@@ -133,13 +149,17 @@ else
     python3 -I "$REPO_DIR/scripts/bench_record.py" pipeline --mode meeting --tier "$t" --secs "$wall" --tokens "$gen_total" \
       --items "${n_items:-0}" --verified "${verified:-0}" --review "$(( ${review:-0} + ${noev:-0} ))" --quotes "${total:-0}" \
       --ok "$(count "$c" OK)" --wrong "$(count "$c" 'WRONG SPEAKER')" --notfound "$(count "$c" 'NOT FOUND')" \
-      --settings "think_extract=${THINK_EXTRACT:-800} think_compose=${THINK_COMPOSE:-1000} part_words=${PART_WORDS:-1100}" || true
+      --run-id "$run_id" --group "${RUN_GROUP:-}" --input-id "$input_id" --words "$input_words" --parts "$parts" \
+      --extract-secs "$extract_secs" --narrative-secs "$narrative_secs" --truncated "$truncated" \
+      --settings "think_extract=${THINK_EXTRACT:-800} think_compose=${THINK_COMPOSE:-1000} part_words=${PART_WORDS:-1100} cache_prompt=$CACHE_PROMPT" || true
   done
 fi
 
 {
   echo
   echo "### Notes pipeline with attribution check ($(date '+%Y-%m-%d %H:%M')): input and notes kept private"
+  echo
+  echo "Run $run_id, input $input_id, $input_words words, prompt cache $([ "$CACHE_PROMPT" = 1 ] && echo on || echo off)${RUN_GROUP:+, group $RUN_GROUP}."
   echo
   echo "| Mode | Tier | Seconds | Tokens written | Items extracted | Items verified | Items needing review | Quotes in final text | OK | Wrong speaker | Not found |"
   echo "|---|---|---|---|---|---|---|---|---|---|---|"

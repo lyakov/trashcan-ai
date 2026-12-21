@@ -1,9 +1,9 @@
 # TrashCan AI | User manual
 
-**Version 1.1 · December 21, 2026**  
+**Version 1.2 · December 21, 2026**  
 For people using the 2013 Mac Pro from Windows or its Linux desktop. This guide assumes the administrator has installed TrashCan AI and set up your access.
 
-[Start here](#1-start-here) · [Choose a model](#2-choose-a-model) · [Documents](#3-ask-questions-about-a-document) · [Command line](#4-use-the-command-line) · [Meeting and email notes](#5-create-checked-notes) · [Dashboard](#7-read-the-dashboard) · [Help](#8-resolve-common-problems) · [tmux reference](#appendix-a-tmux-command-reference-for-omarchy-linux)
+[Start here](#1-start-here) · [Choose a model](#2-choose-a-model) · [Documents](#3-ask-questions-about-a-document) · [Command line](#4-use-the-command-line) · [Meeting and email notes](#5-create-checked-notes) · [Dashboard](#7-read-the-dashboard) · [Help](#8-resolve-common-problems) · [tmux reference](tmux-reference.md)
 
 ## 1. Start here
 
@@ -164,8 +164,8 @@ cd ~/trashcan-ai
 ./scripts/notes-pipeline.sh email private/email-demo.txt quality-next
 ```
 
-3. Monitor the stages. A 30-minute test meeting took 590 and 612 seconds in the two latest recorded runs. Longer material can take considerably more time. To leave the job running, press Ctrl+Space, release, then press lowercase d. If necessary use Ctrl+B followed by lowercase d. Reconnect with the same `ssh -t` command.
-4. Find `Private results` in the terminal output. Record the exact directory shown for each run. Use `ls -lt private/` if you lost the path. In the following table, `RUN` means that printed directory and `TIER` means the model name.
+3. Monitor the stages. A 30-minute meeting processed for the first time takes roughly 10 to 11 minutes. The 590 and 612 seconds in the Phase 11 records were repeat runs on the same meeting, which reused prompts the server had cached. Time grows with length: the transcript is split into parts of about 1,100 words, and each part takes about two minutes. To leave the job running, press Ctrl+Space, release, then press lowercase d. If necessary use Ctrl+B followed by lowercase d. Reconnect with the same `ssh -t` command.
+4. Find `Private results` in the terminal output. Record the exact directory shown for each run. If you lost the path, run `cat private/LAST_RUN`: the pipeline writes the newest run folder there. (On Omarchy, `ls` is replaced by `eza`, which reads `-lt` differently, so `ls -lt` fails.) In the following table, `RUN` means that printed directory and `TIER` means the model name.
 
 | Output | Purpose |
 |---|---|
@@ -237,60 +237,6 @@ When reporting an issue, include local time, model, client, approximate input le
 
 Further reading: [client setup](https://github.com/lyakov/trashcan-ai/blob/main/docs/06-serving-and-clients.md) · [notes processing](https://github.com/lyakov/trashcan-ai/blob/main/docs/10-notes-pipeline.md) · [operations](https://github.com/lyakov/trashcan-ai/blob/main/docs/08-operations.md).
 
-## Appendix A. tmux command reference for Omarchy Linux
+## Appendix A. tmux reference
 
-Use tmux on the Mac Pro to keep a long job running when Windows disconnects. A **session** is a named workspace, a **window** is like a tab and a **pane** is one terminal within a window. Detaching leaves the workspace running. A Mac Pro reboot, shutdown or tmux server exit ends ordinary sessions.
-
-### A.1 Start, detach and reconnect
-
-From **Windows PowerShell**, open a session for meeting notes. The command creates `notes` if missing or attaches to the existing session. The SSH option `-t` requests an interactive terminal.
-
-```powershell
-ssh -t trashcan "tmux new-session -A -s notes"
-```
-
-1. Look at the pane before typing. If a pipeline is running, leave it alone. If you see an idle Linux prompt, change to the project directory with `cd "$HOME/trashcan-ai"` and start your job.
-2. To detach, press **Ctrl+Space**, release both keys, then press lowercase **d**. If Windows intercepts Ctrl+Space, try **Ctrl+B**, release, then **d**. With the direct SSH command above you return to PowerShell.
-3. To check an interrupted connection, list sessions first. Attach without creating a replacement using the second command.
-
-```powershell
-ssh trashcan "tmux list-sessions"
-ssh -t trashcan "tmux attach-session -t notes"
-```
-
-If the session is missing, check that you used the same Linux account and host. Inspect the previous job's output and confirm its status before rerunning. A new empty session does not recover a lost process.
-
-### A.2 Keyboard reference
-
-**Prefix** means press Ctrl+Space or Ctrl+B and release. Then type the indicated key. Uppercase letters require Shift. Shortcuts marked **Direct** need no prefix. These bindings follow [Omarchy 4.6.1](https://github.com/omacom/omarchy/blob/v4.6.1/config/tmux/tmux.conf) and [standard tmux commands](https://man.openbsd.org/tmux.1). Local changes and the Windows terminal can affect them.
-
-| Action | Keys |
-|---|---|
-| Detach safely | Prefix then `d` |
-| Show Omarchy shortcuts | Prefix then `?`. Press `q` inside the help viewer to leave. |
-| Choose a session | Prefix then `s`, select with arrows, press Enter |
-| Browse windows and sessions | Prefix then `w`, select with arrows, press Enter |
-| Rename session | Prefix then uppercase `R`, type name, press Enter |
-| Previous or next session | Prefix then uppercase `P` or `N` |
-| Create a window in the current directory | Prefix then `c` |
-| Rename window | Prefix then lowercase `r`, type name, press Enter |
-| Next or previous window | Prefix then lowercase `n` or `p` |
-| Select window by number | Direct Alt+1 through Alt+9. Windows start at 1. |
-| Split left and right | Prefix then `v`. A new pane opens to the right. |
-| Split top and bottom | Prefix then `h`. A new pane opens below. |
-| Move to another pane | Prefix then an arrow, or direct Ctrl+Alt+arrow |
-| Resize a pane | Direct Ctrl+Alt+Shift+arrow in five-cell steps |
-| Enlarge the current pane or restore the layout | Prefix then `z` |
-| Enter scrollback | Prefix then `[`, then arrows or Page Up and Page Down |
-| Copy in vi copy mode | Press `v`, move to select, then `y` to copy into tmux |
-| Leave copy mode without copying | Press Escape or `q` while in copy mode |
-| Paste the tmux buffer | Prefix then `]`. Check the destination first. |
-| Open the tmux command prompt | Prefix then `:`, type a tmux command without the word tmux, press Enter |
-
-**Avoid accidental termination.** Prefix then `x` kills a pane, prefix then `k` kills a window and direct Alt+Escape kills a pane if the terminal passes it through. Omarchy binds these directly. Do not count on a confirmation prompt. Prefix then `q` reloads the configuration. To leave work running, use prefix then `d`.
-
-### A.3 Practical layout for TrashCan AI
-
-In the `notes` session, use prefix then `r` to name the window `pipeline`. Use prefix then `v` and run `trashcan-top` in the new right pane. Return to the left pane with prefix then Left. Start the pipeline there. Toggle prefix then `z` when you need the full screen. Detach and reconnect as shown above.
-
-The tmux copy buffer and Windows clipboard can be separate over SSH. If an Alt shortcut is intercepted, use the prefix alternatives or the window chooser. Avoid copying private output into a shared clipboard.
+See the shared [tmux reference for Omarchy Linux](tmux-reference.md): start, detach and reconnect, the keyboard table, a practical layout.

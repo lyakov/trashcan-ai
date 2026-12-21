@@ -39,6 +39,8 @@ transcript (in private/)
   -> C2. check_attribution.py on the final notes
 ```
 
+For timing tests use `CACHE_PROMPT=0` (every prompt read fresh; otherwise a second run on the same meeting reuses cached prompts and looks faster than a first run) and `RUN_GROUP=<label>` with `python3 -I scripts/bench_record.py stats --group <label>`. Each run is also saved as data in `docs/benchmarks.jsonl`: run ID, an input fingerprint, words, parts, stage seconds, counts and settings, never text or file names.
+
 Since Phase 11.4 (2026-12-20) the model no longer writes the tables or full quotes: run time is set by the number of tokens the model writes, and the tables were written twice. See `docs/11-quality-next-performance-assessment.md`.
 
 - **A (clean)** puts the speaker next to every sentence and sorts email oldest first.

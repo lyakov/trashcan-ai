@@ -10,6 +10,7 @@ dashboard compares. Numbers and settings only, no prompts or answers.
                            --review N --quotes N --ok N --wrong N --notfound N --settings "k=v ..."
   bench_record.py import-md docs/benchmarks.md     (one-time import of older results)
   bench_record.py sync                             (copy the file for the dashboard)
+  bench_record.py stats --group NAME               (median and range of a labelled set of runs)
 
 The dashboard cannot read home folders (ProtectHome), so after every save the
 file is also copied to /srv/trashcan-bench/benchmarks.jsonl, a folder owned by
@@ -87,10 +88,17 @@ def sync(quiet=True):
     return True
 
 
-def base(kind, tier, t=None, build=None, kernel=None, source="bench.sh"):
+UNKNOWN = object()
+
+
+def base(kind, tier, t=None, build=UNKNOWN, kernel=UNKNOWN, source="bench.sh"):
+    """A new result. Live runs record this machine's build and kernel; imported
+    results pass what their heading says, and None when it says nothing, so an
+    unknown value is never filled in from the computer doing the import."""
     t = t or time.time()
-    return {"time": round(t), "date": time.strftime("%Y-%m-%d %H:%M", time.localtime(t)), "kind": kind,
-            "tier": tier, "build": build or pinned(), "kernel": kernel or platform.release(), "source": source}
+    return {"time": round(t), "date": time.strftime("%Y-%m-%d %H:%M", time.localtime(t)), "kind": kind, "tier": tier,
+            "build": pinned() if build is UNKNOWN else build,
+            "kernel": platform.release() if kernel is UNKNOWN else kernel, "source": source}
 
 
 def parse_settings(text):
@@ -170,7 +178,10 @@ def cmd_pipeline(a):
     rec.update(test=f"notes pipeline, {a.mode}", value=a.secs, unit="s",
                settings=dict(kv.split("=", 1) for kv in a.settings.split() if "=" in kv),
                extra={"tokens_written": a.tokens, "items": a.items, "verified": a.verified, "review": a.review,
-                      "quotes": a.quotes, "ok": a.ok, "wrong_speaker": a.wrong, "not_found": a.notfound})
+                      "quotes": a.quotes, "ok": a.ok, "wrong_speaker": a.wrong, "not_found": a.notfound,
+                      "run_id": a.run_id or None, "group": a.group or None, "input_id": a.input_id or None,
+                      "input_words": a.words or None, "parts": a.parts or None, "extract_secs": a.extract_secs,
+                      "narrative_secs": a.narrative_secs, "truncated": a.truncated})
     write([rec])
 
 
@@ -226,6 +237,52 @@ def cmd_import_md(a):
     write(out)
 
 
+def cmd_overhead(a):
+    out = []
+    for name, v in (("read", a.read), ("write", a.write)):
+        rec = base("overhead", a.tier)
+        rec.update(test=f"monitoring overhead, {name}", value=round(v, 2), unit="% slower", settings={},
+                   extra={"pairs": a.pairs})
+        out.append(rec)
+    write(out)
+
+
+def median(xs):
+    xs = sorted(xs)
+    n = len(xs)
+    return (xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2) if n else None
+
+
+def cmd_stats(a):
+    rows = []
+    for line in open(OUT, encoding="utf-8"):
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if (r.get("extra") or {}).get("group") == a.group:
+            rows.append(r)
+    if not rows:
+        sys.exit(f"No results with group {a.group!r} in docs/benchmarks.jsonl")
+    for test in sorted({r["test"] for r in rows}):
+        rs = [r for r in rows if r["test"] == test]
+        vals = [r["value"] for r in rs]
+        ex = [r.get("extra") or {} for r in rs]
+        print(f"{test}, group {a.group}: {len(rs)} runs, inputs {sorted({e.get('input_id') for e in ex if e.get('input_id')})}")
+        print(f"  {rs[0]['unit']}: median {median(vals)}, range {min(vals)} to {max(vals)}  ({', '.join(str(v) for v in vals)})")
+        for k in ("extract_secs", "narrative_secs", "tokens_written"):
+            v = [e[k] for e in ex if isinstance(e.get(k), (int, float))]
+            if v:
+                print(f"  {k}: median {median(v)}, range {min(v)} to {max(v)}")
+        if rs[0]["kind"] == "pipeline":
+            print(f"  items verified {sum(e.get('verified', 0) for e in ex)} of {sum(e.get('items', 0) for e in ex)}, "
+                  f"wrong speaker {sum(e.get('wrong_speaker', 0) for e in ex)}, not found {sum(e.get('not_found', 0) for e in ex)}, "
+                  f"cut off {sum(e.get('truncated', 0) or 0 for e in ex)}")
+            if a.target:
+                m = median(vals)
+                print(f"  target {a.target:g} s: {'met' if m <= a.target else 'not met'} (median {m:g} s, {m - a.target:+g} s)")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -235,7 +292,15 @@ def main():
     p = sub.add_parser("pipeline"); p.add_argument("--mode", required=True); p.add_argument("--tier", required=True)
     for k in ("secs", "tokens", "items", "verified", "review", "quotes", "ok", "wrong", "notfound"):
         p.add_argument(f"--{k}", type=int, default=0)
+    for k in ("run-id", "group", "input-id"):
+        p.add_argument(f"--{k}", default="")
+    for k in ("words", "parts", "extract-secs", "narrative-secs", "truncated"):
+        p.add_argument(f"--{k}", type=int, default=0)
     p.add_argument("--settings", default=""); p.set_defaults(f=cmd_pipeline)
+    p = sub.add_parser("overhead"); p.add_argument("--tier", required=True); p.add_argument("--read", type=float, required=True)
+    p.add_argument("--write", type=float, required=True); p.add_argument("--pairs", type=int, default=0); p.set_defaults(f=cmd_overhead)
+    p = sub.add_parser("stats"); p.add_argument("--group", required=True); p.add_argument("--target", type=float, default=0)
+    p.set_defaults(f=cmd_stats)
     p = sub.add_parser("sync"); p.set_defaults(f=lambda a: sys.exit(0 if sync(quiet=False) else 1))
     p = sub.add_parser("import-md"); p.add_argument("file"); p.add_argument("--force", action="store_true"); p.set_defaults(f=cmd_import_md)
     a = ap.parse_args()

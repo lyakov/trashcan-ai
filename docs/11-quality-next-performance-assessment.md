@@ -303,7 +303,7 @@ omarchy snapshot create
 cd ~/trashcan-ai && git pull
 sudo systemctl stop llama-server
 UBATCH=4096 BATCH=4096 PROMPT=4096 GEN=0 ./scripts/bench.sh quality-next
-sudo install -m 0644 config/llama/models.ini /etc/trashcan/models.ini
+sudo install -m 0640 -o root -g llama config/llama/models.ini /etc/trashcan/models.ini
 sudo systemctl start llama-server
 ./scripts/bench.sh ttft quality quality-ub2048 quality-next qn-ub2048 qn-ub4096
 ./scripts/bench.sh write qn-ub2048 qn-ub2048-d1 qn-ub2048-d3
@@ -380,3 +380,67 @@ Approximate operational result (strict target still open): checked meeting notes
 **Deferred:** 11.6, one smaller Qwen4 quant. Writing is CPU-limited (11.1), so a smaller file may not write much faster, and answer quality could drop; it needs a 25 to 30 GB download and a full quality gate. Revisit if writing speed becomes the main wait.
 
 **Not reached:** the 2x raw speed stretch goal. Writing is still about 13 tok/s, limited by the CPU (AVX only).
+
+## Repeatability session (2026-12-21 evening)
+
+Follow-up to the December 21 review (priorities 1 and 4). Prepared and tested off the Mac Pro before the session.
+
+**Finding that changes the reading of the 590 and 612 s runs.** llama-server keeps recent prompts in RAM and reuses them. The dashboard request log for those runs shows each extract call reading about 2,263 of 2,267 prompt tokens from cache: the same meeting had been processed before, so its parts were almost free to read. Only the narrative calls (2,690 and 2,774 tokens, 12 cached) were read fresh. A meeting processed for the first time reads all three parts, about 6,800 tokens at about 140 tok/s, so its run is likely 45 to 50 s longer: roughly 640 to 660 s, not 601 s. Tonight measures that.
+
+**What was added for it:**
+
+- `CACHE_PROMPT=0` in `notes-pipeline.sh`: every request reads its prompt fresh (timing tests). Normal use keeps the cache on.
+- `RUN_GROUP=<label>`: labels a set of runs; `bench_record.py stats --group <label> --target 588` prints median, range, stage medians, verification totals and cut-offs.
+- Each meeting record now has a run ID, a 10-character fingerprint of the cleaned input (groups runs on the same meeting without naming it), input words, parts, extract and narrative seconds, cut-off count and the cache setting. No names, paths or text.
+
+### Block 1. Install and verify benchmark recording (15 min)
+
+```bash
+cd ~/trashcan-ai && git pull
+omarchy snapshot create
+sudo install -d -o "$USER" -m 0755 /srv/trashcan-bench
+python3 -I scripts/bench_record.py sync
+sudo install -m 0755 dashboard/sensord.py dashboard/dash.py dashboard/storage.py /opt/trashcan/
+sudo systemctl restart trashcan-dash
+curl -s localhost:8090/api/bench | jq '.available, (.results | length)'
+./scripts/bench.sh ttft quality-next
+cmp docs/benchmarks.jsonl /srv/trashcan-bench/benchmarks.jsonl && echo "copies match"
+curl -s localhost:8090/api/bench | jq '(.results | length), (.results[-1] | {test, value, build, kernel, settings})'
+findmnt -t btrfs
+omarchy snapshot --help | grep -i cancel
+```
+
+**Verify:** `true` and `122`, then `copies match`, then `123` and a `read 4k prompt` row with build `b13120`, this kernel and the installed `quality-next` preset (`ubatch-size 4096`). Reload the dashboard page without restarting anything: the new row is listed first under "read 4k prompt", once. The last two lines check two statements in the administrator manual (separate subvolumes for `/home` and `/var/log`; the `--cancel` option).
+
+### Block 2. Five runs of the same meeting, prompt cache off (about 55 min)
+
+```bash
+./scripts/ask -m quality-next "Reply with the word ready."
+for i in 1 2 3 4 5; do CACHE_PROMPT=0 RUN_GROUP=repeat-1221 ./scripts/notes-pipeline.sh meeting private/meeting-sync-sanitized.txt; done
+python3 -I scripts/bench_record.py stats --group repeat-1221 --target 588
+```
+
+The first line loads the model so no run includes loading time. **Verify:** five runs, the same input fingerprint, 0 cut off, 0 wrong speaker. The strict target counts as reached only if the median is 588 s or less and quality holds.
+
+### Block 3. Two unseen meetings (about 50 min plus review)
+
+Both are about 57 minutes and 8,500 to 9,000 words, three times the reference meeting: 9 parts each, so about 20 to 25 minutes per run. They test generalization, not the 588 s target; compare seconds per part with the reference. Sanitized off the Mac Pro (roles instead of names, generic system names). The HR app meeting repeats about one minute of transcript (a recording artifact), a fair test of duplicate handling. The integration meeting has many figures (record counts, batch sizes, a maintenance date), a fair test of number accuracy.
+
+```bash
+RUN_GROUP=unseen-1221 ./scripts/notes-pipeline.sh meeting private/meeting-integration-sanitized.txt
+RUN_GROUP=unseen-1221 ./scripts/notes-pipeline.sh meeting private/meeting-hrapp-sanitized.txt
+python3 -I scripts/bench_record.py stats --group unseen-1221
+```
+
+**Verify:** each run finishes with no cut-off. The owner reads both `notes.md` files against the transcripts: decisions, owners, deadlines, figures, and whether the repeated minute produced duplicate items.
+
+### Block 4. Monitoring overhead (about 15 min, Phase 12.4)
+
+Close every dashboard tab first: the script stands in for one open page itself.
+
+```bash
+./scripts/overhead-test.sh quality-next 5
+git add docs/benchmarks.md docs/benchmarks.jsonl && git commit -m "2026-12-21 session: recording check, repeat runs, unseen meetings, overhead" && git pull && git push
+```
+
+**Verify:** the script ends with "Services restored" and both services active; the result says "under 1%", "over 1%" or "inconclusive" for reading and writing.

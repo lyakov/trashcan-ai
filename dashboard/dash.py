@@ -859,7 +859,7 @@ select{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
   <div style="overflow-x:auto"><table class="log" id="btab"><thead><tr>
   <th>Base</th><th>Date</th><th>Model</th><th>Result</th><th>Speed vs base</th><th>Changed from base</th><th>Notes</th></tr></thead>
   <tbody id="bench"><tr><td colspan="7" class="off">No saved results yet.</td></tr></tbody></table></div>
-  <div class="note">Pick a row as the base. Speed vs base: higher is better for tok/s, and for seconds it is base time divided by this time. Compare like with like: same test, prompt length and warm or cold model.</div></div>
+  <div class="note">Pick a row as the base. Speed vs base: for tok/s this row divided by the base; for seconds the base time divided by this time. "1.67x · 40% less time" are the same change. Amber notes say what differs besides settings (build, kernel, prompt or input length, meeting, prompt cache); a ratio across those is not a fair test. Failed or cut-off runs get no ratio.</div></div>
  <div class="card wide"><div class="charts">
   <div class="chart"><h3>Power, W <em style="color:var(--teal)">system</em><em style="color:var(--amber)">GPUs</em><em style="color:var(--blue)">CPU</em></h3><svg id="c_power"></svg></div>
   <div class="chart"><h3>Temperature, C <em style="color:var(--amber)">CPU package</em><em style="color:var(--red)">hottest GPU</em><em style="color:var(--teal)">fan, RPM (right axis)</em></h3><svg id="c_temp"></svg></div>
@@ -945,15 +945,37 @@ function tiers(){const t=$("btest").value,cur=$("btier").value;const ts=[...new 
  $("btier").innerHTML='<option value="">all</option>'+ts.map(x=>`<option>${x}</option>`).join("");if(ts.includes(cur))$("btier").value=cur}
 function diff(a,b){if(!a||!b||!Object.keys(a).length||!Object.keys(b).length)return"settings not recorded";
  const out=[];for(const k of [...new Set([...Object.keys(a),...Object.keys(b)])].sort())if(a[k]!==b[k])out.push(`${k} ${a[k]??"-"} → ${b[k]??"-"}`);return out.join(", ")||"same settings"}
-function notes(r){const e=r.extra||{};if(r.kind==="pipeline")return `${e.verified}/${e.items} items verified, ${e.wrong_speaker} wrong speaker, ${e.tokens_written} tokens written`;
+function notes(r){const e=r.extra||{};if(r.kind==="pipeline")return `${e.verified}/${e.items} items verified, ${e.wrong_speaker} wrong speaker, ${e.tokens_written} tokens written`+(e.extract_secs?`; extract ${e.extract_secs} s, narrative ${e.narrative_secs} s`:"")+(e.input_words?`; ${e.input_words} words, ${e.parts} parts`:"")+(e.group?`; group ${e.group}`:"");
  if(e.drafted)return `MTP ${Math.round(100*e.accepted/e.drafted)}% accepted`;if(e.prompt_tokens)return `${e.prompt_tokens} tokens in ${e.prompt_secs} s`;return ""}
+const hasSet=r=>r.settings&&Object.keys(r.settings).length>0;
+function failed(r){const e=r.extra||{};if(r.unit!=="s"&&r.unit!=="tok/s")return "no speed ratio for this unit";if(!(r.value>0))return "no value";
+ if(r.kind==="pipeline"&&(!e.items||!e.verified))return "no items verified";if(e.truncated)return "cut off";return ""}
+function mismatch(b,r){const eb=b.extra||{},er=r.extra||{},w=[];
+ const off=(x,y)=>x&&y&&Math.abs(x-y)/Math.max(x,y)>0.1;
+ if(b.build&&r.build&&b.build!==r.build)w.push("llama.cpp build");if(b.kernel&&r.kernel&&b.kernel!==r.kernel)w.push("kernel");
+ if(off(eb.prompt_tokens,er.prompt_tokens))w.push("prompt length");
+ if(eb.input_id&&er.input_id&&eb.input_id!==er.input_id)w.push("different meeting");else if(off(eb.input_words,er.input_words))w.push("input length");
+ {const cb=(b.settings||{}).cache_prompt,cr=(r.settings||{}).cache_prompt;if(cb&&cr&&cb!==cr)w.push("prompt cache")}
+ if(!hasSet(b)||!hasSet(r))w.push("settings not recorded");return w}
 function benchTable(){const t=$("btest").value,tier=$("btier").value;
  const rows=B.map((r,i)=>({...r,i})).filter(r=>r.test===t&&(!tier||r.tier===tier)).sort((a,b)=>b.time-a.time||b.i-a.i);
  if(!rows.length){$("bench").innerHTML='<tr><td colspan="7" class="off">No results for this test.</td></tr>';return}
- let b=rows.find(r=>r.i===base);if(!b){b=rows.filter(r=>r.tier===rows[0].tier).pop();base=b.i}
- $("bench").innerHTML=rows.map(r=>{const sp=r.unit==="s"?b.value/r.value:r.value/b.value;const cls=r.i===b.i?"":sp>1.02?"up":sp<0.98?"down":"";
-  return `<tr><td><input type="radio" name="base" ${r.i===b.i?"checked":""} onclick="base=${r.i};benchTable()"></td><td>${r.date}${r.source&&r.source.startsWith("imported")?' <span class="off" title="imported from benchmarks.md">md</span>':""}</td><td>${r.tier}</td>
-  <td>${r.value} ${r.unit}</td><td class="${cls}">${r.i===b.i?"base":sp.toFixed(2)+"x ("+(sp>=1?"+":"")+Math.round(100*(sp-1))+"%)"}</td><td>${r.i===b.i?"":diff(b.settings,r.settings)}</td><td>${notes(r)}</td></tr>`}).join("")}
+ // Default base: the oldest usable row of the newest model that has its settings recorded.
+ // Rows imported from benchmarks.md have none, so for them you pick the base yourself.
+ let b=rows.find(r=>r.i===base);
+ if(!b){b=rows.filter(r=>r.tier===rows[0].tier&&hasSet(r)&&!failed(r)).pop();base=b?b.i:null}
+ $("bnote").textContent=b?"":"Pick a base row: these results have no recorded settings.";
+ $("bench").innerHTML=rows.map(r=>{const isb=b&&r.i===b.i,radio=`<input type="radio" name="base" ${isb?"checked":""} onclick="base=${r.i};benchTable()">`;
+  const date=`${r.date}${r.source&&r.source.startsWith("imported")?' <span class="off" title="imported from benchmarks.md">md</span>':""}`;
+  let speed="",cls="",chg="";
+  if(isb)speed="base";else if(!b)speed="";else{const bad=failed(r)||failed(b);
+   if(bad)speed=`<span class="off" title="${bad}">-</span>`;else{
+    const sp=r.unit==="s"?b.value/r.value:r.value/b.value,less=Math.round(100*(1-1/sp));
+    cls=sp>1.02?"up":sp<0.98?"down":"";
+    speed=`${sp.toFixed(2)}x · ${less>=0?less+"% less time":(-less)+"% more time"}${r.unit==="s"?` (${Math.round(r.value-b.value)>0?"+":""}${Math.round(r.value-b.value)} s)`:""}`}
+   const w=mismatch(b,r);chg=(w.length?`<span class="stale">differs: ${w.join(", ")}</span>${hasSet(b)&&hasSet(r)?"; ":""}`:"")+(hasSet(b)&&hasSet(r)?diff(b.settings,r.settings):"")}
+  if(failed(r))chg=`<span class="stale">${failed(r)}</span>`+(chg?"; "+chg:"");
+  return `<tr><td>${radio}</td><td>${date}</td><td>${r.tier}</td><td>${r.value} ${r.unit}</td><td class="${cls}">${speed}</td><td>${chg}</td><td>${notes(r)}</td></tr>`}).join("")}
 $("btest").onchange=()=>{base=null;tiers();benchTable()};$("btier").onchange=()=>{base=null;benchTable()};
 async function hist(){
  try{const pts=await (await fetch("api/history?minutes="+minutes)).json();

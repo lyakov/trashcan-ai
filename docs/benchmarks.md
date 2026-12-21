@@ -735,3 +735,11 @@ Stage timings (model calls only; cleaning, splitting and checks take under a sec
 | quality-next | write narrative | 231 | 3008 | stop |
 
 Reading (Claude, 2026-12-20, step C, thinking caps 800 / 1,000): 612 s and 590 s (v2 with the old caps: 824 to 911 s; first checked pipeline: 1,176 s). The 588 s target is met within run-to-run variation: half the time of the 1,176 s baseline. Accuracy held: 54 of 55 and 49 of 49 items verified (98% and 100%), all final quotes OK, 0 wrong speaker. Item counts (55, 49) are at or above the earlier range of 42 to 51, so lower caps did not drop items; the owner checked the newest notes and found them OK. Adopted as the new defaults.
+
+### Time to first token: 2026-12-21 18:09, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
+
+| Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |
+|---|---|---|---|---|
+| quality-next | 5373 | 37.6 | 142 | 14.2 |

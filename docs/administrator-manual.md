@@ -289,9 +289,9 @@ Before a disruptive change, arrange physical access, save current settings and b
 2. Run `omarchy update` in the maintenance window. Reboot when ready for physical unlock.
 3. Repeat section 1, verify both GPUs, run a short prompt and check temperatures and fan response. Record `uname -r` and `pacman -Q mesa vulkan-radeon`.
 4. If the upgrade breaks the GPU stack, select the known-good number from `omarchy snapshot list`. Replace N in `omarchy snapshot boot N` with that number. Boot it temporarily and verify operation. If normal boot fails, use the systemd-boot snapshot entry from the local console.
-5. After confirming the snapshot works, use `omarchy snapshot restore N` to make it permanent. Follow the prompts and recheck the system after restart. If canceling a pending restore before restart, use `omarchy snapshot restore --cancel` (check that `omarchy snapshot --help` on your version lists it).
+5. After confirming the snapshot works, use `omarchy snapshot restore N` to make it permanent. Follow the prompts and recheck the system after restart. If canceling a pending restore before restart, use `omarchy snapshot restore --cancel`.
 
-**Recovery boundary.** On this installation, root snapshots include `/etc`, `/opt`, `/srv` and `/var/lib`. They can revert model weights, API keys, dashboard history, the shared benchmark copy and system units. They exclude `/home` and `/var/log`, which are separate Btrfs subvolumes; confirm with `findmnt -t btrfs` (each separate subvolume is listed with its own mount point). A newer Git checkout, WebUI volume or client credential can therefore be out of step with restored services. Reconcile them before reopening access.
+**Recovery boundary.** On this installation, root snapshots include `/etc`, `/opt`, `/srv` and `/var/lib`. They can revert model weights, API keys, dashboard history, the shared benchmark copy and system units. They exclude `/home`, `/var/log` and the package cache `/var/cache/pacman/pkg`, which are separate Btrfs subvolumes (verified 2026-12-21 with `findmnt -t btrfs`). A newer Git checkout, WebUI volume or client credential can therefore be out of step with restored services. Reconcile them before reopening access.
 
 ### llama.cpp
 

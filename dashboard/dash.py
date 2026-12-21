@@ -478,7 +478,7 @@ class Bench:
                         continue
                     if isinstance(r, dict) and isinstance(r.get("value"), (int, float)) and r.get("test"):
                         rows.append({k: r.get(k) for k in ("time", "date", "kind", "test", "tier", "value", "unit",
-                                                           "settings", "extra", "build", "source")})
+                                                           "settings", "extra", "build", "kernel", "source")})
             self.rows, self.key = rows, key
         return {"results": self.rows, "available": True, "updated": round(st.st_mtime)}
 

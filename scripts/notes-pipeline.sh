@@ -3,10 +3,14 @@
 #
 # email:   A. clean  ->  B. summary with evidence quotes  ->  C. check every quote
 # meeting: A. clean  ->  split into parts of about 1,100 words
-#          -> B1. extract decisions, actions, risks and questions per part, each with a quote
-#          -> C1. check every quote, mark each item VERIFIED / NEEDS REVIEW / NO EVIDENCE
-#          -> B2. write the 10-section notes from the checked items only (no transcript)
-#          -> C2. check the quotes in the final notes again
+#          (every transcript line gets an ID: L001 ...)
+#          -> B1. extract decisions, actions, risks, issues and questions per part,
+#                 each with a line ID and a 4 to 8 word phrase from that line
+#          -> C1. a script checks each phrase is in the cited line and takes the
+#                 speaker and time from that line: VERIFIED / NEEDS REVIEW / NO EVIDENCE
+#          -> B2. the model writes only the narrative sections from verified items
+#          -> the script builds all tables and the 10-section notes plus section 11
+#          -> C2. check the evidence tags in the final notes again
 #
 # Usage: ./scripts/notes-pipeline.sh <meeting|email> private/<input>.txt [tier ...]
 #        default tiers: quality-next
@@ -15,10 +19,10 @@
 #
 # Options (environment variables):
 #   MAX_TOKENS=N   answer budget per call, thinking included
-#                  (default: email 8192, meeting extract 6000, meeting compose 10000)
+#                  (default: email 8192, meeting extract 6000, meeting narrative 6000)
 #   PART_WORDS=N   words per meeting part (default 1100)
 #   THINK_EXTRACT=N  thinking cap per meeting part (default 1500 tokens)
-#   THINK_COMPOSE=N  thinking cap for the final meeting notes (default 2500 tokens)
+#   THINK_COMPOSE=N  thinking cap for the narrative sections (default 2500 tokens)
 #   THINK_EMAIL=N    thinking cap for email (default -1 = no cap)
 # When a cap is reached the server ends the thinking and the model writes its
 # answer. Without caps, thinking used the whole budget on meeting parts.
@@ -106,23 +110,19 @@ else
       stages+="| $t | extract $name | $(( SECONDS - s0 )) | $gen | $finish |"$'\n'
       [ "$finish" = "length" ] && echo "   WARNING: $name cut off at the token limit; some items may be missing"
     done
-    # C1. Check and mark items
-    n_items="$(python3 -I "$N/meeting_steps.py" collect "$dir/$t"/part-*-items.md -o "$dir/$t/items.md")"
-    python3 -I "$N/check_attribution.py" "$dir/cleaned.txt" "$dir/$t/items.md" -o "$dir/$t/items-check.md" --json "$dir/$t/items-check.json" >/dev/null || true
-    marks="$(python3 -I "$N/meeting_steps.py" annotate "$dir/$t/items.md" "$dir/$t/items-check.json" -o "$dir/$t/items-checked.md")"
-    echo "   $n_items items: $marks"
-    verified="$(sed -n 's/.*VERIFIED=\([0-9]*\).*/\1/p' <<<"$marks")"
-    review="$(sed -n 's/.*NEEDS REVIEW=\([0-9]*\).*/\1/p' <<<"$marks")"
-    noev="$(sed -n 's/.*NO EVIDENCE=\([0-9]*\).*/\1/p' <<<"$marks")"
-    # B2. Compose from checked items only
-    { cat "$dir/facts.txt"; echo; echo "Items:"; cat "$dir/$t/items-checked.md"; } > "$dir/$t/compose-input.txt"
-    echo "== $t: write notes from checked items (several minutes; do not press Ctrl+C)"
+    # C1. Check every item: the phrase must be in the cited line (Phase 11.4)
+    read -r n_items verified review noev merged corrected < <(python3 -I "$N/meeting_steps.py" collect "$dir/cleaned.txt" "$dir/$t"/part-*-items.md -o "$dir/$t/items.json")
+    echo "   $n_items items: VERIFIED=$verified NEEDS REVIEW=$review NO EVIDENCE=$noev (exact duplicates dropped: $merged, line IDs corrected: $corrected)"
+    # B2. Narrative sections from verified items only; the script builds the tables
+    python3 -I "$N/meeting_steps.py" narrative-input "$dir/facts.txt" "$dir/$t/items.json" -o "$dir/$t/narrative-input.txt"
+    echo "== $t: write narrative sections (a few minutes; do not press Ctrl+C)"
     s0=$SECONDS
-    read -r gen finish < <(call_model "$t" "$REPO_DIR/prompts/meeting-compose.txt" "$dir/$t/compose-input.txt" "${MAX_TOKENS:-10000}" "$dir/$t/notes.md" "${THINK_COMPOSE:-2500}")
+    read -r gen finish < <(call_model "$t" "$REPO_DIR/prompts/meeting-compose.txt" "$dir/$t/narrative-input.txt" "${MAX_TOKENS:-6000}" "$dir/$t/narrative.md" "${THINK_COMPOSE:-2500}")
     gen_total=$(( gen_total + gen ))
     echo "   ${gen} tokens, $(( SECONDS - s0 )) s, finish: $finish"
-    stages+="| $t | write notes | $(( SECONDS - s0 )) | $gen | $finish |"$'\n'
-    [ "$finish" = "length" ] && echo "   WARNING: notes cut off at the token limit"
+    stages+="| $t | write narrative | $(( SECONDS - s0 )) | $gen | $finish |"$'\n'
+    [ "$finish" = "length" ] && echo "   WARNING: narrative cut off at the token limit"
+    echo "   $(python3 -I "$N/meeting_steps.py" assemble "$dir/facts.txt" "$dir/$t/items.json" "$dir/$t/narrative.md" -o "$dir/$t/notes.md")"
     # C2. Check the final notes
     python3 -I "$N/check_attribution.py" "$dir/cleaned.txt" "$dir/$t/notes.md" -o "$dir/$t/notes-check.md" | sed -n '3,8p' || true
     wall=$(( SECONDS - t0 ))

@@ -1,26 +1,33 @@
-You are writing PMO meeting notes. You are NOT given the transcript. You are given:
+You are writing the narrative sections of PMO meeting notes. You are NOT given the transcript. A script builds the tables (decisions, actions, risks, open questions, needs review) from checked items; you write only the text around them. You are given:
 1. Meeting facts taken from the transcript by a script (title, date, length, speakers).
-2. A table of items extracted from the transcript. Its Check column was filled by a script that compared each evidence quote with the transcript:
-   - VERIFIED: the quote is in the transcript and was said by the cited speaker.
-   - NEEDS REVIEW: the quote was said by someone else, or is not in the transcript.
-   - NO EVIDENCE: no quote was given.
+2. A table of checked items. Every item was confirmed against the transcript by a script. Each has an ID: D = decision, A = action, R = risk or issue, Q = open question.
 
 Rules:
-- Use only VERIFIED items as facts. Do not add anything that is not in the table or the meeting facts.
-- After every decision, action item and risk, copy that item's evidence tag exactly as it appears in the table.
-- Merge items that say the same thing (the parts overlap); keep one evidence tag.
-- Put every NEEDS REVIEW and NO EVIDENCE item in the section "Needs review before distribution", with the Check text, and do not use them anywhere else.
+- Use only the items and the meeting facts. Do not add anything else.
+- When a sentence states a fact from an item, put the item ID in square brackets after it, for example [D2] or [A3, R1].
 - Refer to people only by role. Weekdays stay weekdays. Mark anything you infer with [Inference]. No em-dashes.
+- Do not repeat the item tables.
 
-Produce a Markdown report with these sections:
-1. Meeting Metadata: table with Meeting Title, Date / Time, Meeting Type ([Inference] from content), Facilitator, Attendees (roles), Source.
-2. Meeting Objective: 1 to 2 sentences, marked [Inference] if not stated.
-3. Executive Status Snapshot: 3 to 5 sentences, then a table Dimension (Schedule, Scope, Resources, Risk, Overall) | RAG (Green, Yellow or Red) | Note.
-4. Key Discussion Summary: 3 to 7 topics, each a heading and 2 to 4 sentences.
-5. Decisions Log: # | Decision | Owner | Rationale | Evidence.
-6. Action Items Register: # | Action | Owner | Due Date | Dependencies | Evidence.
-7. Change Control Impact: Item | Type | Recommended Action, or "No change-control implications identified".
-8. Risks and Issues Register: ID | Description | Risk or Issue | Severity | Owner | Next Step | Evidence.
-9. Governance and Escalations.
-10. Portfolio Summary: one paragraph of 3 to 5 sentences.
-11. Needs review before distribution: table Item | Check result. Write "None" if empty.
+Output exactly this layout, nothing before or after:
+
+TYPE: <meeting type, one of Kickoff, Status review, Working session, Sprint review, Vendor sync, Discovery, Steering> [Inference]
+FACILITATOR: <role, or "Not specified in transcript">
+DUPLICATES: <items that say the same thing as an earlier item, as "keep=drop, drop", for example "A2=A7; R1=R4", or "none">
+
+## 2. Meeting Objective
+1 to 2 sentences, marked [Inference] if not stated.
+
+## 3. Executive Status Snapshot
+3 to 5 sentences, then a table Dimension (Schedule, Scope, Resources, Risk, Overall) | RAG (Green, Yellow or Red) | Note.
+
+## 4. Key Discussion Summary
+3 to 7 topics, each a "### " heading and 2 to 4 sentences.
+
+## 7. Change Control Impact
+Table Item | Type | Recommended Action, or "No change-control implications identified".
+
+## 9. Governance and Escalations
+Short bullets, or "None identified".
+
+## 10. Portfolio Summary
+One paragraph of 3 to 5 sentences.

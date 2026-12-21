@@ -299,3 +299,27 @@ git add docs/benchmarks.md && git commit -m "11.2b-11.3: micro-batch and MTP dra
 The next step is a notes-pipeline run with D19 in place. Its time is the new baseline for 11.4 (target 588 s or less, was 1,176 s).
 
 **Baseline after D19:** 1,087 s (was 1,176 s). Stages: extract 165 + 181 + 194 s (7,416 tokens), write notes 547 s (7,360 tokens). Time follows tokens written at about 13.5 tok/s, so 11.4 has to cut tokens written, not reading time.
+
+### 11.4 Built (2026-12-20): pipeline v2, options A and B
+
+Agreed with the owner: A (the script builds the tables, the model writes only the narrative) and B (line IDs and short phrases instead of full quotes). C (lower thinking caps) only if the result is still above 588 s.
+
+| Before | After |
+|---|---|
+| Extract writes a full `[Evidence: Role @ time "5 to 15 words"]` tag per item | Extract writes `L012` and a 4 to 8 word phrase; the script fills in speaker, time and the tag |
+| Compose writes all 10 sections, tables included (7,360 tokens) | The model writes 6 narrative sections; the script builds sections 1, 5, 6, 8, 11 and an open-questions table |
+| Duplicates merged by the model while rewriting | Exact duplicates dropped by the script; the model lists other duplicates by ID only |
+| Speaker check by quote search across the whole transcript | Phrase must be in the cited line (or up to 3 lines away, corrected and counted); speaker always from that line |
+
+Tested without a model: the script steps on a made-up transcript (exact match, wrong line corrected, made-up phrase, too-short phrase, duplicates, a missing narrative section and an ID that does not exist), and the whole pipeline script against a stand-in server.
+
+**Run (twice, same meeting; about 15 minutes each):**
+
+```bash
+cd ~/trashcan-ai && git pull
+./scripts/notes-pipeline.sh meeting "private/meeting-sync-sanitized.txt" quality-next
+./scripts/notes-pipeline.sh meeting "private/meeting-sync-sanitized.txt" quality-next
+git add docs/benchmarks.md && git commit -m "11.4: notes pipeline v2, two runs" && git pull && git push
+```
+
+**Quality gate:** 95% or more of items verified; 0 wrong speaker and 0 not found in the final check; the owner reads `notes.md` and confirms the topics, decisions and action items match the 14:18 and 19:33 runs.

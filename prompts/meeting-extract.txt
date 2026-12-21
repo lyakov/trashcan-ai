@@ -1,19 +1,22 @@
-Below is one part of a meeting transcript. Each line starts with [time] and the speaker role, then a colon.
+Below is one part of a meeting transcript. Each line starts with a line ID (like L012), then [time] and the speaker role, then a colon.
 
 List every item in this part that belongs in PMO meeting notes:
 - Decision: something the group agreed or chose.
 - Action: something a person will do, including offers like "I will" or "we can".
-- Risk or Issue: a problem, dependency, delay or concern.
+- Risk: a possible problem, dependency or delay.
+- Issue: a problem that exists now.
 - Question: something asked and left open.
 
 Output only one Markdown table, with these columns:
-| Type | Item | Owner | Due | Evidence |
+| Type | Item | Owner | Due | Severity | Note | Line | Phrase |
+- Type: Decision, Action, Risk, Issue or Question.
 - Item: one plain sentence.
 - Owner: the speaker role responsible, copied as written in the transcript, or "Not specified".
 - Due: as stated ("today", "Tuesday", "before the replica"), or "none given". A weekday stays a weekday: never turn it into a calendar date.
-- Evidence: exactly one tag in this form:
-  [Evidence: <speaker role> @ <time> "<5 to 15 words copied exactly from that line>"]
-  The speaker role and time are those at the start of the line that contains the quote. That is the person who SAID the words, which may differ from the Owner. Copy the words exactly.
+- Severity: High, Medium or Low for a Risk or Issue; "-" for other types.
+- Note: for a Decision, the reason given; for an Action, what it depends on; for a Risk or Issue, the next step. Write "-" if the transcript gives none.
+- Line: the line ID of the line that best supports the item, for example L012.
+- Phrase: 4 to 8 words copied exactly from that line.
 
 Only list what is in this part. Do not invent anything. If this part has no items, output only the table header.
-The tags are checked by a script against the transcript.
+A script checks that each phrase is in the cited line, and takes the speaker and time from that line.

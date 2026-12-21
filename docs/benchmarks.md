@@ -703,3 +703,33 @@ Stage timings (model calls only; cleaning, splitting and checks take under a sec
 | quality-next | write narrative | 323 | 4224 | stop |
 
 Reading (Claude, 2026-12-20, notes pipeline v2, Phase 11.4 A and B): 1,087 s to 911 s and 824 s (16 to 24% faster). Accuracy improved: 51 of 51 and 48 of 48 items verified, 0 to review, all final quotes OK, 0 wrong speaker. The narrative step wrote 4,224 to 4,633 tokens against 7,360 for the full notes before. Extract is unchanged at about 7,200 to 7,500 tokens: line IDs saved quote words, but the new severity and note columns used them up. At about 13.5 tok/s, 588 s needs about 7,900 tokens or fewer; the runs wrote 11,385 and 12,117. Thinking caps allow up to 7,000 of those tokens (1,500 per part, 2,500 for the narrative), so step C (lower caps) is next.
+
+### Notes pipeline with attribution check (2026-12-20 22:25): input and notes kept private
+
+| Mode | Tier | Seconds | Tokens written | Items extracted | Items verified | Items needing review | Quotes in final text | OK | Wrong speaker | Not found |
+|---|---|---|---|---|---|---|---|---|---|---|
+| meeting | quality-next | 612 | 8640 | 55 | 54 | 1 | 48 | 48 | 0 | 0 |
+
+Stage timings (model calls only; cleaning, splitting and checks take under a second):
+
+| Tier | Stage | Seconds | Tokens written | Finish |
+|---|---|---|---|---|
+| quality-next | extract part-01 | 118 | 1715 | stop |
+| quality-next | extract part-02 | 127 | 1950 | stop |
+| quality-next | extract part-03 | 123 | 1879 | stop |
+| quality-next | write narrative | 244 | 3096 | stop |
+
+### Notes pipeline with attribution check (2026-12-20 22:35): input and notes kept private
+
+| Mode | Tier | Seconds | Tokens written | Items extracted | Items verified | Items needing review | Quotes in final text | OK | Wrong speaker | Not found |
+|---|---|---|---|---|---|---|---|---|---|---|
+| meeting | quality-next | 590 | 8248 | 49 | 49 | 0 | 45 | 45 | 0 | 0 |
+
+Stage timings (model calls only; cleaning, splitting and checks take under a second):
+
+| Tier | Stage | Seconds | Tokens written | Finish |
+|---|---|---|---|---|
+| quality-next | extract part-01 | 88 | 1247 | stop |
+| quality-next | extract part-02 | 138 | 2013 | stop |
+| quality-next | extract part-03 | 132 | 1980 | stop |
+| quality-next | write narrative | 231 | 3008 | stop |

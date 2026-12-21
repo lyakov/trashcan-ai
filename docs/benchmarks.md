@@ -654,3 +654,18 @@ Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
 |---|---|---|---|---|
 | quality | 5360 | 35 | 153 | 13.7 |
 | quality-next | 5373 | 37.8 | 142 | 13.8 |
+
+### Notes pipeline with attribution check (2026-12-20 19:33): input and notes kept private
+
+| Mode | Tier | Seconds | Tokens written | Items extracted | Items verified | Items needing review | Quotes in final text | OK | Wrong speaker | Not found |
+|---|---|---|---|---|---|---|---|---|---|---|
+| meeting | quality-next | 1087 | 14776 | 50 | 49 | 1 | 44 | 43 | 0 | 0 |
+
+Stage timings (model calls only; cleaning, splitting and checks take under a second):
+
+| Tier | Stage | Seconds | Tokens written | Finish |
+|---|---|---|---|---|
+| quality-next | extract part-01 | 165 | 2214 | stop |
+| quality-next | extract part-02 | 181 | 2502 | stop |
+| quality-next | extract part-03 | 194 | 2700 | stop |
+| quality-next | write notes | 547 | 7360 | stop |

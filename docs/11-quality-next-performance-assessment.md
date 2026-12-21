@@ -347,3 +347,11 @@ Same quality gate. Adopt the lower caps as the new defaults only if the gate hol
 | After D19 (micro-batches) | 1,087 s | 14,776 | 49 of 50 |
 | v2: line IDs, script-built tables | 824 to 911 s | 11,385 to 12,117 | 100% |
 | v2 plus lower thinking caps | **590 to 612 s** | 8,248 to 8,640 | 98 to 100% |
+
+## Phase 11 closed (2026-12-20)
+
+Target met: checked meeting notes for a 30-minute meeting in about 600 s (was 1,176 s), 98 to 100% of items verified, 0 wrong speaker, owner content check passed. Long-prompt reading on both quality tiers 63 s to 35 to 38 s (D19).
+
+**Deferred:** 11.6, one smaller Qwen4 quant. Writing is CPU-limited (11.1), so a smaller file may not write much faster, and answer quality could drop; it needs a 25 to 30 GB download and a full quality gate. Revisit if writing speed becomes the main wait.
+
+**Not reached:** the 2x raw speed stretch goal. Writing is still about 13 tok/s, limited by the CPU (AVX only).

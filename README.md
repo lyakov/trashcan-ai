@@ -74,7 +74,7 @@ A 5,360-token prompt takes about 23 s to read on `code` and 35 s on `quality` (6
 | 8 | [Operations runbook](docs/08-operations.md) | Reference | [x] 2026-12-19 |
 | 9 | [Update 2026-12: tensor split, flash attention, trial models](docs/09-update-2026-12.md) | Claude Code over SSH | [x] 2026-12-20 (Qwen4 trial open, D15) |
 | 10 | [Notes pipeline with attribution check](docs/10-notes-pipeline.md) | You, on the Mac Pro | [x] 2026-12-20 |
-| 11 | [quality-next performance: tuning and faster meeting notes](docs/11-quality-next-performance-assessment.md) | Claude Code over SSH | [ ] |
+| 11 | [quality-next performance: tuning and faster meeting notes](docs/11-quality-next-performance-assessment.md) | Claude Code over SSH | [x] |
 | 12 | [Dashboard: history, energy, benchmark comparison](docs/12-dashboard-recommendations.md) | Claude Code over SSH | [ ] |
 
 Also: [Decisions and deferred items](docs/decisions.md), [Benchmarks](docs/benchmarks.md), [Hardware record](docs/hardware.md).
@@ -100,7 +100,7 @@ Not in git: model files, API keys, Open WebUI data, and `private/` (sanitized wo
 
 ## Deferred
 
-The Mac Pro Omarchy plugin, remote access from outside the home, OpenCode on Windows. Open: promote or remove `quality-next` after its trial week (D15). Details in [docs/decisions.md](docs/decisions.md).
+The Mac Pro Omarchy plugin, remote access from outside the home, OpenCode on Windows. A smaller Qwen4 quant (Phase 11.6, deferred: writing is CPU-limited, so the gain is uncertain). Open: promote or remove `quality-next` after its trial week (D15). Details in [docs/decisions.md](docs/decisions.md).
 
 ## License
 

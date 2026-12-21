@@ -244,3 +244,11 @@ Privacy rules stay: no prompt or answer text is stored; the web part stays unpri
 Install: the update steps in docs/08-operations.md 8.8 (now include `storage.py`).
 
 **Verified on the Mac Pro (2026-12-21):** 28 requests stored from the server log on first start (no duplicates); requests from before the install show no energy, as designed; new requests show 0.4 to 7.3 Wh each; data age sensors 2 s, request log 5 s, model server 0 s; idle 70 W. Note for reading the summary: Wh per 1,000 tokens written includes the energy spent reading the prompt, so prompt-heavy requests (for example 11,000 tokens read, 395 written) raise it.
+
+### 12.2 Built (2026-12-21)
+
+- `scripts/bench_record.py` saves each result as one JSON line in `docs/benchmarks.jsonl`: llama-bench rows (with the settings that varied per row), server reading and writing tests (with the installed preset at that time and MTP counts), and notes-pipeline meeting runs (seconds, tokens, items verified, wrong speaker, thinking caps). Called by `bench.sh` and `notes-pipeline.sh`.
+- 122 earlier results imported from `docs/benchmarks.md` (llama-bench, time to first token, writing speed, meeting pipeline runs); their settings were not recorded as data, so they compare by value only.
+- Dashboard: "Benchmark comparison" section: pick a test and model, pick a base row; each row shows speed against the base (1.71x means 71% faster; for seconds, base time divided by this time) and which settings changed. Reads `/srv/trashcan-bench/benchmarks.jsonl` (the dashboard cannot read home folders), only when the file changes.
+- Recent requests: read speed shows "-" when fewer than 100 prompt tokens were read (the rest came from cache), because a speed over a handful of tokens means nothing.
+- Tested without the Mac Pro: recording from a llama-bench table, server responses (reading, writing with MTP, a broken response) and a pipeline run; the import; the comparison page with the imported data.

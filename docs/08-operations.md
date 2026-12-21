@@ -249,6 +249,17 @@ sudo sqlite3 -csv -header /var/lib/trashcan-dash/history.sqlite "select * from r
 curl -s 'localhost:8090/api/summary?days=7' | jq '.models'
 ```
 
+### Benchmark comparison (Phase 12.2)
+
+`bench.sh` and `notes-pipeline.sh` save every result as one JSON line in `docs/benchmarks.jsonl` (numbers and settings only; for server tests, the preset as installed at the time). The dashboard cannot read home folders, so `scripts/bench_record.py` also copies the file to `/srv/trashcan-bench/`. One-time setup:
+
+```bash
+sudo install -d -o "$USER" -m 0755 /srv/trashcan-bench
+python3 -I scripts/bench_record.py sync          # after any git pull that brought new results
+```
+
+On the page, "Benchmark comparison" lists the results of one test (for example `read 4k prompt` or `notes pipeline, meeting`). Pick a row as the base; every other row shows its speed against it (for seconds: base time divided by this time) and which settings differ. Results imported from `docs/benchmarks.md` have no settings recorded and are marked "md".
+
 The page also shows the energy per request, a 7-day summary per model, how old each data source is (sensors, request log, model server; amber when stale), and, while a model writes, the time to its token limit or a full context at the request's speed so far. The model may finish earlier.
 - The page works without internet and has no login. The firewall keeps it inside your home network; it shows no secrets.
 

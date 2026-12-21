@@ -33,7 +33,7 @@ sudo systemctl start llama-server
 
 In a second terminal, keep `watch -n 2 sensors` open during the run.
 
-Results are appended to `docs/benchmarks.md` with the date and the pinned llama.cpp version. Commit them.
+Results are appended to `docs/benchmarks.md` with the date and the pinned llama.cpp version, and saved as data in `docs/benchmarks.jsonl` for the dashboard's comparison (Phase 12.2). Commit both.
 
 ---
 

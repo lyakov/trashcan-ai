@@ -24,6 +24,8 @@ set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$REPO_DIR/docs/benchmarks.md"
+# Each result is also saved as data in docs/benchmarks.jsonl (Phase 12.2), for the dashboard's comparison.
+RECORD=(python3 -I "$REPO_DIR/scripts/bench_record.py")
 BENCH=/opt/llama.cpp/bin/llama-bench
 MODELS=/srv/llm/models
 FA="${FA:-0}"
@@ -65,9 +67,13 @@ run_bench() {
   [ -n "${BATCH:-}" ] && extra+=(-b "$BATCH")
   [ -n "${UBATCH:-}" ] && extra+=(-ub "$UBATCH")
   echo "== llama-bench: $tier (ngl $NGL, split $SM, threads $threads, fa $FA ${extra[*]:-})"
-  header "llama-bench $tier" "ngl $NGL, split $SM, threads $threads, fa $FA, p ${PROMPT:-512}, n ${GEN:-128} ${extra[*]:-}"
-  "$BENCH" -m "$(readlink -f "$MODELS/$tier.gguf")" -ngl "$NGL" -sm "$SM" -t "$threads" -fa "$FA" \
-    -p "${PROMPT:-512}" -n "${GEN:-128}" -r "$REPS" "${extra[@]}" -o md | tee -a "$OUT"
+  local settings="ngl $NGL, split $SM, threads $threads, fa $FA, p ${PROMPT:-512}, n ${GEN:-128} ${extra[*]:-}"
+  header "llama-bench $tier" "$settings"
+  local table
+  table="$("$BENCH" -m "$(readlink -f "$MODELS/$tier.gguf")" -ngl "$NGL" -sm "$SM" -t "$threads" -fa "$FA" \
+    -p "${PROMPT:-512}" -n "${GEN:-128}" -r "$REPS" "${extra[@]}" -o md | tee -a "$OUT")"
+  printf '%s\n' "$table"
+  printf '%s\n' "$table" | "${RECORD[@]}" llama-bench --tier "$tier" --settings "$settings" || true
 }
 
 run_ttft() {
@@ -116,6 +122,7 @@ run_ttft() {
       continue
     fi
     echo "$row" | tee -a "$OUT"
+    printf '%s' "$resp" | "${RECORD[@]}" server --kind ttft --tier "$tier" || true
     echo "   (wall time including any model load: $(( SECONDS - t0 )) s)"
   done
 }
@@ -164,6 +171,7 @@ $q" '{model:$m, max_tokens:700, cache_prompt:false, messages:[{role:"user", cont
         continue
       fi
       echo "$row" | tee -a "$OUT"
+      printf '%s' "$resp" | "${RECORD[@]}" server --kind write --tier "$tier" --context "$kind" || true
     done
   done
 }
@@ -177,4 +185,4 @@ case "${1:-}" in
 esac
 
 echo
-echo "Results appended to docs/benchmarks.md"
+echo "Results appended to docs/benchmarks.md and docs/benchmarks.jsonl"

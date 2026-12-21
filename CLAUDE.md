@@ -38,7 +38,7 @@ The user connects from a **Windows PC** over SSH (PowerShell / Windows Terminal,
 4. **Never run llama-server as root.** It runs as the `llama` service user.
 5. **After any kernel, Mesa, `vulkan-radeon` or llama.cpp change,** run `./scripts/verify-gpu.sh` and confirm `RESULT: PASS` before continuing.
 6. **Stop `llama-server` before benchmarks** (it holds VRAM), and start it again afterwards. Use the dashboard (`trashcan-top`, `/api/now`) for power and temperatures instead of ad-hoc sensor loops. Never make the dashboard query `/metrics` for a model that is not loaded.
-7. **Record decisions.** Any change to models, presets, flags or versions gets a short entry in `docs/decisions.md`. Benchmark results go to `docs/benchmarks.md`.
+7. **Record decisions.** Any change to models, presets, flags or versions gets a short entry in `docs/decisions.md`. Benchmark results go to `docs/benchmarks.md` (and, through `bench.sh`, to `docs/benchmarks.jsonl`; commit both).
 8. **Never commit** model files, API keys, `.env` files, Open WebUI data, or anything in `private/` (sanitized work text and model outputs). Check `git status` before committing.
 9. Commit after each completed step with a clear message, and update the status table in `README.md` when a phase is done.
 

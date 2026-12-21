@@ -9,6 +9,8 @@ of history (one point every 10 s, saved to disk), and serves:
   /api/history   ?minutes=60  history (JSON, at most ~720 points)
   /api/requests  ?days=7&model=X  stored requests (JSON, numbers only, newest first)
   /api/summary   ?days=7      per model: requests, tokens, median speed, energy
+  /api/bench     saved benchmark results (Phase 12.2), read from
+                 /srv/trashcan-bench/benchmarks.jsonl (copied there by scripts/bench_record.py)
 
 Finished requests are stored for 90 days in SQLite (storage.py, Phase 12.1),
 with the energy each one used (from the 2 s power samples).
@@ -52,6 +54,7 @@ STATE_DIR = os.environ.get("STATE_DIRECTORY", "/var/lib/trashcan-dash")
 API_KEY_FILE = os.environ.get("API_KEY_FILE", "/etc/trashcan/api-keys")
 LLAMA = os.environ.get("LLAMA_URL", "http://127.0.0.1:8080")
 MODELS_INI = os.environ.get("MODELS_INI", "/etc/trashcan/models.ini")
+BENCH_JSONL = os.environ.get("BENCH_JSONL", "/srv/trashcan-bench/benchmarks.jsonl")
 REQUEST_LOG_KEEP = 20
 POWER_KEEP_S = 3 * 3600     # 2 s power samples kept in memory for energy per request
 STALE_S = {"sensors": 10, "request_log": 90, "model_server": 10}
@@ -454,6 +457,32 @@ class Models:
         return res
 
 
+class Bench:
+    """Saved benchmark results, re-read only when the file changes."""
+    def __init__(self, path):
+        self.path, self.key, self.rows = path, None, []
+
+    def get(self):
+        try:
+            st = os.stat(self.path)
+        except OSError:
+            return {"results": [], "available": False, "path": self.path}
+        key = (st.st_mtime, st.st_size)
+        if key != self.key:
+            rows = []
+            with open(self.path, encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    try:
+                        r = json.loads(line)
+                    except ValueError:
+                        continue
+                    if isinstance(r, dict) and isinstance(r.get("value"), (int, float)) and r.get("test"):
+                        rows.append({k: r.get(k) for k in ("time", "date", "kind", "test", "tier", "value", "unit",
+                                                           "settings", "extra", "build", "source")})
+            self.rows, self.key = rows, key
+        return {"results": self.rows, "available": True, "updated": round(st.st_mtime)}
+
+
 def services():
     out = {}
     for s in SYSTEM_SERVICES:
@@ -781,6 +810,10 @@ table.log{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;
 table.log th{color:var(--dim);font-weight:600;text-align:right;padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 table.log td{text-align:right;padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 table.log th:nth-child(-n+2),table.log td:nth-child(-n+2),table.log th:last-child,table.log td:last-child{text-align:left}
+#btab th,#btab td{text-align:left}#btab td:nth-child(4),#btab td:nth-child(5),#btab th:nth-child(4),#btab th:nth-child(5){text-align:right}
+#btab td:nth-child(6),#btab td:nth-child(7){white-space:normal;color:var(--dim);font-size:12px}
+select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:2px 6px;margin:0 8px 0 4px;font:inherit}
+.up{color:var(--teal)}.down{color:var(--red)}
 .stale{color:var(--amber)}
 .cut{color:var(--red)}.maybe{color:var(--amber)}
 .hide{display:none}
@@ -821,6 +854,12 @@ table.log th:nth-child(-n+2),table.log td:nth-child(-n+2),table.log th:last-chil
  <div class="card wide"><h2>Last 7 days by model</h2><div style="overflow-x:auto"><table class="log"><thead><tr>
   <th>Model</th><th>Requests</th><th>Tokens written</th><th>Median write tok/s</th><th>Energy</th><th>Wh per 1k tokens</th><th>Cut off</th></tr></thead>
   <tbody id="sum"><tr><td colspan="7" class="off">-</td></tr></tbody></table></div><div class="note" id="sumnote"></div></div>
+ <div class="card wide"><h2>Benchmark comparison</h2>
+  <div class="sub">Test <select id="btest"></select> Model <select id="btier"></select> <span id="bnote"></span></div>
+  <div style="overflow-x:auto"><table class="log" id="btab"><thead><tr>
+  <th>Base</th><th>Date</th><th>Model</th><th>Result</th><th>Speed vs base</th><th>Changed from base</th><th>Notes</th></tr></thead>
+  <tbody id="bench"><tr><td colspan="7" class="off">No saved results yet.</td></tr></tbody></table></div>
+  <div class="note">Pick a row as the base. Speed vs base: higher is better for tok/s, and for seconds it is base time divided by this time. Compare like with like: same test, prompt length and warm or cold model.</div></div>
  <div class="card wide"><div class="charts">
   <div class="chart"><h3>Power, W <em style="color:var(--teal)">system</em><em style="color:var(--amber)">GPUs</em><em style="color:var(--blue)">CPU</em></h3><svg id="c_power"></svg></div>
   <div class="chart"><h3>Temperature, C <em style="color:var(--amber)">CPU package</em><em style="color:var(--red)">hottest GPU</em><em style="color:var(--teal)">fan, RPM (right axis)</em></h3><svg id="c_temp"></svg></div>
@@ -865,7 +904,7 @@ function render(s){
  const ir=mem.models_in_ram||{};$("inram").innerHTML=Object.keys(ir).length?Object.entries(ir).map(([k,v])=>`<span class="pill ${v.pct>=90?"on":v.pct>=10?"load":"off"}" title="${v.gib} GiB of files">${k} ${v.pct}%</span>`).join(""):'<span class="off">n/a (needs fincore)</span>';
  const lg=(m.log||[]).slice().reverse();
  $("log").innerHTML=lg.length?lg.map(x=>{const cls=x.result.startsWith("cut")?"cut":x.result==="done?"?"maybe":"";const cp=x.ctx_total?Math.round(100*x.ctx_used/x.ctx_total)+"%":"-";
-  return `<tr><td>${new Date(x.end*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</td><td>${x.model}</td><td>${x.prompt}</td><td>${x.cached||0}</td><td>${x.written}</td><td>${f(x.read_tps,0)}</td><td>${f(x.write_tps,1)}</td><td>${x.secs==null?"-":x.secs+" s"}</td><td>${cp}</td><td>${x.wh==null?"-":f(x.wh,1," Wh")}</td><td class="${cls}">${x.result}</td></tr>`}).join(""):'<tr><td colspan="11" class="off">No requests yet.</td></tr>';
+  return `<tr><td>${new Date(x.end*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</td><td>${x.model}</td><td>${x.prompt}</td><td>${x.cached||0}</td><td>${x.written}</td><td title="${x.prompt-(x.cached||0)} tokens read">${(x.prompt-(x.cached||0))<100?"-":f(x.read_tps,0)}</td><td>${f(x.write_tps,1)}</td><td>${x.secs==null?"-":x.secs+" s"}</td><td>${cp}</td><td>${x.wh==null?"-":f(x.wh,1," Wh")}</td><td class="${cls}">${x.result}</td></tr>`}).join(""):'<tr><td colspan="11" class="off">No requests yet.</td></tr>';
  $("fan").textContent=f(fn.rpm,0)+" / "+f(fn.floor_rpm,0)+" / "+f(fn.max_rpm,0)+" RPM";bar($("fanbar"),100*fn.rpm/(fn.max_rpm||1900),75,95);
  $("gpus").innerHTML=(s.gpus||[]).map((g,i)=>`<div class="row"><span>GPU ${i}${g.display?" (monitor)":""}</span><span>${f(g.temp_c,0," C")}</span></div>
    <div class="row"><span>VRAM</span><span>${g.vram_used_mib} / ${g.vram_total_mib} MiB</span></div>
@@ -895,6 +934,27 @@ async function summary(){
   $("sum").innerHTML=d.models.length?d.models.map(x=>`<tr><td>${x.model}</td><td>${x.requests}</td><td>${x.written}</td><td>${f(x.median_write_tps,1)}</td><td>${f(x.wh,0," Wh")}</td><td>${f(x.wh_per_1k,2)}</td><td>${x.cut_off}</td></tr>`).join(""):'<tr><td colspan="7" class="off">No requests in the last 7 days.</td></tr>';
   $("sumnote").textContent=`Stored: ${d.stored} requests`+(d.since?` since ${new Date(d.since*1000).toLocaleDateString()}`:"")+", kept 90 days. Energy totals count only requests with power samples.";
  }catch(e){}}
+let B=[],base=null;
+async function bench(){
+ try{const d=await (await fetch("api/bench")).json();B=d.results||[];
+  if(!d.available){$("bnote").textContent="No results file yet: see docs/08-operations.md 8.8";return}
+  const cnt={};B.forEach(r=>cnt[r.test]=(cnt[r.test]||0)+1);const tests=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+  const cur=$("btest").value;$("btest").innerHTML=tests.map(t=>`<option>${t}</option>`).join("");if(tests.includes(cur))$("btest").value=cur;else if(B.length)$("btest").value=B.reduce((x,y)=>y.time>=x.time?y:x).test;
+  tiers();benchTable();}catch(e){}}
+function tiers(){const t=$("btest").value,cur=$("btier").value;const ts=[...new Set(B.filter(r=>r.test===t).map(r=>r.tier))].sort();
+ $("btier").innerHTML='<option value="">all</option>'+ts.map(x=>`<option>${x}</option>`).join("");if(ts.includes(cur))$("btier").value=cur}
+function diff(a,b){if(!a||!b||!Object.keys(a).length||!Object.keys(b).length)return"settings not recorded";
+ const out=[];for(const k of [...new Set([...Object.keys(a),...Object.keys(b)])].sort())if(a[k]!==b[k])out.push(`${k} ${a[k]??"-"} → ${b[k]??"-"}`);return out.join(", ")||"same settings"}
+function notes(r){const e=r.extra||{};if(r.kind==="pipeline")return `${e.verified}/${e.items} items verified, ${e.wrong_speaker} wrong speaker, ${e.tokens_written} tokens written`;
+ if(e.drafted)return `MTP ${Math.round(100*e.accepted/e.drafted)}% accepted`;if(e.prompt_tokens)return `${e.prompt_tokens} tokens in ${e.prompt_secs} s`;return ""}
+function benchTable(){const t=$("btest").value,tier=$("btier").value;
+ const rows=B.map((r,i)=>({...r,i})).filter(r=>r.test===t&&(!tier||r.tier===tier)).sort((a,b)=>b.time-a.time||b.i-a.i);
+ if(!rows.length){$("bench").innerHTML='<tr><td colspan="7" class="off">No results for this test.</td></tr>';return}
+ let b=rows.find(r=>r.i===base);if(!b){b=rows.filter(r=>r.tier===rows[0].tier).pop();base=b.i}
+ $("bench").innerHTML=rows.map(r=>{const sp=r.unit==="s"?b.value/r.value:r.value/b.value;const cls=r.i===b.i?"":sp>1.02?"up":sp<0.98?"down":"";
+  return `<tr><td><input type="radio" name="base" ${r.i===b.i?"checked":""} onclick="base=${r.i};benchTable()"></td><td>${r.date}${r.source&&r.source.startsWith("imported")?' <span class="off" title="imported from benchmarks.md">md</span>':""}</td><td>${r.tier}</td>
+  <td>${r.value} ${r.unit}</td><td class="${cls}">${r.i===b.i?"base":sp.toFixed(2)+"x ("+(sp>=1?"+":"")+Math.round(100*(sp-1))+"%)"}</td><td>${r.i===b.i?"":diff(b.settings,r.settings)}</td><td>${notes(r)}</td></tr>`}).join("")}
+$("btest").onchange=()=>{base=null;tiers();benchTable()};$("btier").onchange=()=>{base=null;benchTable()};
 async function hist(){
  try{const pts=await (await fetch("api/history?minutes="+minutes)).json();
   chart($("c_power"),pts,[{get:p=>p.sys_w,color:"#3ad1b8"},{get:p=>p.gpu_w,color:"#f2a541"},{get:p=>p.cpu_w,color:"#6aa8ff"}]);
@@ -903,7 +963,7 @@ async function hist(){
   chart($("c_load"),pts,[{get:p=>p.cpu_pct,color:"#6aa8ff"},{get:p=>p.gpu_pct,color:"#f2a541"}],100);
  }catch(e){}}
 document.querySelectorAll(".range button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".range button").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");minutes=+b.dataset.m;hist()});
-tick();hist();summary();setInterval(tick,2000);setInterval(hist,15000);setInterval(summary,60000);window.onresize=hist;
+tick();hist();summary();bench();setInterval(tick,2000);setInterval(hist,15000);setInterval(summary,60000);setInterval(bench,60000);window.onresize=hist;
 </script></body></html>"""
 
 
@@ -935,6 +995,8 @@ def make_handler(col):
                     if k == "minutes" and v.isdigit():
                         minutes = max(1, min(1440, int(v)))
                 return self.send(200, json.dumps(col.history_since(minutes)), "application/json")
+            if path == "/api/bench":
+                return self.send(200, json.dumps(col.bench.get()), "application/json")
             if path in ("/api/requests", "/api/summary"):
                 q = dict(kv.partition("=")[::2] for kv in query.split("&") if kv)
                 days = max(1, min(storage.KEEP_DAYS, int(q["days"]))) if q.get("days", "").isdigit() else 7
@@ -956,6 +1018,8 @@ def main():
     args = ap.parse_args()
 
     col = Collector(demo=args.demo)
+    demo_bench = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "benchmarks.jsonl")
+    col.bench = Bench(demo_bench if args.demo and "BENCH_JSONL" not in os.environ else BENCH_JSONL)
     col.start()
 
     def stop(*_):

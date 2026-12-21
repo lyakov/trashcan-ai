@@ -130,6 +130,10 @@ else
     total="$(sed -n 's/^# Attribution check: \([0-9]*\) evidence quotes$/\1/p' "$c")"
     echo "   total ${wall} s"
     rows+="| meeting | $t | $wall | $gen_total | ${n_items:-0} | ${verified:-0} | $(( ${review:-0} + ${noev:-0} )) | ${total:-0} | $(count "$c" OK) | $(count "$c" 'WRONG SPEAKER') | $(count "$c" 'NOT FOUND') |"$'\n'
+    python3 -I "$REPO_DIR/scripts/bench_record.py" pipeline --mode meeting --tier "$t" --secs "$wall" --tokens "$gen_total" \
+      --items "${n_items:-0}" --verified "${verified:-0}" --review "$(( ${review:-0} + ${noev:-0} ))" --quotes "${total:-0}" \
+      --ok "$(count "$c" OK)" --wrong "$(count "$c" 'WRONG SPEAKER')" --notfound "$(count "$c" 'NOT FOUND')" \
+      --settings "think_extract=${THINK_EXTRACT:-800} think_compose=${THINK_COMPOSE:-1000} part_words=${PART_WORDS:-1100}" || true
   done
 fi
 

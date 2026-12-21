@@ -242,3 +242,5 @@ Privacy rules stay: no prompt or answer text is stored; the web part stays unpri
 - Not built: labelling benchmark requests as tests (the dashboard has no reliable way to tell them apart; deferred).
 
 Install: the update steps in docs/08-operations.md 8.8 (now include `storage.py`).
+
+**Verified on the Mac Pro (2026-12-21):** 28 requests stored from the server log on first start (no duplicates); requests from before the install show no energy, as designed; new requests show 0.4 to 7.3 Wh each; data age sensors 2 s, request log 5 s, model server 0 s; idle 70 W. Note for reading the summary: Wh per 1,000 tokens written includes the energy spent reading the prompt, so prompt-heavy requests (for example 11,000 tokens read, 395 written) raise it.

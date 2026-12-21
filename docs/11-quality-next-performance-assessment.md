@@ -323,3 +323,18 @@ git add docs/benchmarks.md && git commit -m "11.4: notes pipeline v2, two runs" 
 ```
 
 **Quality gate:** 95% or more of items verified; 0 wrong speaker and 0 not found in the final check; the owner reads `notes.md` and confirms the topics, decisions and action items match the 14:18 and 19:33 runs.
+
+**11.4 Result:** 911 s and 824 s (was 1,087 s), every item verified, 0 wrong speaker. Narrative 4,224 to 4,633 tokens (was 7,360 for full notes); extract unchanged. Still above 588 s, so C follows.
+
+### 11.4 C: lower thinking caps (2 runs, same meeting)
+
+No code change: the caps are environment variables.
+
+```bash
+cd ~/trashcan-ai && git pull
+THINK_EXTRACT=800 THINK_COMPOSE=1000 ./scripts/notes-pipeline.sh meeting "private/meeting-sync-sanitized.txt" quality-next
+THINK_EXTRACT=800 THINK_COMPOSE=1000 ./scripts/notes-pipeline.sh meeting "private/meeting-sync-sanitized.txt" quality-next
+git add docs/benchmarks.md && git commit -m "11.4 C: thinking caps 800/1000, two runs" && git pull && git push
+```
+
+Same quality gate. Adopt the lower caps as the new defaults only if the gate holds and the item count stays within the range of the earlier runs (42 to 51).

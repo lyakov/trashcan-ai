@@ -701,3 +701,5 @@ Stage timings (model calls only; cleaning, splitting and checks take under a sec
 | quality-next | extract part-02 | 179 | 2474 | stop |
 | quality-next | extract part-03 | 172 | 2624 | stop |
 | quality-next | write narrative | 323 | 4224 | stop |
+
+Reading (Claude, 2026-12-20, notes pipeline v2, Phase 11.4 A and B): 1,087 s to 911 s and 824 s (16 to 24% faster). Accuracy improved: 51 of 51 and 48 of 48 items verified, 0 to review, all final quotes OK, 0 wrong speaker. The narrative step wrote 4,224 to 4,633 tokens against 7,360 for the full notes before. Extract is unchanged at about 7,200 to 7,500 tokens: line IDs saved quote words, but the new severity and note columns used them up. At about 13.5 tok/s, 588 s needs about 7,900 tokens or fewer; the runs wrote 11,385 and 12,117. Thinking caps allow up to 7,000 of those tokens (1,500 per part, 2,500 for the narrative), so step C (lower caps) is next.

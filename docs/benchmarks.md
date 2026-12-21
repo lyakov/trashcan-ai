@@ -669,3 +669,5 @@ Stage timings (model calls only; cleaning, splitting and checks take under a sec
 | quality-next | extract part-02 | 181 | 2502 | stop |
 | quality-next | extract part-03 | 194 | 2700 | stop |
 | quality-next | write notes | 547 | 7360 | stop |
+
+Reading (Claude, 2026-12-20, after D19): 1,176 s to 1,087 s, only 8% faster. Reading the prompts was never the large part: the run wrote 14,776 tokens (thinking included) at about 13.5 tok/s, which accounts for about 1,090 s on its own. Run time is set by tokens written. To reach the 588 s target, the pipeline must write about 7,500 tokens or fewer for this meeting, half of today. Accuracy held: 49 of 50 items verified (1 sent to review), 43 of 44 quotes OK, 0 wrong speaker. Item and quote counts differ from the 14:18 run (42 / 72) because answers vary from run to run.

@@ -297,3 +297,5 @@ git add docs/benchmarks.md && git commit -m "11.2b-11.3: micro-batch and MTP dra
 ### 11.5 Apply (done as D19) and new notes-pipeline baseline
 
 The next step is a notes-pipeline run with D19 in place. Its time is the new baseline for 11.4 (target 588 s or less, was 1,176 s).
+
+**Baseline after D19:** 1,087 s (was 1,176 s). Stages: extract 165 + 181 + 194 s (7,416 tokens), write notes 547 s (7,360 tokens). Time follows tokens written at about 13.5 tok/s, so 11.4 has to cut tokens written, not reading time.

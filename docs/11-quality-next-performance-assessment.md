@@ -324,7 +324,7 @@ git add docs/benchmarks.md && git commit -m "11.4: notes pipeline v2, two runs" 
 
 **Quality gate:** 95% or more of items verified; 0 wrong speaker and 0 not found in the final check; the owner reads `notes.md` and confirms the topics, decisions and action items match the 14:18 and 19:33 runs.
 
-**11.4 Result:** 911 s and 824 s (was 1,087 s), every item verified, 0 wrong speaker. Narrative 4,224 to 4,633 tokens (was 7,360 for full notes); extract unchanged. Still above 588 s, so C follows.
+**11.4 Result:** 911 s and 824 s (was 1,087 s), every item verified, 0 wrong speaker. Narrative 4,224 to 4,633 tokens (was 7,360 for full notes); extract unchanged. Owner checked `notes.md` from the 22:04 run: topics, decisions and action items match the earlier runs. Quality gate passed for v2. Still above 588 s, so C follows.
 
 ### 11.4 C: lower thinking caps (2 runs, same meeting)
 

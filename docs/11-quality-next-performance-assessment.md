@@ -2,13 +2,38 @@
 title: "TrashCan AI | quality-next performance assessment"
 date: 2026-12-20
 model: Qwen4-35B-A3B
-status: Phase 11, plan agreed 2026-12-20 (see "Agreed plan" at the end)
+updated: 2026-12-21
+status: Phase 11 closed, repeatability checks recommended
 repository: https://github.com/lyakov/trashcan-ai
 ---
 
 # TrashCan AI performance assessment
 
-**Recommendation.** Keep the current 32K `quality-next` preset available as a control. Test CPU threads, prompt batching and draft length first. For meeting notes, move quote retrieval and report formatting into Python. Defer hardware purchases until these tests establish the limits of the current Mac Pro.
+## December 21 review
+
+**Keep D19 and pipeline v2.** The practical ten-minute goal is close. Neither final run reached the strict 588-second threshold. Raw generation remains the larger unresolved performance constraint. The [agreed plan](#agreed-plan-2026-12-20) and implementation results below supersede the original experiment numbering.
+
+| Matched test | Before | After | Interpretation |
+|---|---:|---:|---|
+| quality-next, 5,360-token read | 63.3 s | 37.9 s | 1.67× faster, 40.1% less time |
+| quality, same read | 62.6 s | 34.8 s | 1.80× faster |
+| quality-next generation | About 13 tokens/s | About 13 tokens/s | No demonstrated doubling |
+| Checked notes, same meeting | 1,176 s | 612 and 590 s | 601 s median, 1.96× speedup, 13 s above target |
+
+Use the [D19](decisions.md) matched timings for batch comparisons. The earlier 5,373-token test below is a separate reference. Keep [the current presets](../config/llama/models.ini) with 12 threads, 4,096-token microbatches for quality-next, 2,048 for quality and two draft tokens for quality-next. Draft length one gained only about 2%. Length three slowed generation.
+
+Writing used 8–9.5 GB/s against 31–35.2 GB/s in the reference tests. This argues against sustained DRAM bandwidth saturation. CPU compute is the leading explanation, though those measurements alone cannot isolate individual kernels. Keep the smaller quantization and hardware purchases deferred.
+
+### Recommended follow-up
+
+1. **Confirm repeatability.** Run the same sanitized meeting five times with the current 800/1,000 thinking caps and a warm model. Record median, range, truncations and stage times. Report the strict target as reached only if the median is at most 588 seconds and quality holds. Also test two unseen meetings for generalization, reporting their times separately.
+2. **Check coverage before reducing output.** The two runs verified 54/55 and 49/49 items with zero wrong speakers. One run exceeded the earlier 42–51 item range. Reconcile duplicates, missing decisions, owners and deadlines against a manually reviewed reference. Quote matching alone cannot detect omissions.
+3. **Test the narrative first.** In the [590-second run](benchmarks.md), extraction took 358 seconds and narrative generation took 231 seconds. Hold extracted items fixed and compare the current prompt against one that omits facts already present in tables. Saving 13 seconds would bridge the observed median gap if other stages hold steady. Confirm any gain end to end.
+4. **Separate writing experiments from workflow gains.** If generation still dominates after these checks, test one compatible smaller quantization against the current model using identical prompts and output limits. Retain the current model if speed gains come at the expense of factual coverage. Use the [dashboard validation plan](12-dashboard-recommendations.md) before interpreting small changes.
+
+## Original proposal · December 20
+
+**Original recommendation.** Keep the current 32K `quality-next` preset available as a control. Test CPU threads, prompt batching and draft length first. For meeting notes, move quote retrieval and report formatting into Python. Defer hardware purchases until these tests establish the limits of the current Mac Pro.
 
 The repository has no demonstrated configuration that doubles both reading and writing speed. Cutting meeting processing time in half is a separate goal that may be achievable by generating fewer tokens. This assessment uses existing repository results. No new hardware tests were run.
 
@@ -339,7 +364,7 @@ git add docs/benchmarks.md && git commit -m "11.4 C: thinking caps 800/1000, two
 
 Same quality gate. Adopt the lower caps as the new defaults only if the gate holds and the item count stays within the range of the earlier runs (42 to 51).
 
-**11.4 C Result (adopted):** 612 s and 590 s. Target of 588 s met within run-to-run variation (1,176 s to about 600 s). 54 of 55 and 49 of 49 items verified, 0 wrong speaker, owner content check passed. Default caps changed to 800 (per part) and 1,000 (narrative) in `scripts/notes-pipeline.sh`.
+**11.4 C Result (adopted):** 612 s and 590 s. Both runs were close to 588 s, but neither reached it (1,176 s to about 600 s). 54 of 55 and 49 of 49 items verified, 0 wrong speaker, owner content check passed. Default caps changed to 800 (per part) and 1,000 (narrative) in `scripts/notes-pipeline.sh`.
 
 | Step | Run time | Tokens written | Items verified |
 |---|---|---|---|
@@ -350,7 +375,7 @@ Same quality gate. Adopt the lower caps as the new defaults only if the gate hol
 
 ## Phase 11 closed (2026-12-20)
 
-Target met: checked meeting notes for a 30-minute meeting in about 600 s (was 1,176 s), 98 to 100% of items verified, 0 wrong speaker, owner content check passed. Long-prompt reading on both quality tiers 63 s to 35 to 38 s (D19).
+Approximate operational result (strict target still open): checked meeting notes for a 30-minute meeting in about 600 s (was 1,176 s), 98 to 100% of items verified, 0 wrong speaker, owner content check passed. Long-prompt reading on both quality tiers 63 s to 35 to 38 s (D19).
 
 **Deferred:** 11.6, one smaller Qwen4 quant. Writing is CPU-limited (11.1), so a smaller file may not write much faster, and answer quality could drop; it needs a 25 to 30 GB download and a full quality gate. Revisit if writing speed becomes the main wait.
 

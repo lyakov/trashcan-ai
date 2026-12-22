@@ -743,3 +743,88 @@ Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
 | Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |
 |---|---|---|---|---|
 | quality-next | 5373 | 37.6 | 142 | 14.2 |
+
+### Notes pipeline with attribution check (2026-12-21 18:25): input and notes kept private
+
+Run 20261221-181523-24b0, input e516e16925, 3151 words, prompt cache off, group repeat-1221.
+
+| Mode | Tier | Seconds | Tokens written | Items extracted | Items verified | Items needing review | Quotes in final text | OK | Wrong speaker | Not found |
+|---|---|---|---|---|---|---|---|---|---|---|
+| meeting | quality-next | 617 | 7815 | 44 | 44 | 0 | 40 | 40 | 0 | 0 |
+
+Stage timings (model calls only; cleaning, splitting and checks take under a second):
+
+| Tier | Stage | Seconds | Tokens written | Finish |
+|---|---|---|---|---|
+| quality-next | extract part-01 | 122 | 1444 | stop |
+| quality-next | extract part-02 | 134 | 1793 | stop |
+| quality-next | extract part-03 | 144 | 1885 | stop |
+| quality-next | write narrative | 216 | 2693 | stop |
+
+### Notes pipeline with attribution check (2026-12-21 18:36): input and notes kept private
+
+Run 20261221-182540-b468, input e516e16925, 3151 words, prompt cache off, group repeat-1221.
+
+| Mode | Tier | Seconds | Tokens written | Items extracted | Items verified | Items needing review | Quotes in final text | OK | Wrong speaker | Not found |
+|---|---|---|---|---|---|---|---|---|---|---|
+| meeting | quality-next | 646 | 8227 | 51 | 51 | 0 | 48 | 48 | 0 | 0 |
+
+Stage timings (model calls only; cleaning, splitting and checks take under a second):
+
+| Tier | Stage | Seconds | Tokens written | Finish |
+|---|---|---|---|---|
+| quality-next | extract part-01 | 127 | 1570 | stop |
+| quality-next | extract part-02 | 138 | 1797 | stop |
+| quality-next | extract part-03 | 147 | 1970 | stop |
+| quality-next | write narrative | 234 | 2890 | stop |
+
+### Notes pipeline with attribution check (2026-12-21 18:47): input and notes kept private
+
+Run 20261221-183626-8220, input e516e16925, 3151 words, prompt cache off, group repeat-1221.
+
+| Mode | Tier | Seconds | Tokens written | Items extracted | Items verified | Items needing review | Quotes in final text | OK | Wrong speaker | Not found |
+|---|---|---|---|---|---|---|---|---|---|---|
+| meeting | quality-next | 637 | 8218 | 55 | 54 | 1 | 51 | 51 | 0 | 0 |
+
+Stage timings (model calls only; cleaning, splitting and checks take under a second):
+
+| Tier | Stage | Seconds | Tokens written | Finish |
+|---|---|---|---|---|
+| quality-next | extract part-01 | 129 | 1648 | stop |
+| quality-next | extract part-02 | 143 | 1835 | stop |
+| quality-next | extract part-03 | 144 | 1926 | stop |
+| quality-next | write narrative | 221 | 2809 | stop |
+
+### Notes pipeline with attribution check (2026-12-21 18:57): input and notes kept private
+
+Run 20261221-184703-418a, input e516e16925, 3151 words, prompt cache off, group repeat-1221.
+
+| Mode | Tier | Seconds | Tokens written | Items extracted | Items verified | Items needing review | Quotes in final text | OK | Wrong speaker | Not found |
+|---|---|---|---|---|---|---|---|---|---|---|
+| meeting | quality-next | 630 | 7969 | 46 | 46 | 0 | 43 | 43 | 0 | 0 |
+
+Stage timings (model calls only; cleaning, splitting and checks take under a second):
+
+| Tier | Stage | Seconds | Tokens written | Finish |
+|---|---|---|---|---|
+| quality-next | extract part-01 | 116 | 1385 | stop |
+| quality-next | extract part-02 | 130 | 1656 | stop |
+| quality-next | extract part-03 | 151 | 1991 | stop |
+| quality-next | write narrative | 232 | 2937 | stop |
+
+### Notes pipeline with attribution check (2026-12-21 19:08): input and notes kept private
+
+Run 20261221-185733-9e7a, input e516e16925, 3151 words, prompt cache off, group repeat-1221.
+
+| Mode | Tier | Seconds | Tokens written | Items extracted | Items verified | Items needing review | Quotes in final text | OK | Wrong speaker | Not found |
+|---|---|---|---|---|---|---|---|---|---|---|
+| meeting | quality-next | 640 | 8194 | 51 | 49 | 2 | 47 | 47 | 0 | 0 |
+
+Stage timings (model calls only; cleaning, splitting and checks take under a second):
+
+| Tier | Stage | Seconds | Tokens written | Finish |
+|---|---|---|---|---|
+| quality-next | extract part-01 | 119 | 1423 | stop |
+| quality-next | extract part-02 | 142 | 1849 | stop |
+| quality-next | extract part-03 | 157 | 2020 | stop |
+| quality-next | write narrative | 222 | 2902 | stop |

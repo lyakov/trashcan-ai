@@ -462,3 +462,16 @@ Five runs of the reference meeting (input e516e16925, 3,151 words, 3 parts), pro
 - **Cache explains the earlier 601 s:** the warm-cache runs (590, 612 s) were 25 to 47 s faster than this median, in line with the 45 to 50 s estimated from the cached tokens.
 - **Quality held in every run:** 0 wrong speaker, 0 quotes not found, 0 cut off; 1 line ID corrected in two runs; items vary from 44 to 55 between runs of the same meeting.
 - **What is left:** about 49 s. Writing runs at about 14 tok/s, so that is about 700 fewer tokens written per meeting, or faster reading (about 65 s of the run is spent reading prompts). Priority 2 (shorter narrative step) is the next lever.
+
+### Block 3 result (2026-12-21, 19:14 to 19:56)
+
+| Meeting (sanitized) | Words | Parts | Seconds | Per 1,000 words | Extract per part | Narrative | Items verified | Final quotes |
+|---|---|---|---|---|---|---|---|---|
+| Integration failures (cac4447e7b) | 9,053 | 9 | 1,319 | 146 | 117 s | 248 s | 102 of 102 | 98 of 98 OK |
+| HR app demo (f547922526) | 8,485 | 9 | 1,164 | 137 | 103 s | 234 s | 72 of 72 | 69 OK, **1 wrong speaker** |
+| Reference, block 2 median | 3,151 | 3 | 637 | 202 | 137 s | 222 s | 98.8% | 100% |
+
+- A one-hour meeting takes about 20 minutes. The narrative step barely grows with twice the items (234 to 248 s against 222 s), so cost per word falls for longer meetings.
+- No cut-offs in either run.
+
+**The wrong speaker, and the fix.** The model cited the Developer's line for the 4-word phrase "the employee ID number?". Those exact words were on the line before, said by the Project Manager. The first check (C1) accepted a near match (similarity 0.85) in the cited Developer line, so the evidence tag named the wrong speaker; the final check (C2) found the exact words under the Project Manager and flagged it. Reproduced with the same transcript, then fixed in `scripts/notes/meeting_steps.py`: an exact match now always wins. Order: exact in the cited line, exact up to 3 lines away (line corrected), exact anywhere else (needs review), and a near match in the cited line only when the words appear exactly nowhere. The same case now resolves to the Project Manager line; a real speech-to-text difference still passes as a near match. The two checks no longer disagree on this kind of case; C2 stays as the safety net.

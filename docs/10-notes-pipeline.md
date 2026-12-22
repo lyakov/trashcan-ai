@@ -28,8 +28,9 @@ transcript (in private/)
          risks, issues and questions, each with a line ID and a 4 to 8 word
          phrase copied from that line
   -> C1. meeting_steps.py collect: the phrase must be in the cited line (a
-         line up to 3 away is accepted and corrected). Speaker and time come
-         from that line. VERIFIED, NEEDS REVIEW or NO EVIDENCE
+         line up to 3 away is accepted and corrected). Exact matches always
+         win; a near match counts only when the words appear exactly nowhere.
+         Speaker and time come from that line. VERIFIED, NEEDS REVIEW or NO EVIDENCE
   -> B2. prompts/meeting-compose.txt: the model writes only the narrative
          sections (objective, status, discussion, change control, governance,
          portfolio summary) from verified items, citing item IDs like [A3],

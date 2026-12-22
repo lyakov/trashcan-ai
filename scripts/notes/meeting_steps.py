@@ -107,15 +107,19 @@ def table_rows(path):
         yield cells
 
 
-def phrase_in(turn, q):
-    if q in turn["n"]:
-        return "exact"
-    r = best_window(q, turn["n"])
-    return f"close {r:.2f}" if r >= CLOSE else None
-
-
 def check_item(turns, line_cell, phrase):
-    """Returns (status, turn or None, detail)."""
+    """Returns (status, turn or None, detail).
+
+    Order matters (fixed 2026-12-21 after a wrong-speaker case): an exact match
+    always wins over a near match. Before, a near match in the cited line was
+    accepted even when the exact words were on the line before, said by someone
+    else, so the evidence got the wrong speaker (the final check caught it).
+      1. exact in the cited line
+      2. exact in a line up to 3 away (line corrected)
+      3. exact anywhere else: NEEDS REVIEW (wrong line, too far to correct)
+      4. near match (similarity 0.85 or more) in the cited line, only when the
+         words appear exactly nowhere, so a speech-to-text difference still passes
+    """
     m = LID.search(line_cell or "")
     q = norm(phrase.strip('"\u201c\u201d '))
     if not m and not q:
@@ -123,22 +127,22 @@ def check_item(turns, line_cell, phrase):
     if len(q.split()) < MIN_WORDS:
         return "NEEDS REVIEW", None, "phrase too short to check"
     cited = int(m.group(1)) if m else None
-    if cited and 1 <= cited <= len(turns):
-        how = phrase_in(turns[cited - 1], q)
-        if how:
-            return "VERIFIED", turns[cited - 1], how
-    # Not in the cited line: look nearby, then anywhere (to explain the failure).
-    if cited:
-        for d in range(1, NEAR + 1):
-            for c in (cited - d, cited + d):
-                if 1 <= c <= len(turns):
-                    how = phrase_in(turns[c - 1], q)
-                    if how:
-                        return "VERIFIED", turns[c - 1], f"{how}; line corrected from {lid(cited)}"
+    ok = cited is not None and 1 <= cited <= len(turns)
+    if ok and q in turns[cited - 1]["n"]:
+        return "VERIFIED", turns[cited - 1], "exact"
+    if ok:
+        near = [turns[c - 1] for d in range(1, NEAR + 1) for c in (cited - d, cited + d)
+                if 1 <= c <= len(turns) and q in turns[c - 1]["n"]]
+        if near:
+            return "VERIFIED", near[0], f"exact; line corrected from {lid(cited)}"
     hits = [t for t in turns if q in t["n"]]
     if hits:
         where = ", ".join(lid(t["id"]) for t in hits[:3])
         return "NEEDS REVIEW", None, f"phrase is on {where}, not {lid(cited) if cited else 'the cited line'}"
+    if ok:
+        r = best_window(q, turns[cited - 1]["n"])
+        if r >= CLOSE:
+            return "VERIFIED", turns[cited - 1], f"close {r:.2f}"
     return "NEEDS REVIEW", None, "phrase not in transcript"
 
 

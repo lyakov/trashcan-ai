@@ -312,3 +312,23 @@ Tonight's commands are in the Phase 11 doc, "Repeatability session".
 **Why it matters:** the five block 2 runs had monitoring on. About 570 of their 637 s is writing; 8% of that is about 45 s, close to the 49 s gap to 588 s. If the cause is confirmed and removed, the strict target may be in reach without touching the model. That is a hypothesis until measured.
 
 **Next (proposed, not done):** measure each service's CPU time; then test (a) 10 or 11 model threads (11.2 showed 10 to 12 threads write at the same speed, so this leaves a core free at no cost), and (b) lighter collection: read the journal from the last position instead of 24 hours every 20 s, `fincore` every few minutes, and pause the slow readings while a model is writing.
+
+**CPU time of the monitoring services (2026-12-21, idle, 60 s):** `trashcan-sensord` 1.75 CPU-seconds per minute, `trashcan-dash` 0.30. On average that is small (about 3% of one core), so the writing slowdown, if caused by monitoring, comes from short bursts landing on a core the model is waiting for, not from steady load. Owner decision: option C (fewer threads first, then lighter collection), next session.
+
+### 12.4 option A: fewer model threads (prepared 2026-12-21, run next session, about 1 hour)
+
+Test presets `qn-t10` and `qn-t11` (quality-next with 10 or 11 threads) are in `config/llama/models.ini`.
+
+```bash
+cd ~/trashcan-ai && git pull
+omarchy snapshot create
+sudo install -m 0640 -o root -g llama config/llama/models.ini /etc/trashcan/models.ini
+sudo systemctl restart llama-server
+./scripts/bench.sh ttft quality-next qn-t11 qn-t10
+./scripts/bench.sh write quality-next qn-t11 qn-t10
+./scripts/overhead-test.sh qn-t11 5
+./scripts/overhead-test.sh qn-t10 5
+git add docs/benchmarks.md docs/benchmarks.jsonl && git commit -m "12.4 option A: threads 10/11 with monitoring" && git pull && git push
+```
+
+**Decide:** adopt the thread count whose writing speed with monitoring on is highest, provided reading is within 3% of 12 threads and the overhead test says under 1% or inconclusive for writing. Then three cache-off pipeline runs with that preset (`CACHE_PROMPT=0 RUN_GROUP=threads-<n>`) against the block 2 median of 637 s. Record as D21.

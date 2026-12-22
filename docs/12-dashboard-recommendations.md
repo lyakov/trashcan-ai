@@ -291,3 +291,24 @@ From the December 21 review, built and tested off the Mac Pro:
 - **12.4:** `scripts/overhead-test.sh [tier] [pairs]` runs the paired off/on test described above (alternating order, stand-in for one open page, services restored on exit, verdict under 1%, over 1% or inconclusive against the run-to-run spread). Results go to `benchmarks.md` and `.jsonl`. Tested with stand-in services and a stand-in server.
 
 Tonight's commands are in the Phase 11 doc, "Repeatability session".
+
+### 12.4 Result (2026-12-21 21:31): reading under 1%, writing about 8% slower with monitoring on
+
+`./scripts/overhead-test.sh quality-next 5`, alternating order:
+
+| Pair | Order | Read off / on (tok/s) | Read slowdown | Write off / on (tok/s) | Write slowdown |
+|---|---|---|---|---|---|
+| 1 | off-on | 143.2 / 143.2 | 0.0% | 14.30 / 12.56 | +12.2% |
+| 2 | on-off | 144.0 / 142.6 | +1.0% | 13.82 / 12.46 | +9.8% |
+| 3 | off-on | 143.2 / 142.5 | +0.5% | 13.32 / 13.41 | -0.7% |
+| 4 | on-off | 143.0 / 142.8 | +0.2% | 13.78 / 13.36 | +3.0% |
+| 5 | off-on | 144.2 / 143.2 | +0.7% | 13.76 / 12.64 | +8.1% |
+
+- **Reading: under 1%** (median +0.5%).
+- **Writing: over 1%** (median +8.1%, range -0.7% to +12.2%). Writing is noisy (off runs spread 7.1%), but 4 of 5 pairs are slower with monitoring on and the "on" values cluster at about 12.5 tok/s, against about 13.8 with it off. The target is not met for writing.
+
+**Likely cause (not yet proven).** Writing is CPU-limited (11.1) and runs 12 threads on the 12 cores; every step waits for the slowest thread, so a short burst of other work on any core delays all of them. Reading is mostly GPU work in large batches and barely notices. The sensor helper does three things that cost CPU: every 20 s it reads 24 hours of `llama-server` journal as JSON and parses it, and runs `fincore` over the model files; every 2 s it starts `radeontop` once per GPU (about 1 s each). The uneven pairs fit a 20 s burst that a 23 s writing test sometimes catches twice and sometimes not at all.
+
+**Why it matters:** the five block 2 runs had monitoring on. About 570 of their 637 s is writing; 8% of that is about 45 s, close to the 49 s gap to 588 s. If the cause is confirmed and removed, the strict target may be in reach without touching the model. That is a hypothesis until measured.
+
+**Next (proposed, not done):** measure each service's CPU time; then test (a) 10 or 11 model threads (11.2 showed 10 to 12 threads write at the same speed, so this leaves a core free at no cost), and (b) lighter collection: read the journal from the last position instead of 24 hours every 20 s, `fincore` every few minutes, and pause the slow readings while a model is writing.

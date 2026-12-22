@@ -828,3 +828,49 @@ Stage timings (model calls only; cleaning, splitting and checks take under a sec
 | quality-next | extract part-02 | 142 | 1849 | stop |
 | quality-next | extract part-03 | 157 | 2020 | stop |
 | quality-next | write narrative | 222 | 2902 | stop |
+
+### Notes pipeline with attribution check (2026-12-21 19:36): input and notes kept private
+
+Run 20261221-191441-939b, input cac4447e7b, 9053 words, prompt cache on, group unseen-1221.
+
+| Mode | Tier | Seconds | Tokens written | Items extracted | Items verified | Items needing review | Quotes in final text | OK | Wrong speaker | Not found |
+|---|---|---|---|---|---|---|---|---|---|---|
+| meeting | quality-next | 1319 | 16246 | 102 | 102 | 0 | 98 | 98 | 0 | 0 |
+
+Stage timings (model calls only; cleaning, splitting and checks take under a second):
+
+| Tier | Stage | Seconds | Tokens written | Finish |
+|---|---|---|---|---|
+| quality-next | extract part-01 | 110 | 1301 | stop |
+| quality-next | extract part-02 | 124 | 1576 | stop |
+| quality-next | extract part-03 | 130 | 1682 | stop |
+| quality-next | extract part-04 | 123 | 1493 | stop |
+| quality-next | extract part-05 | 103 | 1242 | stop |
+| quality-next | extract part-06 | 114 | 1404 | stop |
+| quality-next | extract part-07 | 128 | 1705 | stop |
+| quality-next | extract part-08 | 115 | 1394 | stop |
+| quality-next | extract part-09 | 124 | 1615 | stop |
+| quality-next | write narrative | 248 | 2834 | stop |
+
+### Notes pipeline with attribution check (2026-12-21 19:56): input and notes kept private
+
+Run 20261221-193640-126a, input f547922526, 8485 words, prompt cache on, group unseen-1221.
+
+| Mode | Tier | Seconds | Tokens written | Items extracted | Items verified | Items needing review | Quotes in final text | OK | Wrong speaker | Not found |
+|---|---|---|---|---|---|---|---|---|---|---|
+| meeting | quality-next | 1164 | 14266 | 72 | 72 | 0 | 70 | 69 | 1 | 0 |
+
+Stage timings (model calls only; cleaning, splitting and checks take under a second):
+
+| Tier | Stage | Seconds | Tokens written | Finish |
+|---|---|---|---|---|
+| quality-next | extract part-01 | 116 | 1418 | stop |
+| quality-next | extract part-02 | 104 | 1213 | stop |
+| quality-next | extract part-03 | 121 | 1543 | stop |
+| quality-next | extract part-04 | 97 | 1258 | stop |
+| quality-next | extract part-05 | 77 | 893 | stop |
+| quality-next | extract part-06 | 78 | 893 | stop |
+| quality-next | extract part-07 | 106 | 1332 | stop |
+| quality-next | extract part-08 | 113 | 1409 | stop |
+| quality-next | extract part-09 | 117 | 1435 | stop |
+| quality-next | write narrative | 234 | 2872 | stop |

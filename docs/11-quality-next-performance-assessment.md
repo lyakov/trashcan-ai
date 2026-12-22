@@ -477,3 +477,17 @@ Five runs of the reference meeting (input e516e16925, 3,151 words, 3 parts), pro
 **The wrong speaker, and the fix.** The model cited the Developer's line for the 4-word phrase "the employee ID number?". Those exact words were on the line before, said by the Project Manager. The first check (C1) accepted a near match (similarity 0.85) in the cited Developer line, so the evidence tag named the wrong speaker; the final check (C2) found the exact words under the Project Manager and flagged it. Reproduced with the same transcript, then fixed in `scripts/notes/meeting_steps.py`: an exact match now always wins. Order: exact in the cited line, exact up to 3 lines away (line corrected), exact anywhere else (needs review), and a near match in the cited line only when the words appear exactly nowhere. The same case now resolves to the Project Manager line; a real speech-to-text difference still passes as a near match. The two checks no longer disagree on this kind of case; C2 stays as the safety net.
 
 **Owner content review (2026-12-21):** both unseen meetings pass (decisions, owners, deadlines and figures checked against the transcripts).
+
+**Rerun with the check fix (2026-12-21 21:50, HR app meeting, same input f547922526):** 1,175 s (first run 1,164 s), 75 of 75 items verified, 68 of 68 final quotes OK, 0 wrong speaker, 0 not found, no line corrections. The model did not cite the earlier phrase this time, so this run confirms no regression; the fix itself is proven by the reproduction on the same transcript.
+
+### Session summary (2026-12-21)
+
+| Question | Answer |
+|---|---|
+| Benchmark recording and comparison on the Mac Pro | Works: results saved with settings, copies match, kernel shown after a fix |
+| First-time meeting, 5 cache-off runs | Median 637 s (617 to 646), 49 s above 588 s; 1.85x faster than 1,176 s |
+| Why the earlier 601 s was lower | Prompt cache on repeat runs (25 to 47 s) |
+| Accuracy over 8 runs on 3 meetings | 0 wrong speaker after the check fix, 0 not found, 0 cut off; 98.8 to 100% of items verified; owner review: pass |
+| Long meetings | About 20 minutes per hour of meeting; 137 to 146 s per 1,000 words |
+| Monitoring overhead | Reading under 1%; writing about 8% slower with monitoring on |
+| Next | 12.4 option A (10 or 11 threads), then option B (lighter collection), then the narrative step if a gap remains |

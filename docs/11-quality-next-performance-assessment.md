@@ -444,3 +444,21 @@ git add docs/benchmarks.md docs/benchmarks.jsonl && git commit -m "2026-12-21 se
 ```
 
 **Verify:** the script ends with "Services restored" and both services active; the result says "under 1%", "over 1%" or "inconclusive" for reading and writing.
+
+### Block 2 result (2026-12-21, 18:15 to 19:08)
+
+Five runs of the reference meeting (input e516e16925, 3,151 words, 3 parts), prompt cache off, model loaded beforehand:
+
+| Run | Seconds | Extract | Narrative | Tokens written | Items verified | To review |
+|---|---|---|---|---|---|---|
+| 1 | 617 | 400 | 216 | 7,815 | 44 of 44 | 0 |
+| 2 | 646 | 412 | 234 | 8,227 | 51 of 51 | 0 |
+| 3 | 637 | 416 | 221 | 8,218 | 54 of 55 | 1 |
+| 4 | 630 | 397 | 232 | 7,969 | 46 of 46 | 0 |
+| 5 | 640 | 418 | 222 | 8,194 | 49 of 51 | 2 |
+| **Median** | **637** | **412** | **222** | **8,194** | 244 of 247 (98.8%) | |
+
+- **Strict target not met:** median 637 s, 49 s (8%) above 588 s; range 617 to 646 s (spread 4.5%). Against the 1,176 s baseline that is 1.85 times faster, or 46% less time.
+- **Cache explains the earlier 601 s:** the warm-cache runs (590, 612 s) were 25 to 47 s faster than this median, in line with the 45 to 50 s estimated from the cached tokens.
+- **Quality held in every run:** 0 wrong speaker, 0 quotes not found, 0 cut off; 1 line ID corrected in two runs; items vary from 44 to 55 between runs of the same meeting.
+- **What is left:** about 49 s. Writing runs at about 14 tok/s, so that is about 700 fewer tokens written per meeting, or faster reading (about 65 s of the run is spent reading prompts). Priority 2 (shorter narrative step) is the next lever.

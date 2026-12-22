@@ -912,3 +912,26 @@ Stage timings (model calls only; cleaning, splitting and checks take under a sec
 | quality-next | extract part-08 | 104 | 1301 | stop |
 | quality-next | extract part-09 | 112 | 1394 | stop |
 | quality-next | write narrative | 236 | 2882 | stop |
+
+### Time to first token: 2026-12-22 18:38, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
+
+| Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |
+|---|---|---|---|---|
+| quality-next | 5373 | 37.7 | 142 | 13.3 |
+| qn-t11 | 5373 | 37.7 | 142 | 14.3 |
+| qn-t10 | 5373 | 38 | 141 | 14.5 |
+
+### Writing speed: 2026-12-22 18:40, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: short prompt and ~4k-token prompt, up to 700 tokens written, via http://127.0.0.1:8080
+
+| Tier | Context | Tokens written | Writing tok/s | Drafted | Accepted | Acceptance |
+|---|---|---|---|---|---|---|
+| quality-next | short | 700 | 12.5 | 670 | 364 | 54% |
+| quality-next | long | 700 | 12.4 | 639 | 379 | 59% |
+| qn-t11 | short | 700 | 12.8 | 665 | 366 | 55% |
+| qn-t11 | long | 700 | 12.3 | 644 | 377 | 58% |
+| qn-t10 | short | 700 | 12.9 | 648 | 375 | 57% |
+| qn-t10 | long | 700 | 11.8 | 658 | 369 | 56% |

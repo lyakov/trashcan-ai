@@ -874,3 +874,18 @@ Stage timings (model calls only; cleaning, splitting and checks take under a sec
 | quality-next | extract part-08 | 113 | 1409 | stop |
 | quality-next | extract part-09 | 117 | 1435 | stop |
 | quality-next | write narrative | 234 | 2872 | stop |
+
+### Monitoring overhead (2026-12-21 21:31), quality-next, 5 pairs
+
+Off: trashcan-dash and trashcan-sensord stopped. On: both running plus a stand-in for one open page. Slowdown = (off - on) / off; positive means monitoring made it slower. Target: under 1%.
+
+| Pair | Order | Read off | Read on | Read slowdown | Write off | Write on | Write slowdown |
+|---|---|---|---|---|---|---|---|
+| 1 | off-on | 143.2 | 143.2 | -0.0% | 14.30 | 12.56 | +12.2% |
+| 2 | on-off | 144.0 | 142.6 | +1.0% | 13.82 | 12.46 | +9.8% |
+| 3 | off-on | 143.2 | 142.5 | +0.5% | 13.32 | 13.41 | -0.7% |
+| 4 | on-off | 143.0 | 142.8 | +0.2% | 13.78 | 13.36 | +3.0% |
+| 5 | off-on | 144.2 | 143.2 | +0.7% | 13.76 | 12.64 | +8.1% |
+
+- Reading: median slowdown +0.5%, range -0.0% to +1.0%: under 1% (spread of the off runs 0.8%)
+- Writing: median slowdown +8.1%, range -0.7% to +12.2%: over 1% (spread of the off runs 7.1%)

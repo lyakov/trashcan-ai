@@ -889,3 +889,26 @@ Off: trashcan-dash and trashcan-sensord stopped. On: both running plus a stand-i
 
 - Reading: median slowdown +0.5%, range -0.0% to +1.0%: under 1% (spread of the off runs 0.8%)
 - Writing: median slowdown +8.1%, range -0.7% to +12.2%: over 1% (spread of the off runs 7.1%)
+
+### Notes pipeline with attribution check (2026-12-21 22:10): input and notes kept private
+
+Run 20261221-215058-285d, input f547922526, 8485 words, prompt cache on, group unseen-1221-fix.
+
+| Mode | Tier | Seconds | Tokens written | Items extracted | Items verified | Items needing review | Quotes in final text | OK | Wrong speaker | Not found |
+|---|---|---|---|---|---|---|---|---|---|---|
+| meeting | quality-next | 1175 | 14435 | 75 | 75 | 0 | 68 | 68 | 0 | 0 |
+
+Stage timings (model calls only; cleaning, splitting and checks take under a second):
+
+| Tier | Stage | Seconds | Tokens written | Finish |
+|---|---|---|---|---|
+| quality-next | extract part-01 | 119 | 1453 | stop |
+| quality-next | extract part-02 | 103 | 1269 | stop |
+| quality-next | extract part-03 | 126 | 1635 | stop |
+| quality-next | extract part-04 | 98 | 1268 | stop |
+| quality-next | extract part-05 | 85 | 987 | stop |
+| quality-next | extract part-06 | 85 | 988 | stop |
+| quality-next | extract part-07 | 106 | 1258 | stop |
+| quality-next | extract part-08 | 104 | 1301 | stop |
+| quality-next | extract part-09 | 112 | 1394 | stop |
+| quality-next | write narrative | 236 | 2882 | stop |

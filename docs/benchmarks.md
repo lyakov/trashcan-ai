@@ -965,3 +965,54 @@ Off: trashcan-dash and trashcan-sensord stopped. On: both running plus a stand-i
 
 - Reading: median slowdown +0.0%, range -0.3% to +0.4%: under 1% (spread of the off runs 0.6%)
 - Writing: median slowdown -2.3%, range -9.9% to +0.7%: inconclusive: run-to-run spread of the off runs is 4.8%
+
+### Notes pipeline with attribution check (2026-12-22 20:04): input and notes kept private
+
+Run 20261222-195338-fd18, input e516e16925, 3151 words, prompt cache off, group threads-11.
+
+| Mode | Tier | Seconds | Tokens written | Items extracted | Items verified | Items needing review | Quotes in final text | OK | Wrong speaker | Not found |
+|---|---|---|---|---|---|---|---|---|---|---|
+| meeting | qn-t11 | 623 | 7839 | 48 | 47 | 1 | 44 | 44 | 0 | 0 |
+
+Stage timings (model calls only; cleaning, splitting and checks take under a second):
+
+| Tier | Stage | Seconds | Tokens written | Finish |
+|---|---|---|---|---|
+| qn-t11 | extract part-01 | 126 | 1508 | stop |
+| qn-t11 | extract part-02 | 146 | 1871 | stop |
+| qn-t11 | extract part-03 | 144 | 1855 | stop |
+| qn-t11 | write narrative | 207 | 2605 | stop |
+
+### Notes pipeline with attribution check (2026-12-22 20:14): input and notes kept private
+
+Run 20261222-200401-b1c3, input e516e16925, 3151 words, prompt cache off, group threads-11.
+
+| Mode | Tier | Seconds | Tokens written | Items extracted | Items verified | Items needing review | Quotes in final text | OK | Wrong speaker | Not found |
+|---|---|---|---|---|---|---|---|---|---|---|
+| meeting | qn-t11 | 641 | 8288 | 55 | 55 | 0 | 53 | 53 | 0 | 0 |
+
+Stage timings (model calls only; cleaning, splitting and checks take under a second):
+
+| Tier | Stage | Seconds | Tokens written | Finish |
+|---|---|---|---|---|
+| qn-t11 | extract part-01 | 131 | 1693 | stop |
+| qn-t11 | extract part-02 | 135 | 1762 | stop |
+| qn-t11 | extract part-03 | 150 | 2054 | stop |
+| qn-t11 | write narrative | 225 | 2779 | stop |
+
+### Notes pipeline with attribution check (2026-12-22 20:25): input and notes kept private
+
+Run 20261222-201442-2072, input e516e16925, 3151 words, prompt cache off, group threads-11.
+
+| Mode | Tier | Seconds | Tokens written | Items extracted | Items verified | Items needing review | Quotes in final text | OK | Wrong speaker | Not found |
+|---|---|---|---|---|---|---|---|---|---|---|
+| meeting | qn-t11 | 624 | 7830 | 50 | 49 | 1 | 48 | 48 | 0 | 0 |
+
+Stage timings (model calls only; cleaning, splitting and checks take under a second):
+
+| Tier | Stage | Seconds | Tokens written | Finish |
+|---|---|---|---|---|
+| qn-t11 | extract part-01 | 123 | 1504 | stop |
+| qn-t11 | extract part-02 | 143 | 1858 | stop |
+| qn-t11 | extract part-03 | 136 | 1726 | stop |
+| qn-t11 | write narrative | 221 | 2742 | stop |

@@ -497,3 +497,7 @@ Five runs of the reference meeting (input e516e16925, 3,151 words, 3 parts), pro
 - First-time meeting notes: 637 s median with 12 threads (D21 keeps 12; 11 threads gave 624 s, inside the noise). 1.85x faster than 1,176 s; strict 588 s target missed by 36 to 49 s.
 - Accuracy: 0 wrong speaker since the check fix, 98.8 to 100% verified, owner review pass on three meetings.
 - Next, when resumed: measure thinking and answer tokens per stage (option 1), then lower caps or a shorter narrative only if the measurement shows room. Option B (lighter monitoring) is housekeeping, not a speed lever.
+
+### Strict 588 s target retired (2026-12-22, owner decision)
+
+The owner removed the strict 588 s target. Final result of Phase 11: checked meeting notes for a 30-minute meeting in a 637 s median on first processing (1,176 s before), 1.85x faster, with accuracy held (0 wrong speaker since the check fix, 98.8 to 100% of items verified, owner review pass on three meetings). Further token savings (thinking caps, shorter narrative) are optional improvements, not a target.

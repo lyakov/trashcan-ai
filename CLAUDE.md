@@ -23,7 +23,7 @@ The user connects from a **Windows PC** over SSH (PowerShell / Windows Terminal,
 | `~/trashcan-ai` | This repo (source of truth for all config) |
 | `~/src/llama.cpp` | llama.cpp source and build |
 | `/opt/llama.cpp/bin` | Installed binaries; previous version in `/opt/llama.cpp.prev` |
-| `/srv/llm/models` | Model files; `fast.gguf`, `code.gguf`, `quality.gguf`, `embed.gguf` are links |
+| `/srv/llm/models` | Model files; `fast.gguf`, `code.gguf`, `embed.gguf` are links; `quality` (Qwen4, 2 parts) uses `quality-00001-of-00002.gguf` and `quality-00002-of-00002.gguf` |
 | `/etc/trashcan/models.ini` | Router presets (installed copy of `config/llama/models.ini`) |
 | `/etc/trashcan/api-keys` | API key (secret, never print it in full, never commit it) |
 | `~/.config/trashcan/` | Client env file and Open WebUI env file (secrets) |

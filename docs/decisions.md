@@ -275,3 +275,17 @@ With the experts in RAM, the CPU goes through the expert weights once per micro-
 **What this says about monitoring:** in the meeting workload the monitoring cost is small. The short overhead test probably overstated it (single 300-token writes vary by 5 to 12%).
 
 **Undo / revisit:** if writing ever becomes sensitive to background load again (new services, browser on the Mac Pro), rerun `./scripts/overhead-test.sh` with 11 threads.
+
+## D20. Promote Qwen4-35B-A3B to the quality tier; retire quality-next; delete Qwen3.6 (2026-12-22)
+
+**Decision (owner):** `quality` now runs Qwen4-35B-A3B with the settings tested as `quality-next` (MTP draft 2, lazy-mode, 32K context, 4,096 micro-batch, 12 threads, experts in RAM). The `quality-next` name is retired everywhere (presets, scripts, manuals). Qwen3.6-35B-A3B, the previous `quality` model, is deleted from the Mac Pro.
+
+**Why:** over the trial (D15, from 2026-12-19) Qwen4 gave the best code and facts answers in the 5-question comparison, thought about 9 times less than Qwen3.6 (answers about 3 times sooner), and produced the checked meeting notes for Phases 10 and 11: 0 wrong speaker since the check fix, 98.8 to 100% of items verified, owner review pass on three meetings. Reading is the same as Qwen3.6 after D19 (142 against 153 tok/s on long prompts); writing is a little slower per token (12.5 to 14 against 14.8 tok/s), which its shorter thinking more than makes up for.
+
+**Trade-offs accepted:**
+- No fallback model: rolling back means downloading Qwen3.6 again (about 21 GB) and restoring the old `[quality]` block from git history.
+- Benchmark and request history before 2026-12-22 uses `quality` for Qwen3.6 and `quality-next` for Qwen4. The dashboard comparison shows the model file in each row's settings, so a Qwen3.6 row and a Qwen4 row under the same name are flagged as different.
+- Open WebUI chats that used `quality-next` keep their text but need `quality` picked again.
+- Disk space from the deleted files returns only when the Omarchy snapshots that still contain them rotate out (5 kept).
+
+**Undo:** `git revert` the D20 commit, `./scripts/download-models.sh quality` after pointing it back at Qwen3.6, reinstall `models.ini`.

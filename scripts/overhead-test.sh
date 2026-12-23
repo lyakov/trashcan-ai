@@ -15,13 +15,13 @@
 # always favour one side. llama-server and trashcan-fan keep running throughout.
 # The services are put back as they were at the start, even after Ctrl+C.
 #
-# Usage: ./scripts/overhead-test.sh [tier] [pairs]     (default: quality-next 5)
+# Usage: ./scripts/overhead-test.sh [tier] [pairs]     (default: quality 5)
 # Time:  about 2.5 minutes per pair. Results go to docs/benchmarks.md and .jsonl.
 
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-TIER="${1:-quality-next}"
+TIER="${1:-quality}"
 PAIRS="${2:-5}"
 DASH="${DASH:-http://127.0.0.1:8090}"
 # shellcheck disable=SC1090

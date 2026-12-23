@@ -23,7 +23,7 @@ KEEP_DAYS = 90
 SCHEMA = """
 create table if not exists requests (
   end        real    not null,   -- unix time the server finished the request
-  model      text    not null,   -- preset name, e.g. quality-next
+  model      text    not null,   -- preset name, e.g. quality
   task       integer not null,   -- server task id (restarts at 0 when the server restarts)
   prompt     integer,            -- prompt tokens, cached ones included
   cached     integer,            -- prompt tokens reused from cache

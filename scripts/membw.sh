@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Memory bandwidth on the Mac Pro (Phase 11.1, docs/11-quality-next-performance-assessment.md).
 #
-# Question it answers: is quality-next's writing limited by memory bandwidth
+# Question it answers: is the quality tier's writing (Qwen4 since D20) limited by memory bandwidth
 # (DDR3) or by the CPU's compute? Compare what the model uses with what the
 # memory can deliver:
 #
@@ -9,7 +9,7 @@
 #                                   test, 12 threads, about 20 s; stop llama-server first)
 #   ./scripts/membw.sh watch [N]    read the memory controller counters for N seconds
 #                                   (default 60) while something else runs, e.g.
-#                                   `./scripts/bench.sh write quality-next` in another
+#                                   `./scripts/bench.sh write quality` in another
 #                                   tmux pane. Needs sudo and the perf tool.
 #
 # Reading the result: if bandwidth during writing is close to the reference

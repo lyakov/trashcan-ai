@@ -3,7 +3,6 @@
 # See docs/05-models.md.
 #
 # Usage: ./scripts/download-models.sh <fast|code|quality|embed>
-#        ./scripts/download-models.sh quality-next   # Qwen4 trial tier (D15)
 #
 # Each tier = Hugging Face repo + file pattern. If a repo renames its files,
 # adjust the pattern here and commit the change.
@@ -15,15 +14,14 @@ MODELS_DIR="${MODELS_DIR:-/srv/llm/models}"
 declare -A REPO PATTERN
 REPO[fast]="unsloth/Qwen3.5-4B-GGUF";           PATTERN[fast]="*Q4_K_M*.gguf"
 REPO[code]="unsloth/Qwen3.5-9B-GGUF";           PATTERN[code]="*Q4_K_M*.gguf"
-REPO[quality]="unsloth/Qwen3.6-35B-A3B-GGUF";   PATTERN[quality]="*Q4_K_M*.gguf"
+# quality: Qwen4-35B-A3B since D20 (was Qwen3.6-35B-A3B). 35 GB in 2 parts.
+REPO[quality]="unsloth/Qwen4-35B-A3B-GGUF";     PATTERN[quality]="UD-Q4_K_M/*.gguf"
 REPO[embed]="nomic-ai/nomic-embed-text-v1.5-GGUF"; PATTERN[embed]="*Q8_0*.gguf"
-# Qwen4 trial tier (D15). Gemma 4 26B-A4B and Maple Preview were tried in
-# Phase 9 and dropped; see docs/decisions.md D15.
-REPO[quality-next]="unsloth/Qwen4-35B-A3B-GGUF"; PATTERN[quality-next]="UD-Q4_K_M/*.gguf"   # 35 GB, 2 parts
+# Gemma 4 26B-A4B and Maple Preview were tried in Phase 9 and dropped (D15).
 
 tier="${1:-}"
 if [ -z "$tier" ] || [ -z "${REPO[$tier]:-}" ]; then
-  echo "Usage: $0 <fast|code|quality|embed|quality-next>" >&2
+  echo "Usage: $0 <fast|code|quality|embed>" >&2
   exit 1
 fi
 

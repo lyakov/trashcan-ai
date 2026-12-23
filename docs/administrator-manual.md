@@ -1,6 +1,6 @@
 # TrashCan AI | Administrator manual
 
-**Version 1.2 · December 21, 2026**  
+**Version 1.3 · December 22, 2026**  
 For the operator of the MacPro6,1 running Omarchy Linux. Commands target the documented installation. Confirm the live state before changing it. The procedures below combine repository instructions with recommended recovery and verification steps. They have not been executed against the live Mac Pro during this review.
 
 [Health check](#1-first-five-minutes) · [Architecture](#2-service-map) · [Build](#3-install-or-rebuild) · [Access](#4-manage-access) · [Models](#5-manage-models-and-document-retrieval) · [Monitoring](#6-operate-the-dashboard) · [Benchmarks](#7-measure-performance) · [Maintenance](#8-change-and-rollback) · [Backups](#9-backup-and-recovery) · [Incidents](#10-incident-playbook) · [tmux reference](tmux-reference.md)
@@ -112,7 +112,6 @@ The reviewed pin is `b13120`. Compile on this Mac Pro to avoid unsupported instr
 ./scripts/download-models.sh fast
 ./scripts/download-models.sh code
 ./scripts/download-models.sh quality
-./scripts/download-models.sh quality-next
 ls -lh /srv/llm/models/*.gguf
 sudo install -m 0640 -o root -g llama config/llama/models.ini /etc/trashcan/models.ini
 ```
@@ -156,7 +155,7 @@ Test-Path Env:TRASHCAN_API_KEY
 & "$env:USERPROFILE\bin\ask.ps1" -m code "Reply with ready."
 ```
 
-Review the downloaded script before running it. Follow the workstation's script policy. The helper accepts only four models. For `quality-next`, use browser chat or Linux `scripts/ask`.
+Review the downloaded script before running it. Follow the workstation's script policy. The helper accepts the four chat models.
 
 **Rotate the shared key during a maintenance window.**
 
@@ -173,8 +172,7 @@ Review the downloaded script before running it. Follow the workstation's script 
 | `fast` | 16K | Qwen3.5-4B, tensor split, thinking off |
 | `code` | 32K | Qwen3.5-9B, tensor split, thinking off |
 | `code-think` | 32K | Same 9B model with thinking enabled |
-| `quality` | 16K | Qwen3.6-35B-A3B, 12 threads, experts in RAM, 2,048 microbatch |
-| `quality-next` | 32K | Qwen4-35B-A3B trial, 12 threads, experts in RAM, 4,096 microbatch, two-token MTP |
+| `quality` | 32K | Qwen4-35B-A3B (D20; was Qwen3.6-35B-A3B), 12 threads (D21), experts in RAM, 4,096 microbatch, two-token MTP, lazy-mode |
 | `embed` | 2,048 | Separate CPU-only nomic embedding server, four threads |
 
 The [router unit](https://github.com/lyakov/trashcan-ai/blob/main/config/systemd/llama-server.service) loads one model. The [embedding unit](https://github.com/lyakov/trashcan-ai/blob/main/config/systemd/llama-embed.service) runs independently. Preserve the [D19 settings](https://github.com/lyakov/trashcan-ai/blob/main/docs/decisions.md) unless matched tests support a change.
@@ -233,8 +231,8 @@ If unit files also changed, reinstall the reviewed units and run `sudo systemctl
 ```bash
 curl -fsS http://127.0.0.1:8090/api/now | jq '.power, .models.loaded'
 curl -fsS 'http://127.0.0.1:8090/api/summary?days=7' | jq '.models'
-curl -fsS 'http://127.0.0.1:8090/api/requests?days=7&model=quality-next' | jq 'length'
-curl -fsS 'http://127.0.0.1:8090/api/requests?days=7&model=quality-next' | jq '.[0] | keys'
+curl -fsS 'http://127.0.0.1:8090/api/requests?days=7&model=quality' | jq 'length'
+curl -fsS 'http://127.0.0.1:8090/api/requests?days=7&model=quality' | jq '.[0] | keys'
 curl -fsS http://127.0.0.1:8090/api/bench | jq '.results | length'
 ```
 
@@ -265,8 +263,8 @@ Use a quiet machine. Keep prompt length, model, cache state and output limit com
 
 ```bash
 cd "$HOME/trashcan-ai"
-./scripts/bench.sh ttft quality-next
-./scripts/bench.sh write quality-next
+./scripts/bench.sh ttft quality
+./scripts/bench.sh write quality
 git status --short
 git diff --stat
 ```
@@ -275,9 +273,9 @@ These commands use the running server and append benchmark data. The non-streami
 
 Reference points from [Phase 11](https://github.com/lyakov/trashcan-ai/blob/main/docs/11-quality-next-performance-assessment.md) are 37.9 seconds for the matched 5,360-token read and about 13 generated tokens/s on short prompts. Checked meeting runs took 590 and 612 seconds, a 601-second median above the strict 588-second goal. Both were repeat runs on the same meeting with the server's prompt cache warm. For timing tests run `CACHE_PROMPT=0 RUN_GROUP=<label> ./scripts/notes-pipeline.sh ...` so every prompt is read fresh, then `python3 -I scripts/bench_record.py stats --group <label> --target 588` for median and range. Do not promote a change based on speed alone.
 
-**Notes regression.** Use a synthetic fixture in `private/`. Run `./scripts/notes-pipeline.sh meeting private/meeting-demo.txt quality-next`. Check `cleaned.txt`, `items.json`, the report and its attribution check. Defaults are about 1,100 words per part, 800 thinking tokens for extraction and 1,000 for composition. Check truncation, owners, dates, missing items and incorrect speakers. Only counts and settings belong in benchmark files. Inspect both Markdown and JSONL diffs before staging anything.
+**Notes regression.** Use a synthetic fixture in `private/`. Run `./scripts/notes-pipeline.sh meeting private/meeting-demo.txt quality`. Check `cleaned.txt`, `items.json`, the report and its attribution check. Defaults are about 1,100 words per part, 800 thinking tokens for extraction and 1,000 for composition. Check truncation, owners, dates, missing items and incorrect speakers. Only counts and settings belong in benchmark files. Inspect both Markdown and JSONL diffs before staging anything.
 
-**Monitoring overhead.** The goal is under 1%. `./scripts/overhead-test.sh quality-next 5` runs five alternating off/on pairs (dashboard and sensor helper stopped, then running with a stand-in for one open page), keeps fan control and the model server running, restores the starting service state even after Ctrl+C, and reports the median, range and run-to-run spread. It marks the result inconclusive when normal variation is larger than the effect. About 2.5 minutes per pair.
+**Monitoring overhead.** The goal is under 1%. `./scripts/overhead-test.sh quality 5` runs five alternating off/on pairs (dashboard and sensor helper stopped, then running with a stand-in for one open page), keeps fan control and the model server running, restores the starting service state even after Ctrl+C, and reports the median, range and run-to-run spread. It marks the result inconclusive when normal variation is larger than the effect. About 2.5 minutes per pair.
 
 ## 8. Change and rollback
 

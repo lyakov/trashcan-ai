@@ -10,7 +10,7 @@
 # correctly, its score lands within about 1% of the baseline. A broken setting
 # gives a clearly different score, or nan.
 #
-# Usage: ./scripts/ppl-check.sh <fast|code|quality|quality-next>
+# Usage: ./scripts/ppl-check.sh <fast|code|quality>
 # Stop llama-server first (it holds VRAM).
 #
 # Options (environment variables):
@@ -30,8 +30,8 @@ PINNED="$(head -1 "$REPO_DIR/config/llama/PINNED" 2>/dev/null || echo unknown)"
 tier="${1:-}"
 case "$tier" in
   fast|code)                      threads=2;  extra=() ;;
-  quality|quality-next)           threads=12; extra=(-ncmoe 99) ;;
-  *) echo "Usage: $0 <fast|code|quality|quality-next>" >&2; exit 1 ;;
+  quality)           threads=12; extra=(-ncmoe 99) ;;
+  *) echo "Usage: $0 <fast|code|quality>" >&2; exit 1 ;;
 esac
 
 [ -x "$PPL_BIN" ] || {

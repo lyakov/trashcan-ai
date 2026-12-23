@@ -5,7 +5,7 @@
 # from the input or the answers.
 #
 # Usage: ./scripts/summarize-test.sh private/<input>.txt [tier ...]
-#        default tiers: fast code code-think quality quality-next
+#        default tiers: fast code code-think quality
 # Options (environment variables):
 #   PROMPT_FILE=private/<prompt>.txt   use this instruction instead of the built-in
 #                                      email-summary one (must also be in private/)
@@ -28,7 +28,7 @@ case "$(realpath "$input")" in
 esac
 shift
 tiers=("$@")
-[ ${#tiers[@]} -eq 0 ] && tiers=(fast code code-think quality quality-next)
+[ ${#tiers[@]} -eq 0 ] && tiers=(fast code code-think quality)
 
 for i in $(seq 1 30); do
   code="$(curl -s -o /dev/null -w '%{http_code}' "$TRASHCAN_HOST/health" -H "Authorization: Bearer $TRASHCAN_API_KEY" || true)"

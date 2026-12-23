@@ -501,3 +501,5 @@ Five runs of the reference meeting (input e516e16925, 3,151 words, 3 parts), pro
 ### Strict 588 s target retired (2026-12-22, owner decision)
 
 The owner removed the strict 588 s target. Final result of Phase 11: checked meeting notes for a 30-minute meeting in a 637 s median on first processing (1,176 s before), 1.85x faster, with accuracy held (0 wrong speaker since the check fix, 98.8 to 100% of items verified, owner review pass on three meetings). Further token savings (thinking caps, shorter narrative) are optional improvements, not a target.
+
+**Promoted (D20, 2026-12-22):** Qwen4 is now the `quality` tier and the `quality-next` name is retired. This document keeps its name and its history under the old names.

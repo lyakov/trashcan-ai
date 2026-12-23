@@ -519,7 +519,7 @@ class Demo:
                     "package_c": round(50 + 22 * load, 1), "hottest_core_c": round(47 + 25 * load, 1), "mhz": 2700 + int(800 * load)},
             "memory": {"total_gib": 62.8, "used_gib": round(7 + 2 * load, 1), "cached_gib": 54.6,
                        "models_in_ram": {"fast": {"pct": 0, "gib": 2.6}, "code": {"pct": 35, "gib": 5.3}, "code-think": {"pct": 35, "gib": 5.3},
-                                         "quality": {"pct": 100, "gib": 20.6}, "quality-next": {"pct": 98, "gib": 33.2}, "embed": {"pct": 100, "gib": 0.1}}},
+                                         "quality": {"pct": 98, "gib": 33.2}, "embed": {"pct": 100, "gib": 0.1}}},
             "gpus": [
                 {"card": "card1", "temp_c": round(54 + 10 * load, 1), "vram_used_mib": int(8 + 1430 * load), "vram_total_mib": 6144,
                  "sclk_mhz": 850, "mclk_mhz": 1370, "power_level": "high", "busy_pct": round(60 * load, 1), "display": False},
@@ -532,7 +532,7 @@ class Demo:
                       "source": "smc", "age_s": 0.4},
             "efficiency": {"tok_per_s_per_w": round(gen / sys_w, 3) if gen else None, "joules_per_token": round(sys_w / gen, 1) if gen else None},
             "models": {"reachable": True, "loaded": "quality" if load > 0.05 else "code",
-                       "states": {"fast": "unloaded", "code": "unloaded" if load > 0.05 else "loaded", "code-think": "unloaded", "quality": "loaded" if load > 0.05 else "unloaded", "quality-next": "unloaded"},
+                       "states": {"fast": "unloaded", "code": "unloaded" if load > 0.05 else "loaded", "code-think": "unloaded", "quality": "loaded" if load > 0.05 else "unloaded"},
                        "requests": 1 if gen else 0, "gen_tps": gen, "prompt_tps": 0.0, "phase": "writing" if gen else "idle",
                        "prompt_done": 5360 if gen else None, "prompt_total": 5360 if gen else None, "decoded": int(40 * load) if gen else None,
                        "last_gen_tps": 15.8, "last_prompt_tps": 85.6, "last_model": "quality",
@@ -542,9 +542,9 @@ class Demo:
                        "preset": "ctx 16k · layer split · experts in RAM · MTP 2 · thinking on",
                        "kv_mib": 223.5, "kv_gpu_mib": 223.5, "kv_cpu_mib": 0.0, "mtp_rate": 0.59,
                        "log": [
-                           {"end": int(t) - 900, "model": "quality-next", "prompt": 1452, "cached": 0, "written": 2111, "read_tps": 88, "write_tps": 13.1, "secs": 178, "ctx_used": 3563, "ctx_total": 16384, "result": "done", "wh": 12.9, "avg_w": 261},
-                           {"end": int(t) - 600, "model": "quality-next", "prompt": 1521, "cached": 0, "written": 6000, "read_tps": 86, "write_tps": 12.6, "secs": 494, "ctx_used": 7521, "ctx_total": 16384, "result": "cut off: token limit", "wh": 37.1, "avg_w": 270},
-                           {"end": int(t) - 120, "model": "quality-next", "prompt": 6244, "cached": 13, "written": 2848, "read_tps": 63, "write_tps": 15.1, "secs": 287, "ctx_used": 9092, "ctx_total": 16384, "result": "done", "wh": None, "avg_w": None}]},
+                           {"end": int(t) - 900, "model": "quality", "prompt": 1452, "cached": 0, "written": 2111, "read_tps": 88, "write_tps": 13.1, "secs": 178, "ctx_used": 3563, "ctx_total": 16384, "result": "done", "wh": 12.9, "avg_w": 261},
+                           {"end": int(t) - 600, "model": "quality", "prompt": 1521, "cached": 0, "written": 6000, "read_tps": 86, "write_tps": 12.6, "secs": 494, "ctx_used": 7521, "ctx_total": 16384, "result": "cut off: token limit", "wh": 37.1, "avg_w": 270},
+                           {"end": int(t) - 120, "model": "quality", "prompt": 6244, "cached": 13, "written": 2848, "read_tps": 63, "write_tps": 15.1, "secs": 287, "ctx_used": 9092, "ctx_total": 16384, "result": "done", "wh": None, "avg_w": None}]},
             "services": {s: "active" for s in SYSTEM_SERVICES + list(PORT_CHECKS)},
             "sensors_ok": True, "radeontop": True, "demo": True,
             "freshness": {"sensors": 0.4, "request_log": 12.0, "model_server": 1.1},
@@ -587,7 +587,7 @@ class Collector(threading.Thread):
             if self.store:
                 demo_rows = []
                 for d in range(30):
-                    for j, (m, w, tps) in enumerate((("quality-next", 1800, 13.0), ("code", 600, 24.0), ("fast", 300, 28.0))):
+                    for j, (m, w, tps) in enumerate((("quality", 1800, 13.0), ("code", 600, 24.0), ("fast", 300, 28.0))):
                         demo_rows.append({"end": now - d * 86400 - j * 600, "model": m, "task": d * 10 + j, "prompt": 1500,
                                           "cached": 0, "written": w + random.randint(-200, 200), "read_tps": 140,
                                           "write_tps": round(tps + random.uniform(-1, 1), 1), "secs": int(w / tps),

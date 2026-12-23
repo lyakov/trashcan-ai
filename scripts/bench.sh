@@ -3,7 +3,6 @@
 #
 # Usage:
 #   ./scripts/bench.sh all | fast | code | quality   # llama-bench (stop llama-server first)
-#   ./scripts/bench.sh quality-next                  # Qwen4 trial tier (D15)
 #   ./scripts/bench.sh ttft [tier ...]               # time to first token via the running server
 #   ./scripts/bench.sh write [tier ...]              # writing speed, short and long, with MTP stats
 #                                                    # (default tiers: code quality)
@@ -49,7 +48,7 @@ run_bench() {
   local tier="$1" threads extra=()
   [ -e "$MODELS/$tier.gguf" ] || { echo "Missing $MODELS/$tier.gguf" >&2; return 1; }
   case "$tier" in
-    quality|quality-next)   # MoE: experts in RAM, CPU does real work
+    quality)   # MoE: experts in RAM, CPU does real work
       threads="${THREADS:-12}"
       [ "$NGL" != 0 ] && extra=(-ncmoe "$NCMOE") ;;
     *)
@@ -128,10 +127,10 @@ run_ttft() {
 }
 
 # Writing speed, short and long context, with speculative decoding stats (MTP).
-# Usage: ./scripts/bench.sh write [tier ...]   (default: quality-next quality-next-mtp)
+# Usage: ./scripts/bench.sh write [tier ...]   (default: quality)
 run_write() {
   local tiers=("$@")
-  [ ${#tiers[@]} -eq 0 ] && tiers=(quality-next quality-next-mtp)
+  [ ${#tiers[@]} -eq 0 ] && tiers=(quality)
   # shellcheck disable=SC1090
   source "$HOME/.config/trashcan/env"
   command -v jq >/dev/null || { echo "Missing jq" >&2; exit 1; }
@@ -178,10 +177,10 @@ $q" '{model:$m, max_tokens:700, cache_prompt:false, messages:[{role:"user", cont
 
 case "${1:-}" in
   all)                 for t in fast code quality; do run_bench "$t"; done ;;
-  fast|code|quality|quality-next) run_bench "$1" ;;
+  fast|code|quality) run_bench "$1" ;;
   ttft)                shift; run_ttft "$@" ;;
   write)               shift; run_write "$@" ;;
-  *) echo "Usage: $0 all|fast|code|quality|quality-next|ttft [tier ...]|write [tier ...]" >&2; exit 1 ;;
+  *) echo "Usage: $0 all|fast|code|quality|ttft [tier ...]|write [tier ...]" >&2; exit 1 ;;
 esac
 
 echo

@@ -3,7 +3,7 @@
 # (docs/09-update-2026-12.md, step 9.5.3). Uses the running llama-server router.
 #
 # Usage: ./scripts/compare-answers.sh [model ...]
-#        default models: quality quality-next
+#        default models: code-think quality
 #
 # Output: docs/compare/answers-YYYY-MM-DD-HHMM.md
 # Each model keeps its own defaults (thinking on where the preset has it on).
@@ -30,7 +30,7 @@ if [ "$code" != "200" ]; then
 fi
 
 models=("$@")
-[ ${#models[@]} -eq 0 ] && models=(quality quality-next)
+[ ${#models[@]} -eq 0 ] && models=(code-think quality)
 
 mkdir -p "$REPO_DIR/docs/compare"
 OUT="$REPO_DIR/docs/compare/answers-$(date '+%Y-%m-%d-%H%M').md"

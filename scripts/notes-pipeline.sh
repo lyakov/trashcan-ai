@@ -13,7 +13,7 @@
 #          -> C2. check the evidence tags in the final notes again
 #
 # Usage: ./scripts/notes-pipeline.sh <meeting|email> private/<input>.txt [tier ...]
-#        default tiers: quality-next
+#        default tiers: quality
 # Inputs and outputs stay in private/ (git-ignored). Only a counts table goes to
 # docs/benchmarks.md, with no text from the input or the notes.
 #
@@ -49,7 +49,7 @@ case "$(realpath "$input")" in
 esac
 shift 2
 tiers=("$@")
-[ ${#tiers[@]} -eq 0 ] && tiers=(quality-next)
+[ ${#tiers[@]} -eq 0 ] && tiers=(quality)
 
 stamp="$(date '+%Y-%m-%d-%H%M')"
 dir="$REPO_DIR/private/$(basename "$input" .txt)-$stamp"

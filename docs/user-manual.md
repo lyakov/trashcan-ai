@@ -1,6 +1,6 @@
 # TrashCan AI | User manual
 
-**Version 1.2 · December 21, 2026**  
+**Version 1.3 · December 22, 2026**  
 For people using the 2013 Mac Pro from Windows or its Linux desktop. This guide assumes the administrator has installed TrashCan AI and set up your access.
 
 [Start here](#1-start-here) · [Choose a model](#2-choose-a-model) · [Documents](#3-ask-questions-about-a-document) · [Command line](#4-use-the-command-line) · [Meeting and email notes](#5-create-checked-notes) · [Dashboard](#7-read-the-dashboard) · [Help](#8-resolve-common-problems) · [tmux reference](tmux-reference.md)
@@ -27,12 +27,11 @@ For people using the 2013 Mac Pro from Windows or its Linux desktop. This guide 
 | `fast` | Titles, short rewrites and rough summaries | 16,384 | 450 / 28.1 |
 | `code` | Everyday chat, code and short technical questions | 32,768 | 253 / 24.2 |
 | `code-think` | Debugging or a multi-step coding problem | 32,768 | Same model as code, extra reasoning can add time |
-| `quality` | Established choice for factual questions and document review | 16,384 | 153 / 14.8 |
-| `quality-next` | Trial Qwen4 model for checked notes and longer documents | 32,768 | 141 / 13.0 |
+| `quality` | Factual questions, document review, checked meeting and email notes (Qwen4 since December 22, 2026) | 32,768 | 142 / 12.5 to 14 |
 
 Source: [project benchmarks](https://github.com/lyakov/trashcan-ai/blob/main/docs/benchmarks.md) and [model presets](https://github.com/lyakov/trashcan-ai/blob/main/config/llama/models.ini). These are reference speeds. Current load, prompt length, reasoning and cached text affect individual requests.
 
-The router holds one chat model at a time. Switching models can unload the current one. Keep related questions on the same model. The first large model request after startup can take a minute or more to load. Once loaded, `quality-next` took about 38 seconds to read a 5,360-token test prompt, before generating the answer.
+The router holds one chat model at a time. Switching models can unload the current one. Keep related questions on the same model. The first large model request after startup can take a minute or more to load. Once loaded, `quality` took about 38 seconds to read a 5,360-token test prompt, before generating the answer.
 
 **Context** is the space for instructions, previous messages, retrieved passages, the new question and the answer. A token is a fragment of text. A 32K window does not mean 32,768 words. If an answer stops early, save the useful portion and see section 8.
 
@@ -49,7 +48,7 @@ The pilot covers eight locations. Two locations need replacement sensors.
 The next readiness review is January 14. The launch date has not been set.
 ```
 
-2. Start a new chat with `quality` or `quality-next`. Use the attachment control to add the file. Wait for processing to finish and confirm the filename appears in the chat.
+2. Start a new chat with `quality`. Use the attachment control to add the file. Wait for processing to finish and confirm the filename appears in the chat.
 3. Ask the following question.
 
 > Use only the attached document. How many locations need replacement sensors? Give the exact supporting sentence. What is the launch date? If a date is missing, say so.
@@ -94,7 +93,7 @@ Look for `TcpTestSucceeded : True` and a final `True`. The last command checks p
 Get-Content -Raw .\training.txt | & "$env:USERPROFILE\bin\ask.ps1" -m fast "Summarize this in two bullets."
 ```
 
-The [Windows helper](https://github.com/lyakov/trashcan-ai/blob/main/clients/windows/ask.ps1) accepts `fast`, `code`, `code-think` and `quality`. Its model list excludes `quality-next`. Use the browser or the SSH method below for that preset. The default is `code`. Each invocation starts an independent request.
+The [Windows helper](https://github.com/lyakov/trashcan-ai/blob/main/clients/windows/ask.ps1) accepts `fast`, `code`, `code-think` and `quality`. The default is `code`. Each invocation starts an independent request.
 
 ### Windows to Mac Pro over SSH
 
@@ -106,7 +105,7 @@ At the Linux shell prompt, run these commands. The Linux helper gets its connect
 
 ```bash
 cd ~/trashcan-ai
-./scripts/ask -m quality-next "Explain the difference between a risk and an issue."
+./scripts/ask -m quality "Explain the difference between a risk and an issue."
 ./scripts/ask -m code-think "Suggest tests for a date field that accepts leap days."
 ```
 
@@ -156,12 +155,12 @@ scp .\email-demo.txt trashcan:trashcan-ai/private/
 ssh -t trashcan "tmux new-session -A -s notes"
 ```
 
-2. In the remote Linux session, run the appropriate command. The first command processes the meeting. The second separately processes email. You may omit the final tier to use `quality-next`.
+2. In the remote Linux session, run the appropriate command. The first command processes the meeting. The second separately processes email. You may omit the final tier to use `quality`.
 
 ```bash
 cd ~/trashcan-ai
-./scripts/notes-pipeline.sh meeting private/meeting-demo.txt quality-next
-./scripts/notes-pipeline.sh email private/email-demo.txt quality-next
+./scripts/notes-pipeline.sh meeting private/meeting-demo.txt quality
+./scripts/notes-pipeline.sh email private/email-demo.txt quality
 ```
 
 3. Monitor the stages. A 30-minute meeting processed for the first time takes roughly 10 to 11 minutes. The 590 and 612 seconds in the Phase 11 records were repeat runs on the same meeting, which reused prompts the server had cached. Time grows with length: the transcript is split into parts of about 1,100 words, and each part takes about two minutes. To leave the job running, press Ctrl+Space, release, then press lowercase d. If necessary use Ctrl+B followed by lowercase d. Reconnect with the same `ssh -t` command.
@@ -180,8 +179,8 @@ cd ~/trashcan-ai
 
 ```powershell
 $run = 'REPLACE_WITH_MEETING_RUN_FOLDER'
-scp "trashcan:trashcan-ai/private/$run/quality-next/notes.md" ".\$run-notes.md"
-scp "trashcan:trashcan-ai/private/$run/quality-next/notes-check.md" ".\$run-check.md"
+scp "trashcan:trashcan-ai/private/$run/quality/notes.md" ".\$run-notes.md"
+scp "trashcan:trashcan-ai/private/$run/quality/notes-check.md" ".\$run-check.md"
 ```
 
 Keep copies in approved local storage. Review the retention policy for each copy, including browser uploads. The pipeline does not automatically delete previous runs.

@@ -332,3 +332,20 @@ git add docs/benchmarks.md docs/benchmarks.jsonl && git commit -m "12.4 option A
 ```
 
 **Decide:** adopt the thread count whose writing speed with monitoring on is highest, provided reading is within 3% of 12 threads and the overhead test says under 1% or inconclusive for writing. Then three cache-off pipeline runs with that preset (`CACHE_PROMPT=0 RUN_GROUP=threads-<n>`) against the block 2 median of 637 s. Record as D21.
+
+### 12.4 option A result (2026-12-22)
+
+Reading with 10, 11 or 12 threads: 141 to 142 tok/s, no difference. Monitoring overhead, 5 pairs each (12 threads from 2026-12-21):
+
+| Threads | Read slowdown (median) | Write off (median tok/s) | Write on (median tok/s) | Write slowdown (median, range) | Verdict for writing |
+|---|---|---|---|---|---|
+| 12 | +0.5% | 13.78 | 12.64 | +8.1% (-0.7 to +12.2) | over 1% |
+| 11 | +0.3% | 13.02 | 13.50 | -0.9% (-3.8 to +3.9) | inconclusive (no slowdown seen) |
+| 10 | 0.0% | 12.84 | 13.19 | -2.3% (-9.9 to +0.7) | inconclusive (no slowdown seen) |
+
+- With 10 or 11 threads the writing penalty from monitoring is gone: the medians are slightly negative, inside the noise. This supports the core-contention explanation: with 12 threads on 12 cores, monitoring bursts hold up the model's slowest thread.
+- With monitoring on, which is normal use, 11 threads wrote fastest (median 13.50 tok/s against 12.64 for 12 threads). The days and runs differ and single-run noise is 5 to 12%, so the size of the gain is not proven.
+- Single 700-token write tests earlier the same evening (monitoring on) showed no clear difference (12 threads 12.5 / 12.4, 11 threads 12.8 / 12.3, 10 threads 12.9 / 11.8), which is why the decision rests on the meeting pipeline below.
+- The first attempt at these tests stopped at the sudo password prompt, unattended; nothing had changed. Run `sudo -v` right before the tests.
+
+**Candidate:** 11 threads (reading unchanged, highest writing with monitoring on, no measurable monitoring penalty). **Deciding test:** three cache-off meeting runs with `qn-t11` against the 637 s median (12 threads, 2026-12-21).

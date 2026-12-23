@@ -1016,3 +1016,11 @@ Stage timings (model calls only; cleaning, splitting and checks take under a sec
 | qn-t11 | extract part-02 | 143 | 1858 | stop |
 | qn-t11 | extract part-03 | 136 | 1726 | stop |
 | qn-t11 | write narrative | 221 | 2742 | stop |
+
+### Time to first token: 2026-12-22 20:45, llama.cpp b13120, kernel 7.3.8-4-omarchy
+
+Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
+
+| Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |
+|---|---|---|---|---|
+| quality | 5373 | 37.6 | 142 | 11.8 |

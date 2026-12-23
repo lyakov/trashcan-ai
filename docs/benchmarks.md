@@ -935,3 +935,33 @@ Settings: short prompt and ~4k-token prompt, up to 700 tokens written, via http:
 | qn-t11 | long | 700 | 12.3 | 644 | 377 | 58% |
 | qn-t10 | short | 700 | 12.9 | 648 | 375 | 57% |
 | qn-t10 | long | 700 | 11.8 | 658 | 369 | 56% |
+
+### Monitoring overhead (2026-12-22 19:37), qn-t11, 5 pairs
+
+Off: trashcan-dash and trashcan-sensord stopped. On: both running plus a stand-in for one open page. Slowdown = (off - on) / off; positive means monitoring made it slower. Target: under 1%.
+
+| Pair | Order | Read off | Read on | Read slowdown | Write off | Write on | Write slowdown |
+|---|---|---|---|---|---|---|---|
+| 1 | off-on | 142.7 | 142.5 | +0.1% | 12.71 | 12.34 | +2.9% |
+| 2 | on-off | 143.7 | 143.1 | +0.4% | 14.22 | 13.67 | +3.9% |
+| 3 | off-on | 143.4 | 142.8 | +0.4% | 12.76 | 12.88 | -0.9% |
+| 4 | on-off | 143.0 | 142.6 | +0.3% | 13.09 | 13.59 | -3.8% |
+| 5 | off-on | 143.1 | 142.7 | +0.2% | 13.02 | 13.50 | -3.7% |
+
+- Reading: median slowdown +0.3%, range +0.1% to +0.4%: under 1% (spread of the off runs 0.7%)
+- Writing: median slowdown -0.9%, range -3.8% to +3.9%: inconclusive: run-to-run spread of the off runs is 11.6%
+
+### Monitoring overhead (2026-12-22 19:49), qn-t10, 5 pairs
+
+Off: trashcan-dash and trashcan-sensord stopped. On: both running plus a stand-in for one open page. Slowdown = (off - on) / off; positive means monitoring made it slower. Target: under 1%.
+
+| Pair | Order | Read off | Read on | Read slowdown | Write off | Write on | Write slowdown |
+|---|---|---|---|---|---|---|---|
+| 1 | off-on | 142.1 | 141.6 | +0.4% | 12.78 | 13.07 | -2.3% |
+| 2 | on-off | 142.5 | 142.4 | +0.1% | 13.28 | 13.19 | +0.7% |
+| 3 | off-on | 142.9 | 142.9 | +0.0% | 12.66 | 13.91 | -9.9% |
+| 4 | on-off | 142.5 | 142.9 | -0.3% | 12.84 | 13.26 | -3.3% |
+| 5 | off-on | 142.5 | 142.6 | -0.1% | 13.11 | 13.14 | -0.2% |
+
+- Reading: median slowdown +0.0%, range -0.3% to +0.4%: under 1% (spread of the off runs 0.6%)
+- Writing: median slowdown -2.3%, range -9.9% to +0.7%: inconclusive: run-to-run spread of the off runs is 4.8%

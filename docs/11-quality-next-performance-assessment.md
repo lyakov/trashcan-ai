@@ -491,3 +491,9 @@ Five runs of the reference meeting (input e516e16925, 3,151 words, 3 parts), pro
 | Long meetings | About 20 minutes per hour of meeting; 137 to 146 s per 1,000 words |
 | Monitoring overhead | Reading under 1%; writing about 8% slower with monitoring on |
 | Next | 12.4 option A (10 or 11 threads), then option B (lighter collection), then the narrative step if a gap remains |
+
+### Where things stand (2026-12-22, session closed)
+
+- First-time meeting notes: 637 s median with 12 threads (D21 keeps 12; 11 threads gave 624 s, inside the noise). 1.85x faster than 1,176 s; strict 588 s target missed by 36 to 49 s.
+- Accuracy: 0 wrong speaker since the check fix, 98.8 to 100% verified, owner review pass on three meetings.
+- Next, when resumed: measure thinking and answer tokens per stage (option 1), then lower caps or a shorter narrative only if the measurement shows room. Option B (lighter monitoring) is housekeeping, not a speed lever.

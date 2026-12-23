@@ -265,3 +265,13 @@ With the experts in RAM, the CPU goes through the expert weights once per micro-
 **Undo:** remove the `batch-size` and `ubatch-size` lines from both presets and reinstall `models.ini`.
 
 **Update (2026-12-20, Phase 11.4):** the notes pipeline also changed. The model writes line IDs and short phrases instead of full quotes, the script builds all tables, and thinking caps are 800 per meeting part and 1,000 for the narrative (were 1,500 and 2,500). Meeting notes on `quality-next`: 1,176 s to about 600 s, with every item still checked against the transcript. Details in `docs/11-quality-next-performance-assessment.md`.
+
+## D21. Keep 12 model threads for quality-next (2026-12-22)
+
+**Decision:** no change. `quality-next` stays at 12 threads; the 10 and 11 thread test presets are removed.
+
+**Why:** the monitoring overhead test (12.4) showed writing about 8% slower with the dashboard on at 12 threads, and no measurable slowdown at 10 or 11 threads, which pointed to core contention. The deciding test was the real workload: three cache-off runs of the reference meeting with 11 threads took a median of 624 s (623 to 641) against 637 s (617 to 646) with 12 threads. The 13 s difference is inside the run-to-run spread, and it comes mostly from fewer tokens written (7,839 against 8,194 median); the writing rate per token was the same. The rule agreed before the test was: adopt only if clearly under about 615 s. Reading was identical (141 to 142 tok/s).
+
+**What this says about monitoring:** in the meeting workload the monitoring cost is small. The short overhead test probably overstated it (single 300-token writes vary by 5 to 12%).
+
+**Undo / revisit:** if writing ever becomes sensitive to background load again (new services, browser on the Mac Pro), rerun `./scripts/overhead-test.sh` with 11 threads.

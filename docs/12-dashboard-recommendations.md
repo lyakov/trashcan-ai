@@ -349,3 +349,5 @@ Reading with 10, 11 or 12 threads: 141 to 142 tok/s, no difference. Monitoring o
 - The first attempt at these tests stopped at the sudo password prompt, unattended; nothing had changed. Run `sudo -v` right before the tests.
 
 **Candidate:** 11 threads (reading unchanged, highest writing with monitoring on, no measurable monitoring penalty). **Deciding test:** three cache-off meeting runs with `qn-t11` against the 637 s median (12 threads, 2026-12-21).
+
+**Deciding test (2026-12-22):** three cache-off meeting runs with `qn-t11`: median 624 s (623 to 641) against 637 s with 12 threads. No proven gain (rule: under about 615 s). Recorded as D21: keep 12 threads; test presets removed. Monitoring costs little in the meeting workload, so option B (lighter collection) has low expected value for speed; it stays a good-housekeeping item.

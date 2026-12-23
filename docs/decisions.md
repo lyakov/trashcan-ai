@@ -289,3 +289,5 @@ With the experts in RAM, the CPU goes through the expert weights once per micro-
 - Disk space from the deleted files returns only when the Omarchy snapshots that still contain them rotate out (5 kept).
 
 **Undo:** `git revert` the D20 commit, `./scripts/download-models.sh quality` after pointing it back at Qwen3.6, reinstall `models.ini`.
+
+**D20 carried out (2026-12-22 20:50):** `quality` links point at the Qwen4 parts; the router lists fast, code, code-think and quality only; first reading test on the new `quality`: 37.6 s, 142 tok/s (Qwen4 values). Qwen3.6 folder and the `quality-next` links deleted; the space returns as the snapshots that still hold them rotate out.

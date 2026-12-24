@@ -1024,3 +1024,20 @@ Settings: ~4k-token prompt, non-streaming, via http://127.0.0.1:8080
 | Tier | Prompt tokens | Prompt time (s) | Prompt tok/s | Gen tok/s |
 |---|---|---|---|---|
 | quality | 5373 | 37.6 | 142 | 11.8 |
+
+### Perplexity check quality: 2026-12-24 10:13, llama.cpp b13120
+
+Text: README.md + docs/0*.md, 12 chunks of 512 tokens, threads 12 -ncmoe 99
+
+| Split | Flash attention | PPL | Diff vs first row | Time (s) | Verdict |
+|---|---|---|---|---|---|
+| layer | 0 | 4.6664 | +0.00% | 97 | OK |
+| layer | 1 | 4.6652 | -0.03% | 99 | OK |
+
+### Notes pipeline with attribution check (2026-12-24 10:56): input and notes kept private
+
+Run 20261224-105425-d297, input 084bd77bf8, 225 words, prompt cache on.
+
+| Mode | Tier | Seconds | Tokens written | Items extracted | Items verified | Items needing review | Quotes in final text | OK | Wrong speaker | Not found |
+|---|---|---|---|---|---|---|---|---|---|---|
+| email | quality | 145 | 2040 | - | - | - | 12 | 12 | 0 | 0 |

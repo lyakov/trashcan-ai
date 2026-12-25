@@ -132,9 +132,9 @@ Lost or replaced device:
 
 ## 13.10 Checklist
 
-- [ ] `tailscale status` on the Mac Pro lists every device
-- [ ] Key expiry disabled for the Mac Pro and every travel device
-- [ ] Three `on tailscale0` firewall rules, home rules unchanged
-- [ ] Laptop: `ssh trashcan` with no password, over Tailscale
-- [ ] iPhone: Termius login, dashboard and Open WebUI in Safari
-- [ ] Cellular and hotspot tests passed
+- [x] `tailscale status` on the Mac Pro lists every device
+- [x] Key expiry disabled for the Mac Pro and every travel device
+- [x] Three `on tailscale0` firewall rules, home rules unchanged
+- [x] Laptop: `ssh trashcan` with no password, over Tailscale
+- [x] iPhone: Termius login, dashboard and Open WebUI in Safari
+- [x] Cellular and hotspot tests passed

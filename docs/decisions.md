@@ -307,3 +307,4 @@ With the experts in RAM, the CPU goes through the expert weights once per micro-
 
 **Undo:** delete the three `on tailscale0` rules, `sudo tailscale down`, `sudo systemctl disable --now tailscaled`, `sudo pacman -Rns tailscale` (ask first, rule 2), remove the device keys from `~/.ssh/authorized_keys`, and remove the machines on the Tailscale web page.
 
+**D22 carried out (2026-12-25):** Mac Pro, travel laptop and iPhone on the tailnet with key expiry disabled; three `on tailscale0` firewall rules; laptop and iPhone keys added. Tested from outside the house: iPhone on cellular (SSH, dashboard, Open WebUI) and laptop on the iPhone hotspot (same three), all pass.

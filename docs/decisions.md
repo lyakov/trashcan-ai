@@ -293,3 +293,17 @@ With the experts in RAM, the CPU goes through the expert weights once per micro-
 **D20 carried out (2026-12-22 20:50):** `quality` links point at the Qwen4 parts; the router lists fast, code, code-think and quality only; first reading test on the new `quality`: 37.6 s, 142 tok/s (Qwen4 values). Qwen3.6 folder and the `quality-next` links deleted; the space returns as the snapshots that still hold them rotate out.
 
 **D20 post-switch check (2026-12-24):** perplexity on `quality` 4.666 (flash attention off) and 4.665 (on), consistent, so the new links load the full split model and compute correctly (not comparable with the 2026-12-19 score: the test text, this repo's docs, has changed). Answer comparison (`docs/compare/answers-2026-12-24-1013.md`): `quality` answered 4 of 5 questions faster than `code-think` (28 to 36 s against 68 to 229 s), all correct or defensible; one slip: in the D14 summary it reversed a before/after pair ("28 s down from 23 s", should be 28 to 23). Email pipeline on the sanitized thread: 145 s, 12 of 12 quotes OK. Open WebUI document test (`decisions.md` attached to a `quality` chat, 4 questions with known answers): all pass. D17, D13 and D20 answered with correct numbers and citations, including later corrections inside a section; asked about antivirus software, it said the document does not cover it and marked its general advice as its own. Model picker: fast, code, code-think, quality.
+
+## D22. Remote access with Tailscale (2026-12-25)
+
+**Decision (owner):** reach the Mac Pro away from home through Tailscale. Ports 22, 3000 and 8090 are allowed on the `tailscale0` interface only. Each travel device (Windows 11 laptop, iPhone) has its own SSH key. Key expiry is disabled for the Mac Pro and the travel devices. Doc: [13-remote-access.md](13-remote-access.md).
+
+**Why:** no router change and no port open to the internet; clients for Windows and iPhone; nothing to maintain on the home network. Compared with a self-hosted WireGuard server (needs a port forward and dynamic DNS) and Cloudflare Tunnel (web pages only, and Open WebUI would face the internet).
+
+**Trade-offs accepted:**
+- Device sign-in depends on Tailscale's service. Traffic stays encrypted end to end.
+- The model API (8080, 8081) stays home-network only, so tools that call it directly work only at home.
+- A reboot or power cut leaves the machine waiting for the disk passphrase at its own keyboard. Remote unlock (SSH in the early boot stage) is deferred: it changes the boot image and needs another always-on device at home.
+
+**Undo:** delete the three `on tailscale0` rules, `sudo tailscale down`, `sudo systemctl disable --now tailscaled`, `sudo pacman -Rns tailscale` (ask first, rule 2), remove the device keys from `~/.ssh/authorized_keys`, and remove the machines on the Tailscale web page.
+

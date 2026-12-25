@@ -15,6 +15,7 @@ The user connects from a **Windows PC** over SSH (PowerShell / Windows Terminal,
 - Cooling: one fan for the whole machine (790 to 1900 RPM), controlled via `/sys/devices/platform/applesmc.768/hwmon/hwmon*/fan1_*` (the hwmon number can change between boots; always use the glob). The `fan1: N/A` lines under the GPUs in `sensors` are normal: the D700s have no fans of their own. The SMC does **not** raise the fan under load on its own; `trashcan-fan.service` raises the fan floor with the hottest CPU/GPU temperature (decision D9). Do not disable it before heavy runs.
 - Boot: systemd-boot (Omarchy 4.6), LUKS-encrypted disk. There is no GRUB; instructions that edit `/etc/default/grub` do not apply.
 - Sleep is masked on purpose (unreliable on this Mac). Do not unmask it.
+- Remote access: Tailscale (D22, docs/13-remote-access.md). Ports 22, 3000, 8090 are open on `tailscale0` only. When the owner is away, never reboot and never run `pacman -Syu`: after a reboot the LUKS passphrase must be typed at the Mac Pro's keyboard, so the machine stays offline until the owner is home.
 
 ## Layout on the machine
 
